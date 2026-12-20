@@ -20,25 +20,74 @@ import androidx.recyclerview.widget.RecyclerView
 
 
 
-class AppsAdapter : RVHolderFactory() {
+class AppsAdapter(
+    private val userId: Int = 0,
+    private val onMoreClick: ((AppInfo) -> Unit)? = null
+) : RVHolderFactory() {
     
     companion object {
         private const val TAG = "AppsAdapter"
         private const val MAX_ICON_SIZE = 96 
         private val DEFAULT_ICON_COLOR = Color.parseColor("#CCCCCC")
-    }
+        /** Sentinel package name for the trailing "add clone" card. */
+        const val ADD_PACKAGE = "__add_clone__"
+        const val ADD_TAG = "add_clone"
 
-    override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
-        return try {
-            AppsVH(inflate(R.layout.item_app, parent))
-        } catch (e: Exception) {
-            Log.e(TAG, "Error creating ViewHolder: ${e.message}")
-            
-            FallbackAppsVH(inflate(R.layout.item_app, parent))
+        /**
+         * Real running state from the engine when available; otherwise the
+         * pill just names the owning space. Never fakes "running".
+         */
+        fun bindStatusPill(binding: ItemAppBinding, item: AppInfo, userId: Int) {
+            val ctx = binding.root.context
+            val running = try {
+                top.niunaijun.blackbox.BlackBoxCore.isRunningApplication(
+                    item.packageName, userId
+                )
+            } catch (e: Exception) {
+                false
+            }
+            if (running) {
+                binding.statusPill.setBackgroundResource(R.drawable.bg_status_running)
+                binding.statusPill.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(ctx, R.color.status_running_text)
+                )
+                binding.statusPill.text = "● " + ctx.getString(R.string.running)
+            } else {
+                binding.statusPill.setBackgroundResource(R.drawable.bg_status_space)
+                binding.statusPill.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(ctx, R.color.secondary_text)
+                )
+                binding.statusPill.text = ctx.getString(R.string.space_name, userId + 1)
+            }
         }
     }
 
-    class AppsVH(itemView: View) : RVHolder<AppInfo>(itemView) {
+    override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
+        if (item is AppInfo && item.packageName == ADD_PACKAGE) {
+            val view = inflate(R.layout.item_add_clone, parent)
+            view.tag = ADD_TAG
+            return AddCloneVH(view)
+        }
+        return try {
+            AppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error creating ViewHolder: ${e.message}")
+
+            FallbackAppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick)
+        }
+    }
+
+    class AddCloneVH(itemView: View) : RVHolder<AppInfo>(itemView) {
+        override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
+            // Static dashed "add clone" card; click handled by fragment.
+        }
+    }
+
+    class AppsVH(
+        itemView: View,
+        private val userId: Int,
+        private val onMoreClick: ((AppInfo) -> Unit)?
+    ) : RVHolder<AppInfo>(itemView) {
         val binding = ItemAppBinding.bind(itemView)
         private var currentIcon: Drawable? = null
         private var isAttached = false
@@ -76,7 +125,10 @@ class AppsAdapter : RVHolderFactory() {
                 } else {
                     binding.cornerLabel.visibility = View.INVISIBLE
                 }
-                
+
+                bindStatusPill(binding, item, userId)
+                binding.moreBtn.setOnClickListener { onMoreClick?.invoke(item) }
+
                 
                 isAttached = true
                 
@@ -149,15 +201,21 @@ class AppsAdapter : RVHolderFactory() {
     }
 
     
-    class FallbackAppsVH(itemView: View) : RVHolder<AppInfo>(itemView) {
+    class FallbackAppsVH(
+        itemView: View,
+        private val userId: Int,
+        private val onMoreClick: ((AppInfo) -> Unit)?
+    ) : RVHolder<AppInfo>(itemView) {
         val binding = ItemAppBinding.bind(itemView)
 
         override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
             try {
-                
+
                 binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
                 binding.name.text = item.name ?: "Unknown App"
                 binding.cornerLabel.visibility = View.INVISIBLE
+                bindStatusPill(binding, item, userId)
+                binding.moreBtn.setOnClickListener { onMoreClick?.invoke(item) }
             } catch (e: Exception) {
                 Log.e(TAG, "Error in fallback ViewHolder: ${e.message}")
             }

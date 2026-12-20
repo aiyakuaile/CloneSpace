@@ -69,4 +69,15 @@
     <string name="search_hint">搜尋應用</string>
     <string name="empty_hint">這裏還空著</string>
     <string name="space_name">空間 %d</string>
+    <string name="home_slogan">雙開不串號，各過各的</string>
+    <string name="created_clones">已建立 %d 個分身</string>
+    <string name="space_clone_count">%d 個分身</string>
+    <string name="space_current">目前使用</string>
+    <string name="new_space">新空間</string>
+    <string name="my_clones">我的分身</string>
+    <string name="total_clones">共 %d 個 ›</string>
+    <string name="add_clone">添加分身</string>
+    <string name="tip_title">小貼士</string>
+    <string name="tip_text">分身數據獨立儲存，互不干擾，安心多開～</string>
+    <string name="running">運行中</string>
 </resources>

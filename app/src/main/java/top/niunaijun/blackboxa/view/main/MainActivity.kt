@@ -5,9 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import android.view.Gravity
-import android.view.Menu
-import android.view.MenuItem
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -17,10 +18,8 @@ import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.input.input
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackboxa.R
-import top.niunaijun.blackboxa.app.App
 import top.niunaijun.blackboxa.app.AppManager
 import top.niunaijun.blackboxa.databinding.ActivityMainBinding
-import top.niunaijun.blackboxa.util.Resolution
 import top.niunaijun.blackboxa.util.inflate
 import top.niunaijun.blackboxa.view.apps.AppsFragment
 import top.niunaijun.blackboxa.view.base.LoadingActivity
@@ -37,6 +36,12 @@ class MainActivity : LoadingActivity() {
     private val fragmentList = mutableListOf<AppsFragment>()
 
     private var currentUser = 0
+
+    /** Real existing space user ids (trailing empty page is not in here). */
+    private var existingUserIds: Set<Int> = emptySet()
+
+    /** Clone count per space user id, refreshed asynchronously. */
+    private val cloneCounts = mutableMapOf<Int, Int>()
 
     companion object {
         private const val TAG = "MainActivity"
@@ -59,10 +64,9 @@ class MainActivity : LoadingActivity() {
             }
 
             setContentView(viewBinding.root)
-            initToolbar(viewBinding.toolbarLayout.toolbar, R.string.app_name)
+            initHeader()
             initViewPager()
-            initFab()
-            initToolbarSubTitle()
+            initAddButton()
 
             
             checkStoragePermission()
@@ -216,31 +220,32 @@ class MainActivity : LoadingActivity() {
         }
     }
 
-    private fun initToolbarSubTitle() {
+    private fun initHeader() {
         try {
-            updateUserRemark(0)
-            
-            val toolbar = viewBinding.toolbarLayout.toolbar
-            var subtitleView: TextView? = null
-            for (i in 0 until toolbar.childCount) {
-                val child = toolbar.getChildAt(i)
-                if (child is TextView && child.text?.toString() == toolbar.subtitle?.toString()) {
-                    subtitleView = child
-                }
+            viewBinding.addButton.text = "+  " + getString(R.string.add_app)
+            viewBinding.btnSettings.setOnClickListener { SettingActivity.start(this) }
+            viewBinding.btnFakeLocation.setOnClickListener {
+                val intent = Intent(this, FakeManagerActivity::class.java)
+                intent.putExtra("userID", currentUser)
+                startActivity(intent)
             }
-            subtitleView?.setOnClickListener {
+            // Space remark editing (was toolbar subtitle) now lives on the
+            // header subtitle.
+            viewBinding.headerSubtitle.setOnClickListener {
                 try {
+                    val saved = AppManager.mRemarkSharedPreferences
+                        .getString("Remark$currentUser", "")
                     MaterialDialog(this).show {
                         title(res = R.string.userRemark)
                         input(
-                                hintRes = R.string.userRemark,
-                                prefill = viewBinding.toolbarLayout.toolbar.subtitle
+                            hintRes = R.string.userRemark,
+                            prefill = saved ?: ""
                         ) { _, input ->
                             try {
                                 AppManager.mRemarkSharedPreferences.edit {
                                     putString("Remark$currentUser", input.toString())
-                                    viewBinding.toolbarLayout.toolbar.subtitle = input
                                 }
+                                updateUserRemark(currentUser)
                             } catch (e: Exception) {
                                 Log.e(TAG, "Error saving user remark: ${e.message}")
                             }
@@ -252,31 +257,87 @@ class MainActivity : LoadingActivity() {
                     Log.e(TAG, "Error showing remark dialog: ${e.message}")
                 }
             }
+            updateHeaderCounts()
         } catch (e: Exception) {
-            Log.e(TAG, "Error in initToolbarSubTitle: ${e.message}")
+            Log.e(TAG, "Error in initHeader: ${e.message}")
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshCloneCounts()
+    }
+
+    /** Called by AppsFragment when its clone list loads. */
+    fun onSpaceCloneCount(userId: Int, count: Int) {
+        cloneCounts[userId] = count
+        updateHeaderCounts()
+        buildSpaceTabs()
+    }
+
+    private fun refreshCloneCounts() {
+        Thread {
+            try {
+                val users = BlackBoxCore.get().users
+                val counts = mutableMapOf<Int, Int>()
+                users.forEach { user ->
+                    counts[user.id] = try {
+                        BlackBoxCore.get()
+                            .getInstalledApplications(0, user.id)?.size ?: 0
+                    } catch (e: Exception) {
+                        0
+                    }
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    existingUserIds = counts.keys.toSet()
+                    cloneCounts.clear()
+                    cloneCounts.putAll(counts)
+                    buildSpaceTabs()
+                    updateHeaderCounts()
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error refreshing clone counts: ${e.message}")
+            }
+        }.start()
+    }
+
+    private fun updateHeaderCounts() {
+        try {
+            viewBinding.headerCount.text =
+                getString(R.string.created_clones, cloneCounts.values.sum())
+            viewBinding.cloneCountText.text =
+                getString(R.string.total_clones, cloneCounts[currentUser] ?: 0)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error updating header counts: ${e.message}")
         }
     }
 
     private fun initViewPager() {
         try {
             val userList = BlackBoxCore.get().users
+            existingUserIds = userList.map { it.id }.toSet()
             userList.forEach { fragmentList.add(AppsFragment.newInstance(it.id)) }
 
             currentUser = userList.firstOrNull()?.id ?: 0
-            fragmentList.add(AppsFragment.newInstance(userList.size))
+            // Trailing empty page: next user id, created on first clone add.
+            val nextUserId = (userList.maxOfOrNull { it.id } ?: -1) + 1
+            fragmentList.add(AppsFragment.newInstance(nextUserId))
 
             mViewPagerAdapter = ViewPagerAdapter(this)
             mViewPagerAdapter.replaceData(fragmentList)
             viewBinding.viewPager.adapter = mViewPagerAdapter
             buildSpaceTabs()
+            updateUserRemark(currentUser)
             viewBinding.viewPager.registerOnPageChangeCallback(
                     object : ViewPager2.OnPageChangeCallback() {
                         override fun onPageSelected(position: Int) {
                             try {
                                 super.onPageSelected(position)
-                                currentUser = fragmentList[position].userID
+                                currentUser = fragmentList[position].spaceId
                                 selectSpaceTab(position)
                                 updateUserRemark(currentUser)
+                                updateHeaderCounts()
                                 showFloatButton(true)
                             } catch (e: Exception) {
                                 Log.e(TAG, "Error in onPageSelected: ${e.message}")
@@ -294,22 +355,70 @@ class MainActivity : LoadingActivity() {
             val container = viewBinding.spaceTabs
             container.removeAllViews()
             val density = resources.displayMetrics.density
+            val selectedIndex = viewBinding.viewPager.currentItem
             fragmentList.forEachIndexed { index, fragment ->
-                val tab = TextView(this).apply {
-                    text = getString(R.string.space_name, fragment.userID + 1)
-                    textSize = 15f
-                    gravity = Gravity.CENTER
-                    isSelected = index == viewBinding.viewPager.currentItem
-                    setTextColor(ContextCompat.getColorStateList(this@MainActivity, R.color.segment_text))
-                    setBackgroundResource(R.drawable.bg_segment_item)
-                    setPadding((22 * density).toInt(), 0, (22 * density).toInt(), 0)
-                    layoutParams = android.widget.LinearLayout.LayoutParams(
-                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT
-                    )
-                    setOnClickListener { viewBinding.viewPager.setCurrentItem(index, true) }
+                val userId = fragment.spaceId
+                val isNewSpace = userId !in existingUserIds
+                val selected = index == selectedIndex
+                val card = LayoutInflater.from(this)
+                    .inflate(R.layout.item_space_card, container, false)
+                val title = card.findViewById<TextView>(R.id.spaceTitle)
+                val sub = card.findViewById<TextView>(R.id.spaceSub)
+                val icon = card.findViewById<ImageView>(R.id.spaceIcon)
+                val check = card.findViewById<ImageView>(R.id.spaceCheck)
+                val newContent = card.findViewById<View>(R.id.spaceNewContent)
+                val normalContent = card.findViewById<View>(R.id.spaceTitle)
+                    .parent as View
+
+                if (isNewSpace && !selected) {
+                    card.setBackgroundResource(R.drawable.bg_dashed_card)
+                    normalContent.visibility = View.GONE
+                    newContent.visibility = View.VISIBLE
+                    check.visibility = View.GONE
+                } else {
+                    newContent.visibility = View.GONE
+                    normalContent.visibility = View.VISIBLE
+                    title.text = getString(R.string.space_name, userId + 1)
+                    val count = cloneCounts[userId] ?: 0
+                    sub.text = if (selected) {
+                        getString(R.string.space_clone_count, count) +
+                            "  ·  " + getString(R.string.space_current)
+                    } else {
+                        getString(R.string.space_clone_count, count)
+                    }
+                    if (selected) {
+                        card.setBackgroundResource(R.drawable.bg_space_selected)
+                        title.setTextColor(
+                            ContextCompat.getColor(this, R.color.white)
+                        )
+                        sub.setTextColor(
+                            ContextCompat.getColor(this, R.color.brand_cream)
+                        )
+                        icon.setColorFilter(
+                            ContextCompat.getColor(this, R.color.white)
+                        )
+                        check.visibility = View.VISIBLE
+                    } else {
+                        card.setBackgroundResource(R.drawable.bg_space_card)
+                        title.setTextColor(
+                            ContextCompat.getColor(this, R.color.primary)
+                        )
+                        sub.setTextColor(
+                            ContextCompat.getColor(this, R.color.secondary_text)
+                        )
+                        icon.clearColorFilter()
+                        check.visibility = View.GONE
+                    }
                 }
-                container.addView(tab)
+                val lp = LinearLayout.LayoutParams(
+                    (132 * density).toInt(), (96 * density).toInt()
+                )
+                if (index > 0) lp.marginStart = (12 * density).toInt()
+                card.layoutParams = lp
+                card.setOnClickListener {
+                    viewBinding.viewPager.setCurrentItem(index, true)
+                }
+                container.addView(card)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in buildSpaceTabs: ${e.message}")
@@ -318,45 +427,46 @@ class MainActivity : LoadingActivity() {
 
     private fun selectSpaceTab(position: Int) {
         try {
+            buildSpaceTabs()
             val container = viewBinding.spaceTabs
-            for (i in 0 until container.childCount) {
-                container.getChildAt(i).isSelected = i == position
-            }
             container.getChildAt(position)?.let { tab ->
-                viewBinding.spaceTabsScroll.smoothScrollTo(
-                    tab.left - (viewBinding.spaceTabsScroll.width - tab.width) / 2, 0
-                )
+                viewBinding.spaceTabsScroll.post {
+                    viewBinding.spaceTabsScroll.smoothScrollTo(
+                        tab.left - (viewBinding.spaceTabsScroll.width - tab.width) / 2, 0
+                    )
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in selectSpaceTab: ${e.message}")
         }
     }
 
-    private fun initFab() {
+    private fun initAddButton() {
+        viewBinding.addButton.setOnClickListener { openAddApp(currentUser) }
+    }
+
+    /** Add-app flow for a real space user id (not pager position). */
+    fun openAddApp(userId: Int) {
         try {
-            viewBinding.fab.setOnClickListener {
-                try {
-                    val userId = viewBinding.viewPager.currentItem
-                    val intent = Intent(this, ListActivity::class.java)
-                    intent.putExtra("userID", userId)
-                    apkPathResult.launch(intent)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error launching ListActivity: ${e.message}")
-                }
-            }
+            val intent = Intent(this, ListActivity::class.java)
+            intent.putExtra("userID", userId)
+            apkPathResult.launch(intent)
         } catch (e: Exception) {
-            Log.e(TAG, "Error in initFab: ${e.message}")
+            Log.e(TAG, "Error launching ListActivity: ${e.message}")
         }
     }
 
     fun showFloatButton(show: Boolean) {
         try {
-            val tranY: Float = Resolution.convertDpToPixel(120F, App.getContext())
-            val time = 200L
+            val bar = viewBinding.bottomBar
             if (show) {
-                viewBinding.fab.animate().translationY(0f).alpha(1f).setDuration(time).start()
+                bar.animate().translationY(0f).alpha(1f).setDuration(200L).start()
             } else {
-                viewBinding.fab.animate().translationY(tranY).alpha(0f).setDuration(time).start()
+                bar.animate()
+                    .translationY(bar.height.toFloat())
+                    .alpha(0f)
+                    .setDuration(200L)
+                    .start()
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in showFloatButton: ${e.message}")
@@ -366,32 +476,35 @@ class MainActivity : LoadingActivity() {
     fun scanUser() {
         try {
             val userList = BlackBoxCore.get().users
+            existingUserIds = userList.map { it.id }.toSet()
 
             if (fragmentList.size == userList.size) {
-                fragmentList.add(AppsFragment.newInstance(fragmentList.size))
+                val nextUserId = (userList.maxOfOrNull { it.id } ?: -1) + 1
+                fragmentList.add(AppsFragment.newInstance(nextUserId))
             } else if (fragmentList.size > userList.size + 1) {
                 fragmentList.removeLast()
             }
 
             mViewPagerAdapter.notifyDataSetChanged()
             buildSpaceTabs()
+            refreshCloneCounts()
         } catch (e: Exception) {
-            Log.e(TAG, "Error in scanUser: ${e.message}")
+            Log.e(TAG, "Error scanning user: ${e.message}")
         }
     }
 
     private fun updateUserRemark(userId: Int) {
         try {
-            var remark =
-                    AppManager.mRemarkSharedPreferences.getString("Remark$userId", "User $userId")
-            if (remark.isNullOrEmpty()) {
-                remark = "User $userId"
-            }
-
-            viewBinding.toolbarLayout.toolbar.subtitle = remark
+            val remark =
+                AppManager.mRemarkSharedPreferences.getString("Remark$userId", "")
+            viewBinding.headerSubtitle.text =
+                if (remark.isNullOrEmpty() || remark == "User $userId") {
+                    getString(R.string.home_slogan)
+                } else {
+                    remark
+                }
         } catch (e: Exception) {
             Log.e(TAG, "Error updating user remark: ${e.message}")
-            viewBinding.toolbarLayout.toolbar.subtitle = "User $userId"
         }
     }
 
@@ -403,7 +516,8 @@ class MainActivity : LoadingActivity() {
                             val userId = data.getIntExtra("userID", 0)
                             val source = data.getStringExtra("source")
                             if (source != null) {
-                                fragmentList[userId].installApk(source)
+                                fragmentList.firstOrNull { it.spaceId == userId }
+                                    ?.installApk(source)
                             }
                         }
                     }
@@ -412,34 +526,4 @@ class MainActivity : LoadingActivity() {
                 }
             }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        try {
-            menuInflater.inflate(R.menu.menu_main, menu)
-            return true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error creating options menu: ${e.message}")
-            return false
-        }
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        try {
-            when (item.itemId) {
-                R.id.main_setting -> {
-                    SettingActivity.start(this)
-                }
-                R.id.fake_location -> {
-                    
-                    val intent = Intent(this, FakeManagerActivity::class.java)
-                    intent.putExtra("userID", 0)
-                    startActivity(intent)
-                }
-            }
-
-            return true
-        } catch (e: Exception) {
-            Log.e(TAG, "Error handling menu item selection: ${e.message}")
-            return false
-        }
-    }
 }

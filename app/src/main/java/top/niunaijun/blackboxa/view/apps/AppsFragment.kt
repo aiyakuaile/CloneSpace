@@ -40,6 +40,10 @@ class AppsFragment : Fragment() {
 
     var userID: Int = 0
 
+    /** Real space user id, valid before onCreate (arguments are set at creation). */
+    val spaceId: Int
+        get() = arguments?.getInt("userID", userID) ?: userID
+
     private lateinit var viewModel: AppsViewModel
 
     private lateinit var mAdapter: RVAdapter<AppInfo>
@@ -55,6 +59,7 @@ class AppsFragment : Fragment() {
             val fragment = AppsFragment()
             val bundle = bundleOf("userID" to userID)
             fragment.arguments = bundle
+            fragment.userID = userID
             return fragment
         }
     }
@@ -79,19 +84,37 @@ class AppsFragment : Fragment() {
             viewBinding.stateView.showEmpty()
 
             mAdapter =
-                RVAdapter<AppInfo>(requireContext(), AppsAdapter()).bind(viewBinding.recyclerView)
+                RVAdapter<AppInfo>(
+                    requireContext(),
+                    AppsAdapter(spaceId) { data -> showActionSheet(data) }
+                ).bind(viewBinding.recyclerView)
 
             viewBinding.recyclerView.adapter = mAdapter
             
             
-            val layoutManager = GridLayoutManager(requireContext(), 4)
+            val layoutManager = GridLayoutManager(requireContext(), 3)
             layoutManager.isItemPrefetchEnabled = true
-            layoutManager.initialPrefetchItemCount = 8
+            layoutManager.initialPrefetchItemCount = 9
             viewBinding.recyclerView.layoutManager = layoutManager
             
             
             viewBinding.recyclerView.setItemViewCacheSize(20)
             viewBinding.recyclerView.setHasFixedSize(true)
+            val spacing = (12 * resources.displayMetrics.density).toInt()
+            viewBinding.recyclerView.addItemDecoration(object : RecyclerView.ItemDecoration() {
+                override fun getItemOffsets(
+                    outRect: android.graphics.Rect,
+                    view: View,
+                    parent: RecyclerView,
+                    state: RecyclerView.State
+                ) {
+                    val pos = parent.getChildAdapterPosition(view)
+                    if (pos == RecyclerView.NO_POSITION) return
+                    outRect.left = if (pos % 3 == 0) 0 else spacing / 2
+                    outRect.right = if (pos % 3 == 2) 0 else spacing / 2
+                    outRect.top = if (pos < 3) 0 else spacing
+                }
+            })
             
             
             viewBinding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -150,6 +173,10 @@ class AppsFragment : Fragment() {
 
             mAdapter.setItemClickListener { _, data, _ ->
                 try {
+                    if (data.packageName == AppsAdapter.ADD_PACKAGE) {
+                        (requireActivity() as? MainActivity)?.openAddApp(spaceId)
+                        return@setItemClickListener
+                    }
                     showLoading()
                     viewModel.launchApk(data.packageName, userID)
                 } catch (e: Exception) {
@@ -159,7 +186,6 @@ class AppsFragment : Fragment() {
             }
 
             interceptTouch()
-            setOnLongClick()
             return viewBinding.root
         } catch (e: Exception) {
             Log.e(TAG, "Error in onCreateView: ${e.message}")
@@ -202,49 +228,15 @@ class AppsFragment : Fragment() {
     private fun interceptTouch() {
         try {
             val point = Point()
-            var isScrolling = false
-            var scrollStartTime = 0L
-            
             viewBinding.recyclerView.setOnTouchListener { _, e ->
                 try {
                     when (e.action) {
-                        MotionEvent.ACTION_DOWN -> {
-                            
-                            isScrolling = false
-                            scrollStartTime = System.currentTimeMillis()
-                            point.set(0, 0)
-                        }
-                        
-                        MotionEvent.ACTION_UP -> {
-                            val scrollDuration = System.currentTimeMillis() - scrollStartTime
-                            
-                            
-                            if (!isScrolling && !isMove(point, e) && scrollDuration < 500) {
-                                try {
-                                    actionSheet?.takeIf { !it.isShowing }?.show()
-                                } catch (e: Exception) {
-                                    Log.e(TAG, "Error showing action sheet: ${e.message}")
-                                }
-                            }
-                            
-                            if (actionSheet?.isShowing != true) actionSheet = null
-                            point.set(0, 0)
-                            isScrolling = false
-                        }
-
+                        MotionEvent.ACTION_DOWN -> point.set(0, 0)
                         MotionEvent.ACTION_MOVE -> {
                             if (point.x == 0 && point.y == 0) {
                                 point.x = e.rawX.toInt()
                                 point.y = e.rawY.toInt()
                             }
-                            
-                            
-                            if (isMove(point, e)) {
-                                isScrolling = true
-                                actionSheet?.dismiss()
-                            }
-                            
-                            
                             isDownAndUp(point, e)
                         }
                     }
@@ -255,22 +247,6 @@ class AppsFragment : Fragment() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in interceptTouch: ${e.message}")
-        }
-    }
-
-    private fun isMove(point: Point, e: MotionEvent): Boolean {
-        return try {
-            val max = 40
-
-            val x = point.x
-            val y = point.y
-
-            val xU = abs(x - e.rawX)
-            val yU = abs(y - e.rawY)
-            xU > max || yU > max
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in isMove: ${e.message}")
-            false
         }
     }
 
@@ -296,8 +272,10 @@ class AppsFragment : Fragment() {
         try {
             
             val items = mAdapter.getItems()
-            if (fromPosition < 0 || toPosition < 0 || 
-                fromPosition >= items.size || toPosition >= items.size) {
+            if (fromPosition < 0 || toPosition < 0 ||
+                fromPosition >= items.size || toPosition >= items.size ||
+                items[fromPosition].packageName == AppsAdapter.ADD_PACKAGE ||
+                items[toPosition].packageName == AppsAdapter.ADD_PACKAGE) {
                 Log.w(TAG, "Invalid positions for move: from=$fromPosition, to=$toPosition, size=${items.size}")
                 return
             }
@@ -331,20 +309,6 @@ class AppsFragment : Fragment() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error in onItemMove: ${e.message}")
-        }
-    }
-
-    private fun setOnLongClick() {
-        try {
-            mAdapter.setItemLongClickListener { _, data, _ ->
-                try {
-                    showActionSheet(data)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error in long click: ${e.message}")
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in setOnLongClick: ${e.message}")
         }
     }
 
@@ -390,7 +354,12 @@ class AppsFragment : Fragment() {
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
-                        mAdapter.setItems(it)
+                        val withAddCard = it + AppInfo(
+                            "", null, AppsAdapter.ADD_PACKAGE, "", false
+                        )
+                        mAdapter.setItems(withAddCard)
+                        (requireActivity() as? MainActivity)
+                            ?.onSpaceCloneCount(spaceId, it.size)
                         if (it.isEmpty()) {
                             viewBinding.stateView.showEmpty()
                         } else {
@@ -431,7 +400,12 @@ class AppsFragment : Fragment() {
             viewModel.updateSortLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (this::mAdapter.isInitialized) {
-                        viewModel.updateApkOrder(userID, mAdapter.getItems())
+                        viewModel.updateApkOrder(
+                            userID,
+                            mAdapter.getItems().filter {
+                                it.packageName != AppsAdapter.ADD_PACKAGE
+                            }
+                        )
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error observing sort data: ${e.message}")
@@ -518,8 +492,14 @@ class AppsFragment : Fragment() {
 
     fun installApk(source: String) {
         try {
+            if (!this::viewModel.isInitialized) {
+                viewModel = ViewModelProvider(
+                    this, InjectionUtil.getAppsFactory()
+                ).get(AppsViewModel::class.java)
+                userID = spaceId
+            }
             showLoading()
-            viewModel.install(source, userID)
+            viewModel.install(source, spaceId)
         } catch (e: Exception) {
             Log.e(TAG, "Error installing APK: ${e.message}")
             hideLoading()

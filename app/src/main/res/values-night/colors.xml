@@ -18,4 +18,9 @@
     <color name="chip_bg">#2C3157</color>
     <color name="danger">#E08A80</color>
     <color name="ic_launcher_background">#4C5CA4</color>
+    <color name="dashed_stroke">#4A4F7A</color>
+    <color name="more_btn_bg">#2C3157</color>
+    <color name="status_running_bg">#1E3A2A</color>
+    <color name="status_running_text">#7BD99A</color>
+    <color name="tip_icon_bg">#2C3157</color>
 </resources>

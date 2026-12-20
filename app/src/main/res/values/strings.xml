@@ -72,4 +72,15 @@
     <string name="search_hint">Search apps</string>
     <string name="empty_hint">Nothing here yet</string>
     <string name="space_name">Space %d</string>
+    <string name="home_slogan">Separate accounts, separate lives</string>
+    <string name="created_clones">%d clones created</string>
+    <string name="space_clone_count">%d clones</string>
+    <string name="space_current">In use</string>
+    <string name="new_space">New Space</string>
+    <string name="my_clones">My Clones</string>
+    <string name="total_clones">%d total ›</string>
+    <string name="add_clone">Add Clone</string>
+    <string name="tip_title">Tip</string>
+    <string name="tip_text">Clone data is stored separately and never interferes — multi-account with peace of mind</string>
+    <string name="running">Running</string>
 </resources>
