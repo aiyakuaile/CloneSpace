@@ -76,6 +76,7 @@
     <string name="created_clones">%d clones created</string>
     <string name="space_clone_count">%d clones</string>
     <string name="space_current">In use</string>
+    <string name="space_current_count">%d · In use</string>
     <string name="new_space">New Space</string>
     <string name="my_clones">My Clones</string>
     <string name="total_clones">%d total</string>

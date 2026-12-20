@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import androidx.appcompat.app.AppCompatDelegate
 import top.niunaijun.blackbox.BlackBoxCore
 
 
@@ -58,6 +59,9 @@ class App : Application() {
 
     override fun onCreate() {
         try {
+            // UI is designed light (cream) to match the mockup; never follow
+            // system dark mode.
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
             super.onCreate()
             AppManager.doOnCreate(mContext)
         } catch (e: Exception) {

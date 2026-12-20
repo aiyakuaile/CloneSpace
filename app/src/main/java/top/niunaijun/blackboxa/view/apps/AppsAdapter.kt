@@ -55,7 +55,7 @@ class AppsAdapter(
             } else {
                 binding.statusPill.setBackgroundResource(R.drawable.bg_status_space)
                 binding.statusPill.setTextColor(
-                    androidx.core.content.ContextCompat.getColor(ctx, R.color.secondary_text)
+                    androidx.core.content.ContextCompat.getColor(ctx, R.color.primary)
                 )
                 binding.statusPill.text = ctx.getString(R.string.space_name, userId + 1)
             }

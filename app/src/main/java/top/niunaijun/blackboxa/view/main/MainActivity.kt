@@ -384,8 +384,7 @@ class MainActivity : LoadingActivity() {
                     title.text = getString(R.string.space_name, userId + 1)
                     val count = cloneCounts[userId] ?: 0
                     sub.text = if (selected) {
-                        getString(R.string.space_clone_count, count) +
-                            "  ·  " + getString(R.string.space_current)
+                        getString(R.string.space_current_count, count)
                     } else {
                         getString(R.string.space_clone_count, count)
                     }
@@ -413,8 +412,11 @@ class MainActivity : LoadingActivity() {
                         check.visibility = View.GONE
                     }
                 }
+                val screenWidthDp = resources.displayMetrics.widthPixels / density
+                val cardWidthDp = ((screenWidthDp - 32 - 24) / 3)
+                    .coerceIn(104f, 124f)
                 val lp = LinearLayout.LayoutParams(
-                    (132 * density).toInt(), (96 * density).toInt()
+                    (cardWidthDp * density).toInt(), (96 * density).toInt()
                 )
                 if (index > 0) lp.marginStart = (12 * density).toInt()
                 card.layoutParams = lp

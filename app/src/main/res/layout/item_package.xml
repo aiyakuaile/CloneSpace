@@ -20,7 +20,10 @@
                 android:id="@+id/icon"
                 android:layout_width="46dp"
                 android:layout_height="46dp"
-                android:layout_gravity="center" />
+                android:layout_gravity="center"
+                android:background="@drawable/bg_icon_clip"
+                android:clipToOutline="true"
+                android:scaleType="centerCrop" />
 
         <TextView
                 android:id="@+id/cornerLabel"

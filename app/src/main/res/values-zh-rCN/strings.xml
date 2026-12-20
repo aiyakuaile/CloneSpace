@@ -74,6 +74,7 @@
     <string name="created_clones">已创建 %d 个分身</string>
     <string name="space_clone_count">%d 个分身</string>
     <string name="space_current">当前使用</string>
+    <string name="space_current_count">%d个 · 当前使用</string>
     <string name="new_space">新空间</string>
     <string name="my_clones">我的分身</string>
     <string name="total_clones">共 %d 个</string>
