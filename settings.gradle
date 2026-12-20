@@ -23,7 +23,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "NewBlackbox"
+rootProject.name = "CloneSpace"
 
 include ':app'
 include(":black-reflection")

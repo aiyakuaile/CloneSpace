@@ -1,0 +1,10 @@
+CloneSpace
+Copyright 2026 aiyakuaile
+
+This product includes software developed by the BlackBox / NewBlackbox
+projects (https://github.com/ALEX5402/NewBlackbox), licensed under the
+Apache License, Version 2.0. CloneSpace is a modified derivative: upstream
+log upload and external links were removed, the minimum Android version was
+raised to API 33, builds are arm64-v8a only, and the application was renamed
+with a new applicationId. The internal engine package name
+top.niunaijun.blackbox is retained from upstream.
