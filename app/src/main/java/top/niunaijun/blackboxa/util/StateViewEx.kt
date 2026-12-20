@@ -2,6 +2,13 @@ package top.niunaijun.blackboxa.util
 
 import android.view.View
 import top.niunaijun.blackboxa.R
+import top.niunaijun.blackboxa.databinding.LayoutStateBinding
+
+// <include> of layout_state generates a nested LayoutStateBinding field,
+// so the call sites need binding-receiver overloads delegating to root.
+fun LayoutStateBinding.showEmpty() = root.showEmpty()
+fun LayoutStateBinding.showLoading() = root.showLoading()
+fun LayoutStateBinding.showContent() = root.showContent()
 
 /** Empty/loading overlay (layout_state.xml) replacing the old StateView AAR. */
 fun View.showEmpty() {
