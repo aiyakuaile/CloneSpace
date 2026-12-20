@@ -56,11 +56,27 @@ jobs:
           KEY_ALIAS_PASSWORD: ${{ secrets.KEY_ALIAS_PASSWORD }}
         run: |
           chmod +x ./gradlew
+          set -o pipefail
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            ./gradlew assembleRelease --stacktrace
+            ./gradlew assembleRelease --stacktrace 2>&1 | tee build.log
           else
-            ./gradlew assembleDebug --stacktrace
+            ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
           fi
+
+      - name: Surface build errors
+        if: failure()
+        run: |
+          {
+            echo '## Build errors'
+            echo '```'
+            grep -E '^(e:|error:|FAILURE|What went wrong|Execution failed|> Task .* FAILED|AAPT|/[^ ]+\.(kt|java|xml):[0-9]+)' build.log | head -n 60 || true
+            echo '--- tail ---'
+            tail -n 40 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E '^(e:|error:)' build.log | head -n 20 | while IFS= read -r line; do
+            echo "::error::$line"
+          done || true
 
       - name: Verify release signature
         if: startsWith(github.ref, 'refs/tags/v')
