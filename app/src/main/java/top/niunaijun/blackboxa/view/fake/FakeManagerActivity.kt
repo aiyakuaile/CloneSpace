@@ -92,7 +92,6 @@ class FakeManagerActivity : BaseActivity() {
         viewModel = ViewModelProvider(this, InjectionUtil.getFakeLocationFactory()).get(
             FakeLocationViewModel::class.java
         )
-        loadAppList()
         viewBinding.toolbarLayout.toolbar.setTitle(R.string.fake_location)
 
         viewModel.appsLiveData.observe(this) {
@@ -107,6 +106,7 @@ class FakeManagerActivity : BaseActivity() {
                 }
             }
         }
+        loadAppList()
     }
 
     private fun loadAppList() {
@@ -136,6 +136,7 @@ class FakeManagerActivity : BaseActivity() {
 
 
     private fun filterApp(newText: String) {
+        if (appList.isEmpty()) return
         val newList = this.appList.filter {
             it.name.contains(newText, true) or it.packageName.contains(newText, true)
         }

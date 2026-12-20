@@ -43,6 +43,8 @@ class MainActivity : LoadingActivity() {
     /** Clone count per space user id, refreshed asynchronously. */
     private val cloneCounts = mutableMapOf<Int, Int>()
 
+    private var countRefreshGeneration = 0
+
     companion object {
         private const val TAG = "MainActivity"
         private const val STORAGE_PERMISSION_REQUEST_CODE = 1001
@@ -66,7 +68,6 @@ class MainActivity : LoadingActivity() {
             setContentView(viewBinding.root)
             initHeader()
             initViewPager()
-            initAddButton()
 
             
             checkStoragePermission()
@@ -222,7 +223,6 @@ class MainActivity : LoadingActivity() {
 
     private fun initHeader() {
         try {
-            viewBinding.addButton.text = "+  " + getString(R.string.add_app)
             viewBinding.btnSettings.setOnClickListener { SettingActivity.start(this) }
             viewBinding.btnFakeLocation.setOnClickListener {
                 val intent = Intent(this, FakeManagerActivity::class.java)
@@ -270,12 +270,14 @@ class MainActivity : LoadingActivity() {
 
     /** Called by AppsFragment when its clone list loads. */
     fun onSpaceCloneCount(userId: Int, count: Int) {
+        if (cloneCounts[userId] == count) return
         cloneCounts[userId] = count
         updateHeaderCounts()
         buildSpaceTabs()
     }
 
     private fun refreshCloneCounts() {
+        val generation = ++countRefreshGeneration
         Thread {
             try {
                 val users = BlackBoxCore.get().users
@@ -290,6 +292,7 @@ class MainActivity : LoadingActivity() {
                 }
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (generation != countRefreshGeneration) return@runOnUiThread
                     existingUserIds = counts.keys.toSet()
                     cloneCounts.clear()
                     cloneCounts.putAll(counts)
@@ -338,7 +341,6 @@ class MainActivity : LoadingActivity() {
                                 selectSpaceTab(position)
                                 updateUserRemark(currentUser)
                                 updateHeaderCounts()
-                                showFloatButton(true)
                             } catch (e: Exception) {
                                 Log.e(TAG, "Error in onPageSelected: ${e.message}")
                             }
@@ -353,6 +355,7 @@ class MainActivity : LoadingActivity() {
     private fun buildSpaceTabs() {
         try {
             val container = viewBinding.spaceTabs
+            val savedScrollX = viewBinding.spaceTabsScroll.scrollX
             container.removeAllViews()
             val density = resources.displayMetrics.density
             val selectedIndex = viewBinding.viewPager.currentItem
@@ -420,6 +423,11 @@ class MainActivity : LoadingActivity() {
                 }
                 container.addView(card)
             }
+            if (savedScrollX > 0) {
+                viewBinding.spaceTabsScroll.post {
+                    viewBinding.spaceTabsScroll.scrollTo(savedScrollX, 0)
+                }
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error in buildSpaceTabs: ${e.message}")
         }
@@ -441,9 +449,6 @@ class MainActivity : LoadingActivity() {
         }
     }
 
-    private fun initAddButton() {
-        viewBinding.addButton.setOnClickListener { openAddApp(currentUser) }
-    }
 
     /** Add-app flow for a real space user id (not pager position). */
     fun openAddApp(userId: Int) {
@@ -456,36 +461,29 @@ class MainActivity : LoadingActivity() {
         }
     }
 
-    fun showFloatButton(show: Boolean) {
-        try {
-            val bar = viewBinding.bottomBar
-            if (show) {
-                bar.animate().translationY(0f).alpha(1f).setDuration(200L).start()
-            } else {
-                bar.animate()
-                    .translationY(bar.height.toFloat())
-                    .alpha(0f)
-                    .setDuration(200L)
-                    .start()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in showFloatButton: ${e.message}")
-        }
-    }
 
     fun scanUser() {
         try {
             val userList = BlackBoxCore.get().users
             existingUserIds = userList.map { it.id }.toSet()
 
-            if (fragmentList.size == userList.size) {
-                val nextUserId = (userList.maxOfOrNull { it.id } ?: -1) + 1
+            // Keep exactly one trailing empty page after the real spaces.
+            while (fragmentList.size < userList.size + 1) {
+                val usedIds = fragmentList.map { it.spaceId }.toSet()
+                var nextUserId = (userList.maxOfOrNull { it.id } ?: -1) + 1
+                while (nextUserId in usedIds) nextUserId++
                 fragmentList.add(AppsFragment.newInstance(nextUserId))
-            } else if (fragmentList.size > userList.size + 1) {
+            }
+            while (fragmentList.size > userList.size + 1) {
                 fragmentList.removeLast()
             }
 
             mViewPagerAdapter.notifyDataSetChanged()
+            val current = viewBinding.viewPager.currentItem
+                .coerceIn(0, fragmentList.lastIndex)
+            currentUser = fragmentList[current].spaceId
+            updateUserRemark(currentUser)
+            updateHeaderCounts()
             buildSpaceTabs()
             refreshCloneCounts()
         } catch (e: Exception) {
@@ -516,8 +514,12 @@ class MainActivity : LoadingActivity() {
                             val userId = data.getIntExtra("userID", 0)
                             val source = data.getStringExtra("source")
                             if (source != null) {
-                                fragmentList.firstOrNull { it.spaceId == userId }
-                                    ?.installApk(source)
+                                val target = fragmentList
+                                    .firstOrNull { it.spaceId == userId }
+                                    ?: fragmentList.getOrNull(
+                                        viewBinding.viewPager.currentItem
+                                    )
+                                target?.installApk(source)
                             }
                         }
                     }

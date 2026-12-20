@@ -20,34 +20,12 @@
             android:outlineProvider="background">
 
         <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_gravity="top|end"
-                android:layout_marginTop="52dp"
-                android:layout_marginEnd="118dp"
-                android:alpha="0.85"
+                android:id="@+id/headerBanner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_sparkle" />
-
-        <ImageView
-                android:layout_width="12dp"
-                android:layout_height="12dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="132dp"
-                android:layout_marginBottom="30dp"
-                android:alpha="0.7"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_sparkle" />
-
-        <ImageView
-                android:id="@+id/headerMascot"
-                android:layout_width="148dp"
-                android:layout_height="148dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="6dp"
-                android:contentDescription="@string/app_name"
-                android:scaleType="fitEnd"
-                android:src="@drawable/mascot" />
+                android:scaleType="centerCrop"
+                android:src="@drawable/header_banner" />
 
         <LinearLayout
                 android:layout_width="wrap_content"
@@ -161,7 +139,7 @@
                 android:layout_height="wrap_content"
                 android:textColor="@color/secondary_text"
                 android:textSize="13sp"
-                tools:text="共 6 个 ›" />
+                tools:text="共 6 个" />
     </LinearLayout>
 
     <androidx.viewpager2.widget.ViewPager2
@@ -170,70 +148,4 @@
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-    <LinearLayout
-            android:id="@+id/bottomBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-        <!-- Tip bar -->
-        <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:background="@drawable/bg_tip_bar"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp">
-
-            <ImageView
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="@drawable/bg_tip_icon"
-                    android:contentDescription="@null"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_tip_bulb" />
-
-            <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="@string/tip_title"
-                    android:textColor="@color/primary_text"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-            <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/tip_text"
-                    android:textColor="@color/secondary_text"
-                    android:textSize="13sp" />
-        </LinearLayout>
-
-        <TextView
-                android:id="@+id/addButton"
-                android:layout_width="match_parent"
-                android:layout_height="58dp"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="16dp"
-                android:background="@drawable/bg_add_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="@string/add_app"
-                android:textColor="@android:color/white"
-                android:textSize="17sp"
-                android:textStyle="bold" />
-    </LinearLayout>
 </LinearLayout>

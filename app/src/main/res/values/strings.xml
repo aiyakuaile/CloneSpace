@@ -78,9 +78,7 @@
     <string name="space_current">In use</string>
     <string name="new_space">New Space</string>
     <string name="my_clones">My Clones</string>
-    <string name="total_clones">%d total ›</string>
+    <string name="total_clones">%d total</string>
     <string name="add_clone">Add Clone</string>
-    <string name="tip_title">Tip</string>
-    <string name="tip_text">Clone data is stored separately and never interferes — multi-account with peace of mind</string>
     <string name="running">Running</string>
 </resources>

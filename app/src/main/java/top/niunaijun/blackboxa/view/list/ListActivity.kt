@@ -65,14 +65,14 @@ class ListActivity : BaseActivity() {
                 ViewModelProvider(this, InjectionUtil.getListFactory())
                         .get(ListViewModel::class.java)
         val userID = intent.getIntExtra("userID", 0)
-        viewModel.getInstallAppList(userID)
         viewBinding.toolbarLayout.toolbar.setTitle(R.string.installed_app)
+        viewBinding.stateView.showLoading()
 
         viewModel.loadingLiveData.observe(this) {
+            // Only the apps observer decides the final state; hiding the
+            // overlay here would also hide the empty state on empty results.
             if (it) {
                 viewBinding.stateView.showLoading()
-            } else {
-                viewBinding.stateView.showContent()
             }
         }
 
@@ -83,15 +83,16 @@ class ListActivity : BaseActivity() {
                 filterApp("")
                 if (it.isNotEmpty()) {
                     viewBinding.stateView.showContent()
-                    viewModel.previewInstalledList()
                 } else {
                     viewBinding.stateView.showEmpty()
                 }
             }
         }
+        viewModel.getInstallAppList(userID)
     }
 
     private fun filterApp(newText: String) {
+        if (appList.isEmpty()) return
         val newList =
                 this.appList.filter {
                     it.name.contains(newText, true) or it.packageName.contains(newText, true)
@@ -125,13 +126,6 @@ class ListActivity : BaseActivity() {
         return true
     }
 
-    override fun onStop() {
-        super.onStop()
-        viewModel.loadingLiveData.postValue(true)
-        viewModel.loadingLiveData.removeObservers(this)
-        viewModel.appsLiveData.postValue(null)
-        viewModel.appsLiveData.removeObservers(this)
-    }
 
     companion object {
         fun start(context: Context) {

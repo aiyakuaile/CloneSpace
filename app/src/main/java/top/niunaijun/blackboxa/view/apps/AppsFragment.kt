@@ -1,11 +1,9 @@
 package top.niunaijun.blackboxa.view.apps
 
-import android.graphics.Point
 import android.os.Bundle
 import android.text.TextUtils
 import android.util.Log
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
@@ -26,13 +24,11 @@ import top.niunaijun.blackboxa.util.ShortcutUtil
 import top.niunaijun.blackboxa.util.inflate
 import top.niunaijun.blackboxa.util.MemoryManager
 import top.niunaijun.blackboxa.util.showContent
-import top.niunaijun.blackboxa.util.showEmpty
 import top.niunaijun.blackboxa.util.showLoading
 import top.niunaijun.blackboxa.util.toast
 import top.niunaijun.blackboxa.view.base.LoadingActivity
 import top.niunaijun.blackboxa.view.main.MainActivity
 import java.util.*
-import kotlin.math.abs
 
 
 
@@ -81,7 +77,7 @@ class AppsFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         try {
-            viewBinding.stateView.showEmpty()
+            viewBinding.stateView.showLoading()
 
             mAdapter =
                 RVAdapter<AppInfo>(
@@ -185,7 +181,6 @@ class AppsFragment : Fragment() {
                 }
             }
 
-            interceptTouch()
             return viewBinding.root
         } catch (e: Exception) {
             Log.e(TAG, "Error in onCreateView: ${e.message}")
@@ -225,49 +220,6 @@ class AppsFragment : Fragment() {
     }
 
     
-    private fun interceptTouch() {
-        try {
-            val point = Point()
-            viewBinding.recyclerView.setOnTouchListener { _, e ->
-                try {
-                    when (e.action) {
-                        MotionEvent.ACTION_DOWN -> point.set(0, 0)
-                        MotionEvent.ACTION_MOVE -> {
-                            if (point.x == 0 && point.y == 0) {
-                                point.x = e.rawX.toInt()
-                                point.y = e.rawY.toInt()
-                            }
-                            isDownAndUp(point, e)
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error in touch listener: ${e.message}")
-                }
-                return@setOnTouchListener false
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in interceptTouch: ${e.message}")
-        }
-    }
-
-    private fun isDownAndUp(point: Point, e: MotionEvent) {
-        try {
-            val min = 10
-            val y = point.y
-            val yU = y - e.rawY
-
-            if (abs(yU) > min) {
-                try {
-                    (requireActivity() as? MainActivity)?.showFloatButton(yU < 0)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error showing/hiding float button: ${e.message}")
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error in isDownAndUp: ${e.message}")
-        }
-    }
-
     private fun onItemMove(fromPosition: Int, toPosition: Int) {
         try {
             
@@ -354,17 +306,15 @@ class AppsFragment : Fragment() {
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
-                        val withAddCard = it + AppInfo(
-                            "", null, AppsAdapter.ADD_PACKAGE, "", false
-                        )
+                        val withAddCard = listOf(
+                            AppInfo("", null, AppsAdapter.ADD_PACKAGE, "", false)
+                        ) + it
                         mAdapter.setItems(withAddCard)
                         (requireActivity() as? MainActivity)
                             ?.onSpaceCloneCount(spaceId, it.size)
-                        if (it.isEmpty()) {
-                            viewBinding.stateView.showEmpty()
-                        } else {
-                            viewBinding.stateView.showContent()
-                        }
+                        // Add tile is always first, even in an empty space;
+                        // no empty overlay covering it.
+                        viewBinding.stateView.showContent()
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error observing apps data: ${e.message}")
@@ -457,6 +407,7 @@ class AppsFragment : Fragment() {
                     try {
                         BlackBoxCore.get().stopPackage(info.packageName, userID)
                         toast(getString(R.string.is_stop,info.name))
+                        viewModel.getInstalledApps(userID)
                     } catch (e: Exception) {
                         Log.e(TAG, "Error stopping app: ${e.message}")
                     }

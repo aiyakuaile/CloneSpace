@@ -138,6 +138,12 @@ class AppsRepository {
     ) {
         try {
             loadingLiveData.postValue(true)
+            // The cache is only filled by previewInstallList(), which the UI
+            // used to call only after a non-empty result — so the first open
+            // always posted an empty list. Fill it here before mapping.
+            if (mInstalledList.isEmpty()) {
+                previewInstallList()
+            }
             synchronized(mInstalledList) {
                 val blackBoxCore = BlackBoxCore.get()
                 Log.d(TAG, mInstalledList.joinToString(","))
