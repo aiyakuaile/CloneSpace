@@ -28,6 +28,19 @@ class ListAdapter : RVHolderFactory() {
             } else {
                 View.GONE
             }
+            if (item.isInstall) {
+                binding.addState.setText(R.string.added)
+                binding.addState.setBackgroundResource(R.drawable.bg_chip_added)
+                binding.addState.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(itemView.context, R.color.secondary_text)
+                )
+            } else {
+                binding.addState.setText(R.string.add)
+                binding.addState.setBackgroundResource(R.drawable.bg_chip_add)
+                binding.addState.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(itemView.context, R.color.white)
+                )
+            }
         }
     }
 }

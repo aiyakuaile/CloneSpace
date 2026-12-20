@@ -1,5 +1,7 @@
 # CloneSpace 分身空间
 
+<img src="assets/logo.png" width="128" alt="CloneSpace logo" />
+
 无限分身 Android 应用：把任意应用克隆进多个相互隔离的「空间」，每个空间模拟一台独立设备。
 
 > CloneSpace is an unlimited app-cloning app for Android. Each clone space simulates an

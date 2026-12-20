@@ -8,7 +8,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -17,6 +16,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import cbfg.rvadapter.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackboxa.R
 import top.niunaijun.blackboxa.bean.AppInfo
@@ -25,6 +25,9 @@ import top.niunaijun.blackboxa.util.InjectionUtil
 import top.niunaijun.blackboxa.util.ShortcutUtil
 import top.niunaijun.blackboxa.util.inflate
 import top.niunaijun.blackboxa.util.MemoryManager
+import top.niunaijun.blackboxa.util.showContent
+import top.niunaijun.blackboxa.util.showEmpty
+import top.niunaijun.blackboxa.util.showLoading
 import top.niunaijun.blackboxa.util.toast
 import top.niunaijun.blackboxa.view.base.LoadingActivity
 import top.niunaijun.blackboxa.view.main.MainActivity
@@ -43,7 +46,7 @@ class AppsFragment : Fragment() {
 
     private val viewBinding: FragmentAppsBinding by inflate()
 
-    private var popupMenu: PopupMenu? = null
+    private var actionSheet: BottomSheetDialog? = null
 
     companion object {
         private const val TAG = "AppsFragment"
@@ -218,13 +221,13 @@ class AppsFragment : Fragment() {
                             
                             if (!isScrolling && !isMove(point, e) && scrollDuration < 500) {
                                 try {
-                                    popupMenu?.show()
+                                    actionSheet?.takeIf { !it.isShowing }?.show()
                                 } catch (e: Exception) {
-                                    Log.e(TAG, "Error showing popup menu: ${e.message}")
+                                    Log.e(TAG, "Error showing action sheet: ${e.message}")
                                 }
                             }
                             
-                            popupMenu = null
+                            if (actionSheet?.isShowing != true) actionSheet = null
                             point.set(0, 0)
                             isScrolling = false
                         }
@@ -238,7 +241,7 @@ class AppsFragment : Fragment() {
                             
                             if (isMove(point, e)) {
                                 isScrolling = true
-                                popupMenu?.dismiss()
+                                actionSheet?.dismiss()
                             }
                             
                             
@@ -333,41 +336,9 @@ class AppsFragment : Fragment() {
 
     private fun setOnLongClick() {
         try {
-            mAdapter.setItemLongClickListener { view, data, _ ->
+            mAdapter.setItemLongClickListener { _, data, _ ->
                 try {
-                    popupMenu = PopupMenu(requireContext(),view).also {
-                        it.inflate(R.menu.app_menu)
-                        it.setOnMenuItemClickListener { item ->
-                            try {
-                                when (item.itemId) {
-                                    R.id.app_remove -> {
-                                        if (data.isXpModule) {
-                                            toast(R.string.uninstall_module_toast)
-                                        } else {
-                                            unInstallApk(data)
-                                        }
-                                    }
-
-                                    R.id.app_clear -> {
-                                        clearApk(data)
-                                    }
-
-                                    R.id.app_stop -> {
-                                        stopApk(data)
-                                    }
-
-                                    R.id.app_shortcut -> {
-                                        ShortcutUtil.createShortcut(requireContext(), userID, data)
-                                    }
-                                }
-                                return@setOnMenuItemClickListener true
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error in menu item click: ${e.message}")
-                                return@setOnMenuItemClickListener false
-                            }
-                        }
-                        it.show()
-                    }
+                    showActionSheet(data)
                 } catch (e: Exception) {
                     Log.e(TAG, "Error in long click: ${e.message}")
                 }
@@ -376,7 +347,42 @@ class AppsFragment : Fragment() {
             Log.e(TAG, "Error in setOnLongClick: ${e.message}")
         }
     }
-    
+
+    private fun showActionSheet(data: AppInfo) {
+        val sheet = BottomSheetDialog(requireContext())
+        val content = layoutInflater.inflate(R.layout.layout_app_actions, null)
+        content.findViewById<android.widget.ImageView>(R.id.sheetIcon)
+            .setImageDrawable(data.icon)
+        content.findViewById<android.widget.TextView>(R.id.sheetName).text = data.name
+        content.findViewById<View>(R.id.actionShortcut).setOnClickListener {
+            sheet.dismiss()
+            ShortcutUtil.createShortcut(requireContext(), userID, data)
+        }
+        content.findViewById<View>(R.id.actionClear).setOnClickListener {
+            sheet.dismiss()
+            clearApk(data)
+        }
+        content.findViewById<View>(R.id.actionStop).setOnClickListener {
+            sheet.dismiss()
+            stopApk(data)
+        }
+        content.findViewById<View>(R.id.actionRemove).setOnClickListener {
+            sheet.dismiss()
+            if (data.isXpModule) {
+                toast(R.string.uninstall_module_toast)
+            } else {
+                unInstallApk(data)
+            }
+        }
+        sheet.setContentView(content)
+        sheet.setOnShowListener {
+            (content.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        }
+        sheet.setOnDismissListener { if (actionSheet === sheet) actionSheet = null }
+        actionSheet = sheet
+        sheet.show()
+    }
+
     private fun initData() {
         try {
             viewBinding.stateView.showLoading()

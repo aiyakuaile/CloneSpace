@@ -11,6 +11,15 @@ import top.niunaijun.blackboxa.view.gms.GmsManagerActivity
 
 class SettingFragment : PreferenceFragmentCompat() {
 
+    override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val density = resources.displayMetrics.density
+        listView.setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (24 * density).toInt())
+        listView.clipToPadding = false
+        listView.divider = null
+        listView.dividerHeight = 0
+    }
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.setting, rootKey)
 

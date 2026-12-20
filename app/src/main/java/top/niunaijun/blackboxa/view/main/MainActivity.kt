@@ -5,9 +5,12 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.viewpager2.widget.ViewPager2
 import com.afollestad.materialdialogs.MaterialDialog
@@ -217,7 +220,15 @@ class MainActivity : LoadingActivity() {
         try {
             updateUserRemark(0)
             
-            viewBinding.toolbarLayout.toolbar.getChildAt(1)?.setOnClickListener {
+            val toolbar = viewBinding.toolbarLayout.toolbar
+            var subtitleView: TextView? = null
+            for (i in 0 until toolbar.childCount) {
+                val child = toolbar.getChildAt(i)
+                if (child is TextView && child.text?.toString() == toolbar.subtitle?.toString()) {
+                    subtitleView = child
+                }
+            }
+            subtitleView?.setOnClickListener {
                 try {
                     MaterialDialog(this).show {
                         title(res = R.string.userRemark)
@@ -257,13 +268,14 @@ class MainActivity : LoadingActivity() {
             mViewPagerAdapter = ViewPagerAdapter(this)
             mViewPagerAdapter.replaceData(fragmentList)
             viewBinding.viewPager.adapter = mViewPagerAdapter
-            viewBinding.dotsIndicator.setViewPager2(viewBinding.viewPager)
+            buildSpaceTabs()
             viewBinding.viewPager.registerOnPageChangeCallback(
                     object : ViewPager2.OnPageChangeCallback() {
                         override fun onPageSelected(position: Int) {
                             try {
                                 super.onPageSelected(position)
                                 currentUser = fragmentList[position].userID
+                                selectSpaceTab(position)
                                 updateUserRemark(currentUser)
                                 showFloatButton(true)
                             } catch (e: Exception) {
@@ -274,6 +286,49 @@ class MainActivity : LoadingActivity() {
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error in initViewPager: ${e.message}")
+        }
+    }
+
+    private fun buildSpaceTabs() {
+        try {
+            val container = viewBinding.spaceTabs
+            container.removeAllViews()
+            val density = resources.displayMetrics.density
+            fragmentList.forEachIndexed { index, fragment ->
+                val tab = TextView(this).apply {
+                    text = getString(R.string.space_name, fragment.userID + 1)
+                    textSize = 15f
+                    gravity = Gravity.CENTER
+                    isSelected = index == viewBinding.viewPager.currentItem
+                    setTextColor(ContextCompat.getColorStateList(this@MainActivity, R.color.segment_text))
+                    setBackgroundResource(R.drawable.bg_segment_item)
+                    setPadding((22 * density).toInt(), 0, (22 * density).toInt(), 0)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.MATCH_PARENT
+                    )
+                    setOnClickListener { viewBinding.viewPager.setCurrentItem(index, true) }
+                }
+                container.addView(tab)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in buildSpaceTabs: ${e.message}")
+        }
+    }
+
+    private fun selectSpaceTab(position: Int) {
+        try {
+            val container = viewBinding.spaceTabs
+            for (i in 0 until container.childCount) {
+                container.getChildAt(i).isSelected = i == position
+            }
+            container.getChildAt(position)?.let { tab ->
+                viewBinding.spaceTabsScroll.smoothScrollTo(
+                    tab.left - (viewBinding.spaceTabsScroll.width - tab.width) / 2, 0
+                )
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error in selectSpaceTab: ${e.message}")
         }
     }
 
@@ -319,6 +374,7 @@ class MainActivity : LoadingActivity() {
             }
 
             mViewPagerAdapter.notifyDataSetChanged()
+            buildSpaceTabs()
         } catch (e: Exception) {
             Log.e(TAG, "Error in scanUser: ${e.message}")
         }

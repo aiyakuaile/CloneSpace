@@ -64,4 +64,10 @@
     <string name="disable_gms_hint">是否清除当前Google服务环境？Google服务数据将被清空。</string>
     <string name="no_gms">当前手机没有Google服务环境。</string>
     <string name="shortcut_created">快捷方式已创建</string>
+    <string name="add_app">添加应用</string>
+    <string name="add">添加</string>
+    <string name="added">已添加</string>
+    <string name="search_hint">搜索应用</string>
+    <string name="empty_hint">这里还空着</string>
+    <string name="space_name">空间 %d</string>
 </resources>

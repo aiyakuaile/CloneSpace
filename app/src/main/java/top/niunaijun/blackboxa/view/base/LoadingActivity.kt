@@ -1,38 +1,39 @@
 package top.niunaijun.blackboxa.view.base
 
+import android.app.Dialog
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.view.KeyEvent
-import com.roger.catloadinglibrary.CatLoadingView
+import android.view.Window
 import top.niunaijun.blackboxa.R
-
 
 abstract class LoadingActivity : BaseActivity() {
 
-    private lateinit var loadingView: CatLoadingView
-
+    private var loadingDialog: Dialog? = null
 
     fun showLoading() {
-        if (!this::loadingView.isInitialized) {
-            loadingView = CatLoadingView()
-        }
-
-        if (!loadingView.isAdded) {
-            loadingView.setBackgroundColor(R.color.primary)
-            loadingView.show(supportFragmentManager, "")
-            supportFragmentManager.executePendingTransactions()
-            loadingView.setClickCancelAble(false)
-            loadingView.dialog?.setOnKeyListener { _, keyCode, _ ->
-                if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) {
-                    return@setOnKeyListener true
-                }
-                false
+        if (isFinishing || isDestroyed) return
+        val dialog = loadingDialog ?: Dialog(this).apply {
+            requestWindowFeature(Window.FEATURE_NO_TITLE)
+            setContentView(R.layout.layout_loading)
+            window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setCancelable(false)
+            setCanceledOnTouchOutside(false)
+            setOnKeyListener { _, keyCode, _ ->
+                keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE
             }
+            loadingDialog = this
         }
+        if (!dialog.isShowing) dialog.show()
     }
 
-
     fun hideLoading() {
-        if (this::loadingView.isInitialized) {
-            loadingView.dismiss()
-        }
+        loadingDialog?.takeIf { it.isShowing }?.dismiss()
+    }
+
+    override fun onDestroy() {
+        hideLoading()
+        loadingDialog = null
+        super.onDestroy()
     }
 }

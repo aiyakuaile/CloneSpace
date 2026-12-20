@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_indigo">#4C5CA4</color>
+    <color name="brand_cream">#FCF4EC</color>
+    <color name="brand_violet">#8E74CD</color>
+
+    <color name="primary">#6B7CD0</color>
+    <color name="primary_dark">#5566B8</color>
+    <color name="primary_light">#B3A1E3</color>
+    <color name="accent">#B3A1E3</color>
+    <color name="primary_text">#FCF4EC</color>
+    <color name="secondary_text">#A6AAC4</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="bg">#171A2E</color>
+    <color name="surface">#232742</color>
+    <color name="surface_variant">#2C3157</color>
+    <color name="card_stroke">#343A63</color>
+    <color name="chip_bg">#2C3157</color>
+    <color name="danger">#E08A80</color>
+    <color name="ic_launcher_background">#4C5CA4</color>
+</resources>
