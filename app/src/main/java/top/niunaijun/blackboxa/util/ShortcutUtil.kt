@@ -1,11 +1,17 @@
 package top.niunaijun.blackboxa.util
 
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.content.pm.ShortcutManagerCompat
-import androidx.core.graphics.drawable.IconCompat
-import androidx.core.graphics.drawable.toBitmap
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.Icon
+import android.util.Log
 import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.input.input
 import top.niunaijun.blackboxa.R
@@ -15,48 +21,121 @@ import top.niunaijun.blackboxa.bean.AppInfo
 import top.niunaijun.blackboxa.util.ContextUtil.openAppSystemSettings
 import top.niunaijun.blackboxa.view.main.ShortcutActivity
 
+/** Receives the system callback once a pinned shortcut is actually placed. */
+class ShortcutResultReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        toast(R.string.shortcut_created)
+    }
+}
 
 object ShortcutUtil {
 
+    private const val TAG = "ShortcutUtil"
+    private const val ICON_SIZE = 192
 
-    
-    fun createShortcut(context: Context,userID: Int, info: AppInfo) {
-
-        if (ShortcutManagerCompat.isRequestPinShortcutSupported(context)) {
-            val labelName = info.name + userID
-            val intent = Intent(context, ShortcutActivity::class.java)
-                .setAction(Intent.ACTION_MAIN)
-                .putExtra("pkg", info.packageName)
-                .putExtra("userId", userID)
-            MaterialDialog(context).show {
-                title(res = R.string.app_shortcut)
-                input(
-                    hintRes = R.string.shortcut_name,
-                    prefill = labelName
-                ) { _, input ->
-
-                    val shortcutInfo: ShortcutInfoCompat =
-                        ShortcutInfoCompat.Builder(context, info.packageName + userID)
-                            .setIntent(intent)
-                            .setShortLabel(input)
-                            .setLongLabel(input)
-                            .setIcon(IconCompat.createWithBitmap(info.icon!!.toBitmap()))
-                            .build()
-
-                    ShortcutManagerCompat.requestPinShortcut(context, shortcutInfo, null)
-                    showAllowPermissionDialog(context)
-                }
-                positiveButton(R.string.done)
-                negativeButton(R.string.cancel)
+    fun createShortcut(context: Context, userID: Int, info: AppInfo) {
+        val labelName = info.name + userID
+        MaterialDialog(context).show {
+            title(res = R.string.app_shortcut)
+            input(
+                hintRes = R.string.shortcut_name,
+                prefill = labelName
+            ) { _, input ->
+                val label = input.toString().trim().ifEmpty { labelName }
+                requestPin(context, userID, info, label)
             }
-
-        } else {
-            toast(R.string.cannot_create_shortcut)
+            positiveButton(R.string.done)
+            negativeButton(R.string.cancel)
         }
     }
 
-    private fun showAllowPermissionDialog(context: Context){
-        if (!AppManager.mBlackBoxLoader.showShortcutPermissionDialog()){
+    private fun requestPin(context: Context, userID: Int, info: AppInfo, label: String) {
+        val launchIntent = Intent(context, ShortcutActivity::class.java)
+            .setAction(Intent.ACTION_MAIN)
+            .addCategory(Intent.CATEGORY_DEFAULT)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .putExtra("pkg", info.packageName)
+            .putExtra("userId", userID)
+        val iconBitmap = renderIcon(context, info.icon)
+
+        val shortcutManager = context.getSystemService(ShortcutManager::class.java)
+        var requested = false
+        try {
+            if (shortcutManager != null && shortcutManager.isRequestPinShortcutSupported) {
+                val shortcut = ShortcutInfo.Builder(context, info.packageName + "_" + userID)
+                    .setActivity(ComponentName(context, ShortcutActivity::class.java))
+                    .setIntent(launchIntent)
+                    .setShortLabel(label)
+                    .setLongLabel(label)
+                    .setIcon(Icon.createWithBitmap(iconBitmap))
+                    .build()
+                val callback = PendingIntent.getBroadcast(
+                    context,
+                    (info.packageName + userID).hashCode(),
+                    Intent(context, ShortcutResultReceiver::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                requested = shortcutManager.requestPinShortcut(shortcut, callback.intentSender)
+                Log.d(TAG, "requestPinShortcut(${info.packageName}, user=$userID) -> $requested")
+            } else {
+                Log.w(TAG, "Pinned shortcuts not supported by default launcher")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "requestPinShortcut failed", e)
+        }
+
+        if (!requested) {
+            // Some OEM launchers ignore the pin API unless their own
+            // "create desktop shortcut" permission is granted, but still
+            // honour the legacy broadcast. Try it, then tell the user
+            // where to grant the permission instead of failing silently.
+            sendLegacyShortcutBroadcast(context, launchIntent, label, iconBitmap)
+            showAllowPermissionDialog(context)
+        }
+    }
+
+    private fun sendLegacyShortcutBroadcast(
+        context: Context,
+        launchIntent: Intent,
+        label: String,
+        iconBitmap: Bitmap
+    ) {
+        try {
+            val intent = Intent("com.android.launcher.action.INSTALL_SHORTCUT").apply {
+                putExtra(Intent.EXTRA_SHORTCUT_INTENT, launchIntent)
+                putExtra(Intent.EXTRA_SHORTCUT_NAME, label)
+                putExtra(Intent.EXTRA_SHORTCUT_ICON, iconBitmap)
+                putExtra("duplicate", false)
+            }
+            context.sendBroadcast(intent)
+        } catch (e: Exception) {
+            Log.e(TAG, "Legacy shortcut broadcast failed", e)
+        }
+    }
+
+    /** Render any icon drawable (incl. adaptive icons) to a fixed-size bitmap. */
+    private fun renderIcon(context: Context, icon: Drawable?): Bitmap {
+        val drawable = icon ?: try {
+            context.packageManager.getApplicationIcon(context.packageName)
+        } catch (e: Exception) {
+            null
+        }
+        val bitmap = Bitmap.createBitmap(ICON_SIZE, ICON_SIZE, Bitmap.Config.ARGB_8888)
+        if (drawable != null) {
+            try {
+                val canvas = Canvas(bitmap)
+                drawable.setBounds(0, 0, ICON_SIZE, ICON_SIZE)
+                drawable.draw(canvas)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to render shortcut icon", e)
+            }
+        }
+        return bitmap
+    }
+
+    private fun showAllowPermissionDialog(context: Context) {
+        if (!AppManager.mBlackBoxLoader.showShortcutPermissionDialog()) {
+            toast(R.string.cannot_create_shortcut)
             return
         }
 
@@ -64,14 +143,13 @@ object ShortcutUtil {
             title(R.string.try_add_shortcut)
             message(R.string.add_shortcut_fail_msg)
             positiveButton(R.string.done)
-            negativeButton(R.string.permission_setting){
+            negativeButton(R.string.permission_setting) {
                 App.getContext().openAppSystemSettings()
             }
 
-            neutralButton(R.string.no_reminders){
+            neutralButton(R.string.no_reminders) {
                 AppManager.mBlackBoxLoader.invalidShortcutPermissionDialog(false)
             }
         }
-
     }
 }
