@@ -28,9 +28,24 @@ android {
         }
     }
 
+    // Release signing: CI decodes the KEYSTORE_FILE secret to keystore.jks
+    // at the repo root and passes passwords via environment. Without a
+    // keystore (local builds), release falls back to the debug signature.
+    signingConfigs {
+        def keystoreFile = rootProject.file('keystore.jks')
+        if (keystoreFile.exists() && System.getenv('KEYSTORE_PASSWORD')) {
+            release {
+                storeFile keystoreFile
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_ALIAS_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.findByName('release') ?: signingConfigs.debug
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

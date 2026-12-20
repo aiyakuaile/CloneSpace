@@ -18,12 +18,12 @@
 ## 下载 / 构建
 
 - **GitHub Actions**：每次 push 到 `main` 自动构建 debug APK，在仓库的 Actions 页面下载
-  `CloneSpace-debug` artifact；推送 `v*` 标签会自动把 APK 附到 GitHub Release。
+  `CloneSpace-debug` artifact；推送 `v*` 标签会自动构建正式签名的 release APK 并附到 GitHub Release。
 - **本地构建**：Android Studio 打开本目录即可，或命令行：
 
   ```bash
   ./gradlew assembleDebug
-  # 产物：app/build/outputs/apk/debug/CloneSpace_0.1.0_arm64-v8a-debug.apk
+  # 产物：app/build/outputs/apk/debug/CloneSpace_<version>_arm64-v8a-debug.apk
   ```
 
   工具链要求：JDK 21、Android SDK Platform 35、NDK 29.0.13846066。
