@@ -22,10 +22,6 @@ public abstract class ClientConfiguration {
     }
 
     
-    public boolean isUseVpnNetwork() {
-        return false;
-    }
-
     public boolean isDisableFlagSecure() {
         return false;
     }
