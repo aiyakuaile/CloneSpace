@@ -2,9 +2,12 @@ package com.aiyakuaile.clonespace.view.log
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -14,7 +17,6 @@ import com.aiyakuaile.clonespace.engine.core.log.CloneLog
 import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.util.toast
 import com.aiyakuaile.clonespace.view.base.BaseActivity
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -64,7 +66,7 @@ class LogActivity : BaseActivity() {
         viewBinding.chipError.setOnClickListener { setFilter(Filter.ERROR) }
         viewBinding.btnRefresh.setOnClickListener { loadLogs() }
         viewBinding.btnCopy.setOnClickListener { copyLogs() }
-        viewBinding.btnShare.setOnClickListener { shareLogs() }
+        viewBinding.btnDownload.setOnClickListener { downloadLogs() }
         viewBinding.btnClear.setOnClickListener { clearLogs() }
         viewBinding.btnPrevError.setOnClickListener { jumpToError(-1) }
         viewBinding.btnNextError.setOnClickListener { jumpToError(1) }
@@ -190,7 +192,7 @@ class LogActivity : BaseActivity() {
     private fun render(scrollToBottom: Boolean = true) {
         val full = visibleText()
         // A long log in one TextView janks layout; show the newest
-        // lines only. Copy/share still use the full text.
+        // lines only. Copy/download still use the full text.
         val allLines = full.lineSequence().toList()
         val truncated = allLines.size > MAX_DISPLAY_LINES
         val displayLines = if (truncated) {
@@ -286,7 +288,11 @@ class LogActivity : BaseActivity() {
         toast(R.string.log_copied)
     }
 
-    private fun shareLogs() {
+    /**
+     * Save the full session log to the public Downloads folder via
+     * MediaStore (no storage permission needed on Android 13+).
+     */
+    private fun downloadLogs() {
         if (sessionText.isBlank()) {
             toast(R.string.log_empty)
             return
@@ -295,27 +301,61 @@ class LogActivity : BaseActivity() {
             appendLine("$appName ($packageName) space ${userId + 1} session $sessionFileName")
             append(sessionText)
         }
+        val sessionBase = sessionFileName.removeSuffix(".log")
+            .ifEmpty { SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date()) }
+        val fileName = "${packageName}_space${userId + 1}_$sessionBase.log"
         thread {
+            var uri: android.net.Uri? = null
             try {
-                val dir = File(cacheDir, "log_share").apply { mkdirs() }
-                val file = File(dir, "${packageName}_space${userId + 1}_$sessionFileName.txt")
-                file.writeText(text)
-                val uri = androidx.core.content.FileProvider.getUriForFile(
-                    this, "${applicationContext.packageName}.fileprovider", file
-                )
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, "$appName log")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                val resolver = contentResolver
+                val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+                // Avoid overwriting an earlier download of the same
+                // session: append _1, _2, ... until the name is free.
+                var displayName = fileName
+                var suffix = 1
+                while (downloadExists(displayName)) {
+                    displayName = fileName.removeSuffix(".log") + "_${suffix++}.log"
                 }
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, displayName)
+                    put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                    put(
+                        MediaStore.Downloads.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS
+                    )
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                uri = resolver.insert(collection, values)
+                    ?: throw IllegalStateException("insert returned null")
+                resolver.openOutputStream(uri)?.use { out ->
+                    out.write(text.toByteArray(Charsets.UTF_8))
+                } ?: throw IllegalStateException("openOutputStream returned null")
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
                 runOnUiThread {
-                    startActivity(Intent.createChooser(intent, getString(R.string.log_share)))
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    toast(getString(R.string.log_download_saved, displayName))
                 }
             } catch (e: Exception) {
-                runOnUiThread { toast(R.string.log_share_failed) }
+                // Don't leave a half-written pending entry behind.
+                uri?.let { runCatching { contentResolver.delete(it, null, null) } }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    toast(R.string.log_download_failed)
+                }
             }
         }
+    }
+
+    private fun downloadExists(displayName: String): Boolean {
+        return contentResolver.query(
+            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Downloads._ID),
+            "${MediaStore.Downloads.DISPLAY_NAME} = ?",
+            arrayOf(displayName),
+            null
+        )?.use { it.moveToFirst() } ?: false
     }
 
     /** Clear button now deletes this saved session. */

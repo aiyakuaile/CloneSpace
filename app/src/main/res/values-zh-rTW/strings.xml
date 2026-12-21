@@ -161,11 +161,12 @@
     <string name="log_refresh">重新整理</string>
     <string name="log_copy">複製</string>
     <string name="log_copied">日誌已複製</string>
-    <string name="log_share">分享</string>
-    <string name="log_share_failed">分享日誌失敗</string>
+    <string name="log_download">下載</string>
+    <string name="log_download_saved">已儲存到 下載/%s</string>
+    <string name="log_download_failed">下載日誌失敗</string>
     <string name="log_clear">清空</string>
     <string name="log_cleared">日誌已清空</string>
-    <string name="log_privacy_note">日誌只保存在本機，點分享才會送出</string>
+    <string name="log_privacy_note">日誌只保存在本機，點下載儲存到「下載」資料夾</string>
     <string name="fake_location_app_title">%s虛擬定位</string>
     <string name="fake_location_app_hint">只對這個分身生效</string>
     <string name="fake_location_tap_hint">點按地圖或拖動圖釘選擇位置</string>
@@ -175,7 +176,7 @@
     <string name="fake_location_cleared">虛擬定位已清除</string>
     <string name="fake_location_enabled">%s虛擬定位已開啟</string>
     <string name="fake_location_disabled">%s虛擬定位已關閉</string>
-    <string name="log_truncated">… 已隱藏前 %d 行，複製/分享可取得完整日誌</string>
+    <string name="log_truncated">… 已隱藏前 %d 行，複製/下載可取得完整日誌</string>
     <string name="log_clear_confirm">清空這個分身的全部日誌？閃退記錄也會一起刪除。</string>
     <string name="setting_group_logs">日誌管理</string>
     <string name="log_sessions_empty">暫無日誌工作階段，每次開啟分身都會在這裡儲存一次新的日誌</string>

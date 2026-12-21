@@ -161,11 +161,12 @@
     <string name="log_refresh">Refresh</string>
     <string name="log_copy">Copy</string>
     <string name="log_copied">Logs copied</string>
-    <string name="log_share">Share</string>
-    <string name="log_share_failed">Failed to share logs</string>
+    <string name="log_download">Download</string>
+    <string name="log_download_saved">Saved to Downloads/%s</string>
+    <string name="log_download_failed">Failed to download logs</string>
     <string name="log_clear">Clear</string>
     <string name="log_cleared">Logs cleared</string>
-    <string name="log_privacy_note">Logs stay on this device and are only shared when you tap Share.</string>
+    <string name="log_privacy_note">Logs stay on this device; tap Download to save them to Downloads.</string>
     <string name="fake_location_app_title">%s virtual location</string>
     <string name="fake_location_app_hint">Applies to this clone only</string>
     <string name="fake_location_tap_hint">Tap the map or drag the pin to choose a location</string>
@@ -175,7 +176,7 @@
     <string name="fake_location_cleared">Virtual location cleared</string>
     <string name="fake_location_enabled">Virtual location on for %s</string>
     <string name="fake_location_disabled">Virtual location off for %s</string>
-    <string name="log_truncated">… %d earlier lines hidden, copy/share for full log</string>
+    <string name="log_truncated">… %d earlier lines hidden, copy/download for full log</string>
     <string name="log_clear_confirm">Clear all logs of this clone? Crash records will be deleted too.</string>
     <string name="setting_group_logs">Log management</string>
     <string name="log_sessions_empty">No log sessions yet. Each launch saves a new session here.</string>
