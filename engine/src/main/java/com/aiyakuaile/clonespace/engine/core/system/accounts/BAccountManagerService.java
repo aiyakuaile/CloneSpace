@@ -117,7 +117,9 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
 
     @Override
     public void onPackageInstalled(String packageName, int userId) {
-        loadAuthenticatorCache(packageName);
+        // loadAuthenticatorCache clears first; reloading only the new
+        // package would drop every other authenticator (e.g. GMS).
+        loadAuthenticatorCache(null);
     }
 
     private void loadAccounts() {
@@ -201,15 +203,12 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
     @Override
     public AuthenticatorDescription[] getAuthenticatorTypes(int userId) throws RemoteException {
         
-        BUserAccounts userAccounts = getUserAccounts(userId);
+        // All authenticators available in the space, not only types that
+        // already have an account: with no Google account yet the old code
+        // reported zero authenticator types, so apps saw no way to sign in.
         List<AuthenticatorDescription> authenticatorDescriptions = new ArrayList<>();
-        synchronized (userAccounts.lock) {
-            for (BAccount account : userAccounts.accounts) {
-                AuthenticatorInfo authenticatorInfo = mAuthenticatorCache.authenticators.get(account.account.type);
-                if (authenticatorInfo != null) {
-                    authenticatorDescriptions.add(authenticatorInfo.desc);
-                }
-            }
+        for (AuthenticatorInfo authenticatorInfo : mAuthenticatorCache.authenticators.values()) {
+            authenticatorDescriptions.add(authenticatorInfo.desc);
         }
         return authenticatorDescriptions.toArray(new AuthenticatorDescription[]{});
     }
@@ -1395,7 +1394,7 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
             intent.setPackage(packageName);
         }
         generateServicesMap(
-                mPms.queryIntentServices(intent, PackageManager.GET_META_DATA, BUserHandle.USER_ALL),
+                mPms.queryIntentServices(intent, PackageManager.GET_META_DATA, 0),
                 mAuthenticatorCache.authenticators, new RegisteredServicesParser());
     }
 

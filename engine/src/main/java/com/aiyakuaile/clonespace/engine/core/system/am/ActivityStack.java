@@ -458,6 +458,37 @@ public class ActivityStack {
                 "root launch shadow=" + shadow.getComponent()
                         + " uri=" + documentUri + " root=" + rootLaunch);
         CloneSpaceCore.getContext().startActivity(shadow);
+        if (rootLaunch) {
+            // Snapshot tasks after the launch settles: expected final
+            // state is host 1 + one document task per clone, each with
+            // distinct base component/data/label. The pre-launch dump
+            // alone cannot show whether the clone task was created or
+            // the Launcher trampoline task lingered.
+            final int fUserId = userId;
+            final String fPkg = activityInfo.packageName;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    StringBuilder sb = new StringBuilder();
+                    java.util.List<ActivityManager.AppTask> tasks = mAms.getAppTasks();
+                    for (ActivityManager.AppTask task : tasks) {
+                        ActivityManager.RecentTaskInfo ti = task.getTaskInfo();
+                        sb.append('[');
+                        if (ti != null) {
+                            sb.append("id=").append(ti.id)
+                              .append(" base=").append(ti.baseIntent == null ? null : ti.baseIntent.getComponent())
+                              .append(" data=").append(ti.baseIntent == null ? null : ti.baseIntent.getData())
+                              .append(" top=").append(ti.topActivity)
+                              .append(" n=").append(ti.numActivities)
+                              .append(" label=").append(ti.taskDescription == null ? null : ti.taskDescription.getLabel());
+                        }
+                        sb.append(']');
+                    }
+                    CloneLog.serverBreadcrumb(fUserId, fPkg,
+                            "recents after launch tasks=" + tasks.size() + " " + sb);
+                } catch (Throwable ignored) {
+                }
+            }, 1500);
+        }
         return 0;
     }
 

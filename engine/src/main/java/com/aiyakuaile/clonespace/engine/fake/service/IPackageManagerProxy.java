@@ -25,6 +25,7 @@ import black.android.content.pm.BRPackageManager;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.app.BActivityThread;
 import com.aiyakuaile.clonespace.engine.core.env.AppSystemEnv;
+import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
 import com.aiyakuaile.clonespace.engine.fake.FakeCore;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
@@ -88,6 +89,43 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         addMethodHook(new XiaomiSecurityBypass());
     }
 
+    private static boolean isInSpaceOrGoogle(Intent intent) {
+        String pkg = intent == null ? null : (intent.getComponent() != null
+                ? intent.getComponent().getPackageName() : intent.getPackage());
+        if (pkg == null) return false;
+        if (pkg.startsWith("com.google.") || pkg.equals("com.android.vending")) return true;
+        try {
+            return CloneSpaceCore.getBPackageManager().getPackageInfo(pkg, 0, CloneSpaceCore.getUserId()) != null;
+        } catch (Throwable ignored) { return false; }
+    }
+    private static void crumb(String s) { try { CloneLog.breadcrumb(s); } catch (Throwable ignored) {} }
+
+    @ProxyMethod("queryIntentServices")
+    public static class QueryIntentServices extends MethodHook {
+        @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            Intent intent = (Intent) args[0];
+            int flags = MethodParameterUtils.toInt(args[1]);
+            List<ResolveInfo> r = CloneSpaceCore.getBPackageManager()
+                    .queryIntentServices(intent, flags, CloneSpaceCore.getUserId());
+            if (isInSpaceOrGoogle(intent)) crumb("queryIntentServices " + intent + " -> " + r.size());
+            if (!r.isEmpty() || isInSpaceOrGoogle(intent)) return ParceledListSliceCompat.create(r);
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("queryIntentActivities")
+    public static class QueryIntentActivities extends MethodHook {
+        @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            Intent intent = (Intent) args[0];
+            String type = (String) args[1];
+            int flags = MethodParameterUtils.toInt(args[2]);
+            List<ResolveInfo> r = CloneSpaceCore.getBPackageManager()
+                    .queryIntentActivities(intent, flags, type, CloneSpaceCore.getUserId());
+            if (!r.isEmpty() || isInSpaceOrGoogle(intent)) return ParceledListSliceCompat.create(r);
+            return method.invoke(who, args);
+        }
+    }
+
     @ProxyMethod("resolveIntent")
     public static class ResolveIntent extends MethodHook {
         @Override
@@ -96,9 +134,8 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             String resolvedType = (String) args[1];
             int flags = MethodParameterUtils.toInt(args[2]);
             ResolveInfo resolveInfo = CloneSpaceCore.getBPackageManager().resolveIntent(intent, resolvedType, flags, CloneSpaceCore.getUserId());
-            if (resolveInfo != null) {
-                return resolveInfo;
-            }
+            if (isInSpaceOrGoogle(intent)) crumb("resolveIntent " + intent + " -> " + resolveInfo);
+            if (resolveInfo != null || isInSpaceOrGoogle(intent)) return resolveInfo;
             return method.invoke(who, args);
         }
     }
@@ -111,9 +148,12 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             String resolvedType = (String) args[1];
             int flags = MethodParameterUtils.toInt(args[2]);
             ResolveInfo resolveInfo = CloneSpaceCore.getBPackageManager().resolveService(intent, flags, resolvedType, CloneSpaceCore.getUserId());
-            if (resolveInfo != null) {
-                return resolveInfo;
-            }
+            // Never fall back to the real PM for in-space/Google services:
+            // it returns the REAL GMS service, bind then hits real GMS with
+            // a guest calling package and fails / leaks out of the space.
+            if (isInSpaceOrGoogle(intent)) crumb("resolveService " + intent + " -> "
+                    + (resolveInfo == null ? "null" : resolveInfo.serviceInfo.packageName + "/" + resolveInfo.serviceInfo.name));
+            if (resolveInfo != null || isInSpaceOrGoogle(intent)) return resolveInfo;
             return method.invoke(who, args);
         }
     }

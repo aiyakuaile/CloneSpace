@@ -437,6 +437,19 @@ public class BPackageManager extends BlackManager<IBPackageManagerService> {
         return Collections.emptyList();
     }
 
+    public List<ResolveInfo> queryIntentServices(Intent intent, int flags, int userId) {
+        try {
+            IBPackageManagerService service = getService();
+            if (service != null) {
+                List<ResolveInfo> r = service.queryIntentServices(intent, flags, userId);
+                return r == null ? Collections.emptyList() : r;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "queryIntentServices failed", e);
+        }
+        return Collections.emptyList();
+    }
+
     public List<ResolveInfo> queryBroadcastReceivers(Intent intent, int flags, String resolvedType, int userId) {
         try {
             IBPackageManagerService service = getService();

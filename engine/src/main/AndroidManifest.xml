@@ -529,6 +529,8 @@
         <activity
             android:name=".app.LauncherActivity"
             android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity="com.aiyakuaile.clonespace.host"
             android:theme="@style/LauncherTheme" />
 
         <service

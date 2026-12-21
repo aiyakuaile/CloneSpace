@@ -387,10 +387,22 @@ public class IActivityManagerProxy extends ClassInvocationStub {
 
                 if (proxyIntent != null) {
                     args[2] = proxyIntent;
-                    return method.invoke(who, args);
+                    Object r = method.invoke(who, args);
+                    try { CloneLog.breadcrumb("bindService virtual " + intent.getComponent()
+                            + " action=" + intent.getAction() + " -> " + r); } catch (Throwable ignored) {}
+                    return r;
                 }
             }
-            return method.invoke(who, args);
+            // Fallthrough to real AMS: calling package must be the host,
+            // a guest package name is rejected (uid mismatch).
+            if (callingPackageIndex >= 0 && callingPackageIndex < args.length
+                    && args[callingPackageIndex] instanceof String) {
+                args[callingPackageIndex] = CloneSpaceCore.getHostPkg();
+            }
+            Object r = method.invoke(who, args);
+            try { CloneLog.breadcrumb("bindService REAL " + intent.getComponent()
+                    + " pkg=" + intent.getPackage() + " action=" + intent.getAction() + " -> " + r); } catch (Throwable ignored) {}
+            return r;
         } catch (Exception e) {
             Slog.e(TAG, "BindServiceCommon: Unexpected error", e);
             return method.invoke(who, args);
@@ -460,6 +472,7 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             if (iServiceConnection == null) {
                 return method.invoke(who, args);
             }
+            try { CloneLog.breadcrumb("unbindService"); } catch (Throwable ignored) {}
             CloneSpaceCore.getBActivityManager().unbindService(iServiceConnection.asBinder(), BActivityThread.getUserId());
             ServiceConnectionDelegate delegate = ServiceConnectionDelegate.getDelegate(iServiceConnection.asBinder());
             if (delegate != null) {

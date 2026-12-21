@@ -1,5 +1,6 @@
 package com.aiyakuaile.clonespace.engine.fake.service;
 
+import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
 import android.accounts.Account;
 import android.accounts.IAccountManagerResponse;
 import android.content.Context;
@@ -47,7 +48,12 @@ public class IAccountManagerProxy extends BinderInvocationStub {
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         Slog.d(TAG, "call " + method.getName());
-        return super.invoke(proxy, method, args);
+        Object r = super.invoke(proxy, method, args);
+        if (method.getName().startsWith("getAccounts") || method.getName().equals("getAuthenticatorTypes")) {
+            int n = r != null && r.getClass().isArray() ? java.lang.reflect.Array.getLength(r) : -1;
+            try { CloneLog.breadcrumb("account " + method.getName() + " -> count=" + n); } catch (Throwable ignored) {}
+        }
+        return r;
     }
 
     @ProxyMethod("getPassword")

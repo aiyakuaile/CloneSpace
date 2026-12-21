@@ -183,8 +183,14 @@ public class LauncherActivity extends Activity {
                 
                 
                 CloneSpaceCore.getBActivityManager().startActivity(launchIntent, userId);
-                
+
                 Slog.d(TAG, "App launch initiated successfully");
+                // Trampoline must not retain its own recents task: finish
+                // (and remove task) as soon as the clone launch is issued,
+                // instead of waiting for a second onResume.
+                runOnUiThread(() -> {
+                    try { finishAndRemoveTask(); } catch (Throwable ignored) { finish(); }
+                });
             } catch (Exception e) {
                 Slog.e(TAG, "Error launching app", e);
                 

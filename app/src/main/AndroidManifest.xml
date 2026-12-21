@@ -56,7 +56,7 @@
             android:documentLaunchMode="never"
             android:excludeFromRecents="false"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:taskAffinity="com.aiyakuaile.clonespace.host"
             android:theme="@style/WelcomeTheme">
             <intent-filter>
