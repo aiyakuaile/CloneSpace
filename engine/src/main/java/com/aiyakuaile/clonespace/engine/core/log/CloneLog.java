@@ -245,6 +245,25 @@ public class CloneLog {
         }
     }
 
+    /**
+     * Stage marker written by the server/host side for a specific clone
+     * (process spawn, dedupe decision, guest death). Guest breadcrumbs
+     * alone cannot distinguish "never spawned" from "died before init".
+     */
+    public static void serverBreadcrumb(int userId, String packageName, String stage) {
+        if (packageName == null) return;
+        try {
+            synchronized (LOCK) {
+                File target = currentSessionFileLocked(userId, packageName);
+                if (target != null) {
+                    appendTextLocked(target, "---- server " + timestamp()
+                            + " pid=" + Process.myPid() + ' ' + stage + " ----\n");
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** Called from BActivityThread.initProcess, earliest guest point. */
     public static void onProcessStart(AppConfig config) {
         if (config == null || config.packageName == null) {

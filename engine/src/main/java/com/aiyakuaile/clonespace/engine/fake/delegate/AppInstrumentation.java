@@ -124,21 +124,28 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
 
     @Override
     public void callActivityOnCreate(Activity activity, Bundle icicle, PersistableBundle persistentState) {
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                "activity onCreate start: " + activity.getClass().getName());
         checkActivity(activity);
         super.callActivityOnCreate(activity, icicle, persistentState);
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                "activity onCreate done: " + activity.getClass().getName());
     }
 
     private static volatile boolean sFirstActivityCreated;
 
     @Override
     public void callActivityOnCreate(Activity activity, Bundle icicle) {
+        // Every activity, not just the first in the process: a reused
+        // guest process previously produced no onCreate marker at all,
+        // making a silent exit after launch indistinguishable.
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                "activity onCreate start: " + activity.getClass().getName());
         checkActivity(activity);
         super.callActivityOnCreate(activity, icicle);
-        if (!sFirstActivityCreated) {
-            sFirstActivityCreated = true;
-            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
-                    "first activity onCreate done: " + activity.getClass().getName());
-        }
+        sFirstActivityCreated = true;
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                "activity onCreate done: " + activity.getClass().getName());
     }
 
     @Override
@@ -159,7 +166,13 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         try {
             return super.newActivity(cl, className, intent);
         } catch (ClassNotFoundException e) {
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "newActivity ClassNotFound: " + className, e);
             return mBaseInstrumentation.newActivity(cl, className, intent);
+        } catch (Throwable e) {
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "newActivity FAILED: " + className, e);
+            throw e;
         }
     }
 }

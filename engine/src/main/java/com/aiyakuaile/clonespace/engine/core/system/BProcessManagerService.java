@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
 import com.aiyakuaile.clonespace.engine.core.IBActivityThread;
 import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
 import com.aiyakuaile.clonespace.engine.core.system.notification.BNotificationManagerService;
@@ -64,9 +65,21 @@ public class BProcessManagerService implements ISystemService {
                     if (app.initLock != null) {
                         app.initLock.block();
                     }
-                    if (app.bActivityThread != null) {
+                    if (app.bActivityThread != null
+                            && app.bActivityThread.asBinder().isBinderAlive()) {
+                        CloneLog.serverBreadcrumb(userId, packageName,
+                                "reuse live guest process " + processName + " pid=" + app.pid);
                         return app;
                     }
+                    // Stale record: guest died but death recipient has not
+                    // cleaned up yet. Reusing it sent the launch into a
+                    // dead process and the clone silently never appeared.
+                    CloneLog.serverBreadcrumb(userId, packageName,
+                            "stale guest process record " + processName
+                                    + " pid=" + app.pid + ", respawning");
+                    bProcess.remove(processName);
+                    mPidsSelfLocked.remove(app);
+                    app = null;
                 }
                 bpid = getUsingBPidL();
                 Slog.d(TAG, "init bUid = " + buid + ", bPid = " + bpid);
@@ -77,7 +90,7 @@ public class BProcessManagerService implements ISystemService {
             app = new ProcessRecord(info, processName);
             app.uid = Process.myUid();
             app.bpid = bpid;
-            app.buid = BPackageManagerService.get().getAppId(packageName);
+            app.buid = buid; // full uid key; appId-only broke onProcessDie map cleanup for userId>0
             app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName);
             app.userId = userId;
 
@@ -87,7 +100,11 @@ public class BProcessManagerService implements ISystemService {
             synchronized (mProcessMap) {
                 mProcessMap.put(buid, bProcess);
             }
+            CloneLog.serverBreadcrumb(userId, packageName,
+                    "spawn guest process " + processName + " bpid=" + bpid);
             if (!initAppProcessL(app)) {
+                CloneLog.serverBreadcrumb(userId, packageName,
+                        "guest process init FAILED " + processName);
                 
                 bProcess.remove(processName);
                 mPidsSelfLocked.remove(app);
@@ -173,6 +190,8 @@ public class BProcessManagerService implements ISystemService {
                 @Override
                 public void binderDied() {
                     Log.d(TAG, "App Died: " + app.processName);
+                    CloneLog.serverBreadcrumb(app.userId, app.getPackageName(),
+                            "guest process died " + app.processName + " pid=" + app.pid);
                     appThread.unlinkToDeath(this, 0);
                     onProcessDie(app);
                 }

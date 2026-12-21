@@ -172,6 +172,22 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
                         "bind done, launch swallowed for relaunch");
                 return true;
             }
+            // Activity-alias: system resolves alias -> targetActivity
+            // before instantiation; we must do the same or
+            // performLaunchActivity tries to load the alias class name
+            // (e.g. YouTube Shell$Icon1Activity) which may not exist.
+            if (activityInfo.targetActivity != null
+                    && stubRecord.mTarget != null
+                    && stubRecord.mTarget.getComponent() != null
+                    && activityInfo.name.equals(
+                            stubRecord.mTarget.getComponent().getClassName())) {
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                        "resolve activity alias " + activityInfo.name
+                                + " -> " + activityInfo.targetActivity);
+                stubRecord.mTarget.setClassName(activityInfo.packageName,
+                        activityInfo.targetActivity);
+                activityInfo.name = activityInfo.targetActivity;
+            }
             com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
                     "launch activity: " + activityInfo.name);
 

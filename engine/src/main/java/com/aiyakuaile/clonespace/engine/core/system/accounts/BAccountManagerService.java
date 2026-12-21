@@ -61,6 +61,7 @@ import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
 import com.aiyakuaile.clonespace.engine.core.system.BProcessManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.ISystemService;
 import com.aiyakuaile.clonespace.engine.core.system.ProcessRecord;
+import com.aiyakuaile.clonespace.engine.core.system.am.BActivityManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.pm.BPackageManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.pm.PackageMonitor;
 import com.aiyakuaile.clonespace.engine.core.system.user.BUserHandle;
@@ -295,9 +296,17 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
                     @Override
                     public void onError(int errorCode, String errorMessage)
                             throws RemoteException {
-                        
+                        // Forward: swallowing left the caller's future hanging.
+                        response.onError(errorCode, errorMessage);
                     }
                 };
+        if (getAccountsFromCache(userAccounts, accountType, opPackageName, true).length == 0) {
+            // No accounts to feature-check: answer empty instead of
+            // binding the authenticator (binding real GMS authenticator
+            // from host uid throws and killed the guest GMS process).
+            handleGetAccountsResult(response, EMPTY_ACCOUNT_ARRAY, opPackageName, userId);
+            return;
+        }
         new GetAccountsByTypeAndFeatureSession(
                 userAccounts,
                 retrieveAccountsResponse,
@@ -321,6 +330,12 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
                     opPackageName, false);
             Bundle result = new Bundle();
             result.putParcelableArray(AccountManager.KEY_ACCOUNTS, accounts);
+            onResult(response, result);
+            return;
+        }
+        if (getAccountsFromCache(userAccounts, type, opPackageName, false).length == 0) {
+            Bundle result = new Bundle();
+            result.putParcelableArray(AccountManager.KEY_ACCOUNTS, EMPTY_ACCOUNT_ARRAY);
             onResult(response, result);
             return;
         }
@@ -1431,6 +1446,7 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
         private int mNumErrors = 0;
 
         IAccountAuthenticator mAuthenticator = null;
+        final IBinder mBindToken = new Binder();
 
         private final boolean mStripAuthTokenFromResult;
         protected final BUserAccounts mAccounts;
@@ -1554,7 +1570,14 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
         private void unbind() {
             if (mAuthenticator != null) {
                 mAuthenticator = null;
-                mContext.unbindService(this);
+                try {
+                    BActivityManagerService.get().unbindService(mBindToken, mAccounts.userId);
+                } catch (Throwable ignored) {
+                }
+                try {
+                    mContext.unbindService(this);
+                } catch (Throwable ignored) {
+                }
             }
         }
 
@@ -1759,9 +1782,34 @@ public class BAccountManagerService extends IBAccountManagerService.Stub impleme
             }
             int flags = Context.BIND_AUTO_CREATE;
 
-
-
-            if (!mContext.bindService(intent, this, flags)) {
+            // Route through the virtual activity manager: it spawns the
+            // guest authenticator process and returns a stub-service
+            // intent. Binding the guest component directly from the
+            // server (host uid) hit the REAL package's non-exported
+            // service (e.g. GMS GoogleAccountAuthenticatorService) and
+            // threw SecurityException back into the calling guest,
+            // killing its process.
+            Intent stubIntent;
+            try {
+                stubIntent = BActivityManagerService.get().bindService(
+                        intent, mBindToken, null, mAccounts.userId);
+            } catch (Throwable e) {
+                Log.w(TAG, "virtual bind to authenticator failed", e);
+                return false;
+            }
+            if (stubIntent == null || stubIntent.getComponent() == null
+                    || !CloneSpaceCore.getHostPkg().equals(stubIntent.getComponent().getPackageName())) {
+                Log.w(TAG, "authenticator not resolvable in space: " + componentName);
+                return false;
+            }
+            boolean bound;
+            try {
+                bound = mContext.bindService(stubIntent, this, flags);
+            } catch (Throwable e) {
+                Log.w(TAG, "stub bind to authenticator failed", e);
+                return false;
+            }
+            if (!bound) {
                 if (Log.isLoggable(TAG, Log.VERBOSE)) {
                     Log.v(TAG, "bindService to " + componentName + " failed");
                 }

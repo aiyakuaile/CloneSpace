@@ -30,6 +30,7 @@ import black.android.app.BRActivityManagerNative;
 import black.android.app.BRIActivityManager;
 import black.com.android.internal.BRRstyleable;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
 import com.aiyakuaile.clonespace.engine.core.system.BProcessManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.ProcessRecord;
 import com.aiyakuaile.clonespace.engine.core.system.pm.BPackageManagerService;
@@ -324,9 +325,27 @@ public class ActivityStack {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
                 if (info != null && info.baseIntent != null && uri.equals(info.baseIntent.getData())) {
                     if (info.topActivity == null || info.numActivities <= 0) {
+                        CloneLog.serverBreadcrumb(userId, packageName,
+                                "dedupe: empty retained task removed, relaunching");
                         task.finishAndRemoveTask();
                         continue;
                     }
+                    // Zombie card: task record still has a top stub
+                    // activity but the guest process is dead (crash /
+                    // System.exit / killed). moveToFront would show a
+                    // dead card and swallow this launch forever.
+                    ProcessRecord proc = BProcessManagerService.get()
+                            .findProcessRecord(packageName, packageName, userId);
+                    boolean guestAlive = proc != null && proc.bActivityThread != null
+                            && proc.bActivityThread.asBinder().isBinderAlive();
+                    if (!guestAlive) {
+                        CloneLog.serverBreadcrumb(userId, packageName,
+                                "dedupe: task exists but guest process dead, removing task and relaunching");
+                        task.finishAndRemoveTask();
+                        continue;
+                    }
+                    CloneLog.serverBreadcrumb(userId, packageName,
+                            "dedupe: existing live task moved to front");
                     task.moveToFront();
                     return true;
                 }
