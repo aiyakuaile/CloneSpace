@@ -24,6 +24,7 @@ import com.aiyakuaile.clonespace.util.ShortcutUtil
 import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.util.MemoryManager
 import com.aiyakuaile.clonespace.util.showContent
+import com.aiyakuaile.clonespace.util.showEmpty
 import com.aiyakuaile.clonespace.util.showLoading
 import com.aiyakuaile.clonespace.util.toast
 import com.aiyakuaile.clonespace.view.base.LoadingActivity
@@ -185,10 +186,6 @@ class AppsFragment : Fragment() {
 
     private fun openCloneCard(data: AppInfo) {
         try {
-            if (data.packageName == AppsAdapter.ADD_PACKAGE) {
-                (requireActivity() as? MainActivity)?.openAddApp(spaceId)
-                return
-            }
             if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
                 com.aiyakuaile.clonespace.view.gms.GmsServicesActivity
                     .start(requireContext(), spaceId)
@@ -239,8 +236,6 @@ class AppsFragment : Fragment() {
             val items = mAdapter.getItems()
             if (fromPosition < 0 || toPosition < 0 ||
                 fromPosition >= items.size || toPosition >= items.size ||
-                items[fromPosition].packageName == AppsAdapter.ADD_PACKAGE ||
-                items[toPosition].packageName == AppsAdapter.ADD_PACKAGE ||
                 items[fromPosition].packageName == AppsAdapter.GMS_GROUP_PACKAGE ||
                 items[toPosition].packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
                 Log.w(TAG, "Invalid positions for move: from=$fromPosition, to=$toPosition, size=${items.size}")
@@ -353,20 +348,20 @@ class AppsFragment : Fragment() {
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
-                        // Add tile always first; GMS group tile always
-                        // last (only when GMS is installed in this space),
-                        // so neither can be pushed out by clone count.
-                        val items = mutableListOf(
-                            AppInfo("", null, AppsAdapter.ADD_PACKAGE, "", false)
-                        )
+                        // GMS group tile always last (only when GMS is
+                        // installed in this space). Adding clones lives
+                        // on the section-header button in MainActivity.
+                        val items = mutableListOf<AppInfo>()
                         items.addAll(it)
                         gmsGroupTile()?.let { tile -> items.add(tile) }
                         mAdapter.setItems(items)
                         (requireActivity() as? MainActivity)
                             ?.onSpaceCloneCount(spaceId, it.size)
-                        // Add tile is always first, even in an empty space;
-                        // no empty overlay covering it.
-                        viewBinding.stateView.showContent()
+                        if (items.isEmpty()) {
+                            viewBinding.stateView.showEmpty()
+                        } else {
+                            viewBinding.stateView.showContent()
+                        }
                     }
                 } catch (e: Exception) {
                     Log.e(TAG, "Error observing apps data: ${e.message}")
@@ -405,8 +400,7 @@ class AppsFragment : Fragment() {
                         viewModel.updateApkOrder(
                             userID,
                             mAdapter.getItems().filter {
-                                it.packageName != AppsAdapter.ADD_PACKAGE &&
-                                    it.packageName != AppsAdapter.GMS_GROUP_PACKAGE
+                                it.packageName != AppsAdapter.GMS_GROUP_PACKAGE
                             }
                         )
                     }

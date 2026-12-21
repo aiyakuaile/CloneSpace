@@ -15,7 +15,7 @@ class AppsTouchCallBack(private val onMoveBlock: (from: Int, to: Int) -> Unit) :
         recyclerView: RecyclerView,
         viewHolder: RecyclerView.ViewHolder
     ): Int {
-        if (viewHolder.itemView.tag == AppsAdapter.ADD_TAG) {
+        if (viewHolder.itemView.tag == AppsAdapter.GMS_TAG) {
             return makeMovementFlags(0, 0)
         }
         return try {
@@ -98,7 +98,7 @@ class AppsTouchCallBack(private val onMoveBlock: (from: Int, to: Int) -> Unit) :
     ): Boolean {
         return try {
             
-            if (target.itemView.tag == AppsAdapter.ADD_TAG) {
+            if (target.itemView.tag == AppsAdapter.GMS_TAG) {
                 return false
             }
             val targetPosition = target.bindingAdapterPosition

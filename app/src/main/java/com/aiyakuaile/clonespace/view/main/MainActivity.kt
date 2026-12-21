@@ -222,6 +222,7 @@ class MainActivity : LoadingActivity() {
     private fun initHeader() {
         try {
             viewBinding.btnSettings.setOnClickListener { SettingActivity.start(this, currentUser) }
+            viewBinding.btnAddClone.setOnClickListener { openAddApp(currentUser) }
             // Space remark editing (was toolbar subtitle) now lives on the
             // header subtitle.
             viewBinding.headerSubtitle.setOnClickListener {

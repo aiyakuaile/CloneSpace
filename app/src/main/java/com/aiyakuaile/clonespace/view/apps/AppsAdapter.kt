@@ -30,32 +30,23 @@ class AppsAdapter(
         private const val TAG = "AppsAdapter"
         private const val MAX_ICON_SIZE = 96 
         private val DEFAULT_ICON_COLOR = Color.parseColor("#CCCCCC")
-        /** Sentinel package name for the trailing "add clone" card. */
-        const val ADD_PACKAGE = "__add_clone__"
-        const val ADD_TAG = "add_clone"
         /** Sentinel for the trailing GMS services group tile. */
         const val GMS_GROUP_PACKAGE = "__gms_group__"
+        const val GMS_TAG = "gms_group"
 
     }
 
     override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
-        if (item is AppInfo && item.packageName == ADD_PACKAGE) {
-            val view = inflate(R.layout.item_add_clone, parent)
-            view.tag = ADD_TAG
-            return AddCloneVH(view)
-        }
         return try {
-            AppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick, onOpenClick)
+            val view = inflate(R.layout.item_app, parent)
+            if (item is AppInfo && item.packageName == GMS_GROUP_PACKAGE) {
+                view.tag = GMS_TAG
+            }
+            AppsVH(view, userId, onMoreClick, onOpenClick)
         } catch (e: Exception) {
             Log.e(TAG, "Error creating ViewHolder: ${e.message}")
 
             FallbackAppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick, onOpenClick)
-        }
-    }
-
-    class AddCloneVH(itemView: View) : RVHolder<AppInfo>(itemView) {
-        override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
-            // Static dashed "add clone" card; click handled by fragment.
         }
     }
 
