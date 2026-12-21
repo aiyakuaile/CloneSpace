@@ -9,23 +9,10 @@ import com.aiyakuaile.clonespace.engine.utils.FileUtils;
 
 
 public class BEnvironment {
-    // Virtual data root. Pre-0.3.0 builds stored it under the legacy
-    // upstream name; migrate in place so existing spaces survive upgrade.
-    private static final String LEGACY_ROOT_NAME = "blackbox";
-    private static final File sVirtualRoot = resolveRoot(
-            new File(CloneSpaceCore.getContext().getCacheDir().getParent()));
-    private static final File sExternalVirtualRoot = resolveRoot(
-            CloneSpaceCore.getContext().getExternalFilesDir(null));
-
-    private static File resolveRoot(File parent) {
-        File root = new File(parent, "clonespace");
-        File legacy = new File(parent, LEGACY_ROOT_NAME);
-        if (!root.exists() && legacy.isDirectory()) {
-            // Same filesystem: atomic rename, keeps all space data.
-            legacy.renameTo(root);
-        }
-        return root;
-    }
+    private static final File sVirtualRoot = new File(
+            new File(CloneSpaceCore.getContext().getCacheDir().getParent()), "clonespace");
+    private static final File sExternalVirtualRoot = new File(
+            CloneSpaceCore.getContext().getExternalFilesDir(null), "clonespace");
 
     public static File JUNIT_JAR = new File(getCacheDir(), "junit.apk");
     public static File EMPTY_JAR = new File(getCacheDir(), "empty.apk");
