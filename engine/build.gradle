@@ -46,6 +46,10 @@ android {
     
     tasks.withType(JavaCompile) {
         options.compilerArgs << "-Xlint:-deprecation" << "-Xlint:-unchecked" << "-Xlint:-rawtypes"
+        // Name the BR* reflection processor explicitly: services-file
+        // discovery alone proved unreliable in CI (generated black.*
+        // classes missing, cannot-find-symbol across the engine).
+        options.compilerArgs << "-processor" << "com.aiyakuaile.clonespace.reflection.CloneReflectionProcessor"
         options.fork = true
         options.forkOptions.jvmArgs << "-Xmx2048m"
     }

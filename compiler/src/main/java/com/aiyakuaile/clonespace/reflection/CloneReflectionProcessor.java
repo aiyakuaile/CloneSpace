@@ -41,6 +41,7 @@ public class CloneReflectionProcessor extends AbstractProcessor {
     private Map<String, CloneReflectionInterfaceProxy> mCloneReflectionInterfaceProxies;
     private Map<String, String> mRealMaps = new HashMap<>();
 
+    private boolean mGenerated;
     private Messager mMessager;
     private Elements mElementUtils; 
     private Filer mFiler;
@@ -74,11 +75,18 @@ public class CloneReflectionProcessor extends AbstractProcessor {
 
     @Override
     public SourceVersion getSupportedSourceVersion() {
-        return SourceVersion.RELEASE_8;
+        return SourceVersion.latestSupported();
     }
 
     @Override
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
+        // Generate exactly once, in the first round that carries the stub
+        // annotations. Later rounds (generated sources) previously
+        // re-ran generation, hit FilerException, swallowed it via
+        // printStackTrace, and could leave BR* classes missing.
+        if (mGenerated || roundEnv.processingOver()) {
+            return true;
+        }
         mCloneReflectionProxies.clear();
         mCloneReflectionInterfaceProxies.clear();
         mRealMaps.clear();
@@ -110,19 +118,28 @@ public class CloneReflectionProcessor extends AbstractProcessor {
             doInterfaceProcess(element, true, false);
         }
 
+        if (mCloneReflectionProxies.isEmpty()
+                && mCloneReflectionInterfaceProxies.isEmpty()) {
+            // No stub annotations in this round; wait for a later one
+            // instead of marking generation done with zero output.
+            return true;
+        }
+        mGenerated = true;
         for (CloneReflectionInterfaceProxy value : mCloneReflectionInterfaceProxies.values()) {
             try {
                 value.setRealMap(mRealMaps);
                 value.generateInterfaceCode().writeTo(mFiler);
             } catch (IOException e) {
-                e.printStackTrace();
+                mMessager.printMessage(javax.tools.Diagnostic.Kind.ERROR,
+                        "CloneReflectionProcessor failed to generate interface: " + e);
             }
         }
         for (CloneReflectionProxy value : mCloneReflectionProxies.values()) {
             try {
                 value.generateJavaCode().writeTo(mFiler);
             } catch (IOException e) {
-                e.printStackTrace();
+                mMessager.printMessage(javax.tools.Diagnostic.Kind.ERROR,
+                        "CloneReflectionProcessor failed to generate: " + e);
             }
         }
         return true;

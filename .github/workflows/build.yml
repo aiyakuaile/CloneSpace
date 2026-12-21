@@ -24,6 +24,10 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Stale Gradle-home cache restored broken annotation-processor
+          # outputs in CI; deterministic clean builds over cache speed.
+          cache-disabled: true
 
       # Do not use android-actions/setup-android@v3: its default package
       # list includes the legacy "tools" package that Google removed from
