@@ -325,9 +325,21 @@ public class ActivityStack {
             StringBuilder taskDump = new StringBuilder();
             for (ActivityManager.AppTask t : appTasks) {
                 ActivityManager.RecentTaskInfo ti = t.getTaskInfo();
-                taskDump.append('[').append(ti == null || ti.baseIntent == null
-                        ? "?" : String.valueOf(ti.baseIntent.getData()))
-                        .append(" n=").append(ti == null ? -1 : ti.numActivities).append(']');
+                taskDump.append('[');
+                if (ti == null) {
+                    taskDump.append('?');
+                } else {
+                    taskDump.append("id=").append(ti.id)
+                            .append(" base=").append(ti.baseIntent == null
+                                    ? null : ti.baseIntent.getComponent())
+                            .append(" data=").append(ti.baseIntent == null
+                                    ? null : ti.baseIntent.getData())
+                            .append(" top=").append(ti.topActivity)
+                            .append(" n=").append(ti.numActivities)
+                            .append(" label=").append(ti.taskDescription == null
+                                    ? null : ti.taskDescription.getLabel());
+                }
+                taskDump.append(']');
             }
             CloneLog.serverBreadcrumb(userId, packageName,
                     "recents tasks=" + appTasks.size() + " " + taskDump);
@@ -438,6 +450,7 @@ public class ActivityStack {
         shadow.setData(documentUri);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
         shadow.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        shadow.addFlags(Intent.FLAG_ACTIVITY_RETAIN_IN_RECENTS);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         shadow.addFlags(launchMode);
 

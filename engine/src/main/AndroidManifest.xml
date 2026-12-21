@@ -548,6 +548,8 @@
 
         <activity
             android:name=".proxy.ProxyActivity$P0"
+            android:label="CloneSpace P0"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -560,6 +562,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P1"
+            android:label="CloneSpace P1"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -572,6 +576,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P2"
+            android:label="CloneSpace P2"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -584,6 +590,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P3"
+            android:label="CloneSpace P3"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -596,6 +604,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P4"
+            android:label="CloneSpace P4"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -608,6 +618,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P5"
+            android:label="CloneSpace P5"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -620,6 +632,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P6"
+            android:label="CloneSpace P6"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -632,6 +646,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P7"
+            android:label="CloneSpace P7"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -644,6 +660,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P8"
+            android:label="CloneSpace P8"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -656,6 +674,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P9"
+            android:label="CloneSpace P9"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -668,6 +688,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P10"
+            android:label="CloneSpace P10"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -680,6 +702,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P11"
+            android:label="CloneSpace P11"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -692,6 +716,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P12"
+            android:label="CloneSpace P12"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -704,6 +730,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P13"
+            android:label="CloneSpace P13"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -716,6 +744,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P14"
+            android:label="CloneSpace P14"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -728,6 +758,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P15"
+            android:label="CloneSpace P15"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -740,6 +772,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P16"
+            android:label="CloneSpace P16"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -752,6 +786,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P17"
+            android:label="CloneSpace P17"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -764,6 +800,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P18"
+            android:label="CloneSpace P18"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -776,6 +814,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P19"
+            android:label="CloneSpace P19"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -788,6 +828,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P20"
+            android:label="CloneSpace P20"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -800,6 +842,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P21"
+            android:label="CloneSpace P21"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -812,6 +856,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P22"
+            android:label="CloneSpace P22"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -824,6 +870,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P23"
+            android:label="CloneSpace P23"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -836,6 +884,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P24"
+            android:label="CloneSpace P24"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -848,6 +898,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P25"
+            android:label="CloneSpace P25"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -860,6 +912,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P26"
+            android:label="CloneSpace P26"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -872,6 +926,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P27"
+            android:label="CloneSpace P27"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -884,6 +940,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P28"
+            android:label="CloneSpace P28"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -896,6 +954,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P29"
+            android:label="CloneSpace P29"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -908,6 +968,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P30"
+            android:label="CloneSpace P30"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -920,6 +982,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P31"
+            android:label="CloneSpace P31"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -932,6 +996,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P32"
+            android:label="CloneSpace P32"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -944,6 +1010,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P33"
+            android:label="CloneSpace P33"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -956,6 +1024,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P34"
+            android:label="CloneSpace P34"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -968,6 +1038,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P35"
+            android:label="CloneSpace P35"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -980,6 +1052,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P36"
+            android:label="CloneSpace P36"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -992,6 +1066,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P37"
+            android:label="CloneSpace P37"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1004,6 +1080,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P38"
+            android:label="CloneSpace P38"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1016,6 +1094,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P39"
+            android:label="CloneSpace P39"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1028,6 +1108,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P40"
+            android:label="CloneSpace P40"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1040,6 +1122,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P41"
+            android:label="CloneSpace P41"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1052,6 +1136,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P42"
+            android:label="CloneSpace P42"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1064,6 +1150,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P43"
+            android:label="CloneSpace P43"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1076,6 +1164,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P44"
+            android:label="CloneSpace P44"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1088,6 +1178,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P45"
+            android:label="CloneSpace P45"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1100,6 +1192,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P46"
+            android:label="CloneSpace P46"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1112,6 +1206,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P47"
+            android:label="CloneSpace P47"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1124,6 +1220,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P48"
+            android:label="CloneSpace P48"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1136,6 +1234,8 @@
             android:theme="@style/BTheme" />
         <activity
             android:name=".proxy.ProxyActivity$P49"
+            android:label="CloneSpace P49"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1150,6 +1250,8 @@
 
         <activity
             android:name=".proxy.TransparentProxyActivity$P0"
+            android:label="CloneSpace P0"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1162,6 +1264,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P1"
+            android:label="CloneSpace P1"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1174,6 +1278,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P2"
+            android:label="CloneSpace P2"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1186,6 +1292,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P3"
+            android:label="CloneSpace P3"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1198,6 +1306,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P4"
+            android:label="CloneSpace P4"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1210,6 +1320,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P5"
+            android:label="CloneSpace P5"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1222,6 +1334,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P6"
+            android:label="CloneSpace P6"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1234,6 +1348,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P7"
+            android:label="CloneSpace P7"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1246,6 +1362,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P8"
+            android:label="CloneSpace P8"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1258,6 +1376,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P9"
+            android:label="CloneSpace P9"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1270,6 +1390,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P10"
+            android:label="CloneSpace P10"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1282,6 +1404,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P11"
+            android:label="CloneSpace P11"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1294,6 +1418,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P12"
+            android:label="CloneSpace P12"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1306,6 +1432,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P13"
+            android:label="CloneSpace P13"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1318,6 +1446,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P14"
+            android:label="CloneSpace P14"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1330,6 +1460,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P15"
+            android:label="CloneSpace P15"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1342,6 +1474,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P16"
+            android:label="CloneSpace P16"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1354,6 +1488,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P17"
+            android:label="CloneSpace P17"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1366,6 +1502,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P18"
+            android:label="CloneSpace P18"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1378,6 +1516,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P19"
+            android:label="CloneSpace P19"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1390,6 +1530,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P20"
+            android:label="CloneSpace P20"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1402,6 +1544,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P21"
+            android:label="CloneSpace P21"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1414,6 +1558,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P22"
+            android:label="CloneSpace P22"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1426,6 +1572,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P23"
+            android:label="CloneSpace P23"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1438,6 +1586,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P24"
+            android:label="CloneSpace P24"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1450,6 +1600,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P25"
+            android:label="CloneSpace P25"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1462,6 +1614,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P26"
+            android:label="CloneSpace P26"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1474,6 +1628,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P27"
+            android:label="CloneSpace P27"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1486,6 +1642,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P28"
+            android:label="CloneSpace P28"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1498,6 +1656,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P29"
+            android:label="CloneSpace P29"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1510,6 +1670,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P30"
+            android:label="CloneSpace P30"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1522,6 +1684,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P31"
+            android:label="CloneSpace P31"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1534,6 +1698,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P32"
+            android:label="CloneSpace P32"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1546,6 +1712,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P33"
+            android:label="CloneSpace P33"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1558,6 +1726,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P34"
+            android:label="CloneSpace P34"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1570,6 +1740,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P35"
+            android:label="CloneSpace P35"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1582,6 +1754,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P36"
+            android:label="CloneSpace P36"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1594,6 +1768,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P37"
+            android:label="CloneSpace P37"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1606,6 +1782,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P38"
+            android:label="CloneSpace P38"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1618,6 +1796,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P39"
+            android:label="CloneSpace P39"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1630,6 +1810,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P40"
+            android:label="CloneSpace P40"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1642,6 +1824,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P41"
+            android:label="CloneSpace P41"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1654,6 +1838,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P42"
+            android:label="CloneSpace P42"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1666,6 +1852,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P43"
+            android:label="CloneSpace P43"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1678,6 +1866,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P44"
+            android:label="CloneSpace P44"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1690,6 +1880,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P45"
+            android:label="CloneSpace P45"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1702,6 +1894,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P46"
+            android:label="CloneSpace P46"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1714,6 +1908,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P47"
+            android:label="CloneSpace P47"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1726,6 +1922,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P48"
+            android:label="CloneSpace P48"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
@@ -1738,6 +1936,8 @@
             android:theme="@android:style/Theme.Translucent" />
         <activity
             android:name=".proxy.TransparentProxyActivity$P49"
+            android:label="CloneSpace P49"
+            android:launchMode="singleInstancePerTask"
             android:autoRemoveFromRecents="true"
             android:documentLaunchMode="always"
             android:maxRecents="50"
