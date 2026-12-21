@@ -142,4 +142,25 @@
     <string name="setting_group_clone">分身设置</string>
     <string name="hide_root_summary">对分身应用隐藏 Root 状态</string>
     <string name="daemon_enable_summary">保持分身后台运行</string>
+
+    <string name="app_log">查看日志</string>
+    <string name="log_title">日志</string>
+    <string name="log_title_of">%s 日志</string>
+    <string name="log_space">空间 %d</string>
+    <string name="log_filter_all">全部</string>
+    <string name="log_filter_crash">崩溃</string>
+    <string name="log_filter_error">错误</string>
+    <string name="log_search_hint">搜索日志</string>
+    <string name="log_empty">暂无日志，运行分身后再来看</string>
+    <string name="log_loading">正在加载日志…</string>
+    <string name="log_status_running">运行中 · 实时运行日志</string>
+    <string name="log_status_stopped">未运行 · 显示上次记录的日志</string>
+    <string name="log_refresh">刷新</string>
+    <string name="log_copy">复制</string>
+    <string name="log_copied">日志已复制</string>
+    <string name="log_share">分享</string>
+    <string name="log_share_failed">分享日志失败</string>
+    <string name="log_clear">清空</string>
+    <string name="log_cleared">日志已清空</string>
+    <string name="log_privacy_note">日志只保存在本机，点分享才会发出</string>
 </resources>

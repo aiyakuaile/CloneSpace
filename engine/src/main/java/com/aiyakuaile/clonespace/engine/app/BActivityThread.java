@@ -182,6 +182,12 @@ public class BActivityThread extends IBActivityThread.Stub {
             // Earliest point the space is known: apply its device identity
             // before any guest code runs.
             DeviceProfileManager.applyToCurrentProcess();
+            // Per-clone logs: crash capture + pid registry + start marker.
+            try {
+                CrashHandler.create();
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.onProcessStart(appConfig);
+            } catch (Throwable ignored) {
+            }
             IBinder iBinder = asBinder();
             try {
                 iBinder.linkToDeath(new DeathRecipient() {

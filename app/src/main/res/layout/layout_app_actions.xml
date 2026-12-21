@@ -144,6 +144,38 @@
     </LinearLayout>
 
     <LinearLayout
+            android:id="@+id/actionLog"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:background="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+        <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/bg_icon_tile">
+
+            <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/app_log"
+                    android:src="@drawable/ic_log" />
+        </FrameLayout>
+
+        <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:text="@string/app_log"
+                android:textColor="@color/primary_text"
+                android:textSize="16sp" />
+    </LinearLayout>
+
+    <LinearLayout
             android:id="@+id/actionRemove"
             android:layout_width="match_parent"
             android:layout_height="60dp"

@@ -282,6 +282,12 @@ class AppsFragment : Fragment() {
             sheet.dismiss()
             stopApk(data)
         }
+        content.findViewById<View>(R.id.actionLog).setOnClickListener {
+            sheet.dismiss()
+            com.aiyakuaile.clonespace.view.log.LogActivity.start(
+                requireContext(), userID, data.packageName, data.name
+            )
+        }
         content.findViewById<View>(R.id.actionRemove).setOnClickListener {
             sheet.dismiss()
             if (data.isXpModule) {

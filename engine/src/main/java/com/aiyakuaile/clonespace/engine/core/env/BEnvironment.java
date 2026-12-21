@@ -23,6 +23,12 @@ public class BEnvironment {
         FileUtils.mkdirs(getSystemDir());
         FileUtils.mkdirs(getCacheDir());
         FileUtils.mkdirs(getProcDir());
+        FileUtils.mkdirs(getLogsDir());
+    }
+
+    /** Per-clone runtime/crash logs (host-private, see CloneLog). */
+    public static File getLogsDir() {
+        return new File(sVirtualRoot, "logs");
     }
 
     public static File getVirtualRoot() {

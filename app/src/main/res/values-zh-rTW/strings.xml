@@ -142,4 +142,25 @@
     <string name="setting_group_clone">分身設定</string>
     <string name="hide_root_summary">對分身應用程式隱藏 Root 狀態</string>
     <string name="daemon_enable_summary">保持分身背景執行</string>
+
+    <string name="app_log">查看日誌</string>
+    <string name="log_title">日誌</string>
+    <string name="log_title_of">%s 日誌</string>
+    <string name="log_space">空間 %d</string>
+    <string name="log_filter_all">全部</string>
+    <string name="log_filter_crash">崩潰</string>
+    <string name="log_filter_error">錯誤</string>
+    <string name="log_search_hint">搜尋日誌</string>
+    <string name="log_empty">暫無日誌，執行分身後再來看</string>
+    <string name="log_loading">正在載入日誌…</string>
+    <string name="log_status_running">執行中 · 即時執行日誌</string>
+    <string name="log_status_stopped">未執行 · 顯示上次記錄的日誌</string>
+    <string name="log_refresh">重新整理</string>
+    <string name="log_copy">複製</string>
+    <string name="log_copied">日誌已複製</string>
+    <string name="log_share">分享</string>
+    <string name="log_share_failed">分享日誌失敗</string>
+    <string name="log_clear">清空</string>
+    <string name="log_cleared">日誌已清空</string>
+    <string name="log_privacy_note">日誌只保存在本機，點分享才會送出</string>
 </resources>
