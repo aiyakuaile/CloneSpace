@@ -613,7 +613,13 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             String resolvedType = (String) args[intentIndex + 1];
             Intent proxyIntent = CloneSpaceCore.getBActivityManager().sendBroadcast(intent, resolvedType, BActivityThread.getUserId());
             if (proxyIntent != null) {
-                proxyIntent.setExtrasClassLoader(BActivityThread.getApplication().getClassLoader());
+                // During Application.attachBaseContext (GMS chimera module
+                // scan) getApplication() is still null; NPE here aborted
+                // GMS module config computation. Fall back to intent loader.
+                android.app.Application app = BActivityThread.getApplication();
+                if (app != null) {
+                    proxyIntent.setExtrasClassLoader(app.getClassLoader());
+                }
                 ProxyBroadcastRecord.saveStub(proxyIntent, intent, BActivityThread.getUserId());
                 args[intentIndex] = proxyIntent;
             }
