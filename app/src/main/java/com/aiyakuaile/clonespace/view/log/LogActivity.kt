@@ -8,8 +8,6 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
-import android.widget.TextView
-import androidx.core.content.FileProvider
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.databinding.ActivityLogBinding
 import com.aiyakuaile.clonespace.engine.core.log.CloneLog
@@ -17,12 +15,15 @@ import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.util.toast
 import com.aiyakuaile.clonespace.view.base.BaseActivity
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.concurrent.thread
 
 /**
- * Per-clone log viewer: runtime logcat (filtered to the clone's guest
- * pids while running, last snapshot otherwise) plus the crash log
- * appended by the guest uncaught-exception handler.
+ * Detail viewer for one saved log session of a clone. When the session
+ * is the current one and the clone is running, refresh re-captures
+ * logcat into it; older sessions are read as saved.
  */
 class LogActivity : BaseActivity() {
 
@@ -31,14 +32,21 @@ class LogActivity : BaseActivity() {
     private var userId: Int = 0
     private var packageName: String = ""
     private var appName: String = ""
+    private var sessionFileName: String = ""
 
     private enum class Filter { ALL, CRASH, ERROR }
 
     private var filter: Filter = Filter.ALL
-    private var runtimeText: String = ""
+    private var sessionText: String = ""
     private var crashText: String = ""
     private var running: Boolean = false
+    private var isCurrentSession: Boolean = false
     private var loading: Boolean = false
+    private var errorLines: List<Int> = emptyList()
+    private var currentErrorPos: Int = -1
+    private var renderGeneration: Int = 0
+    private val searchHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingSearch: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,6 +54,7 @@ class LogActivity : BaseActivity() {
         userId = intent.getIntExtra(EXTRA_USER_ID, 0)
         packageName = intent.getStringExtra(EXTRA_PACKAGE) ?: ""
         appName = intent.getStringExtra(EXTRA_APP_NAME) ?: packageName
+        sessionFileName = intent.getStringExtra(EXTRA_SESSION) ?: ""
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.log_title, true)
         supportActionBar?.title = getString(R.string.log_title_of, appName)
         supportActionBar?.subtitle = getString(R.string.log_space, userId + 1)
@@ -57,9 +66,20 @@ class LogActivity : BaseActivity() {
         viewBinding.btnCopy.setOnClickListener { copyLogs() }
         viewBinding.btnShare.setOnClickListener { shareLogs() }
         viewBinding.btnClear.setOnClickListener { clearLogs() }
+        viewBinding.btnPrevError.setOnClickListener { jumpToError(-1) }
+        viewBinding.btnNextError.setOnClickListener { jumpToError(1) }
         viewBinding.logSearch.addTextChangedListener(object : TextWatcher {
             // Searching must not yank the view to the bottom on each keystroke.
-            override fun afterTextChanged(s: Editable?) = render(scrollToBottom = false)
+            override fun afterTextChanged(s: Editable?) {
+                // Debounce: span building per keystroke would jank.
+                pendingSearch?.let { searchHandler.removeCallbacks(it) }
+                val task = Runnable {
+                    currentErrorPos = -1
+                    render(scrollToBottom = false)
+                }
+                pendingSearch = task
+                searchHandler.postDelayed(task, 150)
+            }
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
@@ -76,6 +96,7 @@ class LogActivity : BaseActivity() {
 
     private fun setFilter(newFilter: Filter) {
         filter = newFilter
+        currentErrorPos = -1
         val chips = mapOf(
             Filter.ALL to viewBinding.chipAll,
             Filter.CRASH to viewBinding.chipCrash,
@@ -96,69 +117,59 @@ class LogActivity : BaseActivity() {
         loading = true
         viewBinding.logStatus.text = getString(R.string.log_loading)
         thread {
-            val pids = CloneLog.getLivePids(userId, packageName)
-            val isRunning = pids.isNotEmpty()
-            var runtime: String
-            if (isRunning) {
-                val captured = captureLogcat(pids)
-                if (captured.isNotBlank()) {
-                    CloneLog.saveRuntimeSnapshot(userId, packageName, captured)
-                    runtime = captured
-                } else {
-                    runtime = CloneLog.readFile(CloneLog.getRuntimeLogFile(userId, packageName))
-                }
-            } else {
-                runtime = CloneLog.readFile(CloneLog.getRuntimeLogFile(userId, packageName))
-            }
-            val crash = CloneLog.readFile(CloneLog.getCrashLogFile(userId, packageName))
+            val isRunning = LogCapture.finalizeCurrentSession(userId, packageName)
+            val sessions = CloneLog.listSessions(userId, packageName)
+            val session = sessions.firstOrNull { it.fileName == sessionFileName }
+                ?: sessions.firstOrNull()
+            val text = session?.let { CloneLog.readFile(it.file) } ?: ""
             runOnUiThread {
                 loading = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                running = isRunning
-                runtimeText = runtime
-                crashText = crash
-                viewBinding.logStatus.text = getString(
-                    if (running) R.string.log_status_running else R.string.log_status_stopped
-                )
+                if (session != null) {
+                    sessionFileName = session.fileName
+                }
+                isCurrentSession = session?.current == true
+                running = isRunning && isCurrentSession
+                sessionText = text
+                crashText = extractCrashes(text)
+                viewBinding.logStatus.text = when {
+                    session == null -> getString(R.string.log_empty)
+                    running -> getString(R.string.log_status_running)
+                    isCurrentSession -> getString(R.string.log_status_stopped)
+                    else -> getString(
+                        R.string.log_session_saved_at,
+                        SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
+                            .format(Date(session.startTimeMillis))
+                    )
+                }
                 render()
             }
         }
     }
 
-    /**
-     * Guest processes share the host UID, so the host may read their
-     * logcat. Filter strictly by the clone's registered pids.
-     */
-    private fun captureLogcat(pids: List<Int>): String {
-        return try {
-            val process = Runtime.getRuntime().exec(
-                arrayOf(
-                    "logcat", "-d", "-v", "threadtime", "-t", "3000",
-                    "--pid=" + pids.joinToString(",")
-                )
-            )
-            val text = process.inputStream.bufferedReader().readText()
-            process.waitFor()
-            // Drop logcat's own header lines.
-            text.lineSequence()
-                .filterNot { it.startsWith("--------- beginning of") }
-                .joinToString("\n")
-        } catch (e: Exception) {
-            ""
+    /** Crash blocks (==== CRASH ... until the next section marker). */
+    private fun extractCrashes(text: String): String {
+        val result = StringBuilder()
+        var inCrash = false
+        for (line in text.lineSequence()) {
+            when {
+                line.startsWith("==== CRASH") -> {
+                    inCrash = true
+                    result.appendLine(line)
+                }
+                inCrash && (line.startsWith("---- ") || line.startsWith("# ")) ->
+                    inCrash = false
+                inCrash -> result.appendLine(line)
+            }
         }
+        return result.toString()
     }
 
     private fun visibleText(): String {
         val base = when (filter) {
-            Filter.ALL -> buildString {
-                if (crashText.isNotBlank()) {
-                    append(crashText)
-                    if (!crashText.endsWith("\n")) append("\n")
-                }
-                append(runtimeText)
-            }
+            Filter.ALL -> sessionText
             Filter.CRASH -> crashText
-            Filter.ERROR -> (crashText + "\n" + runtimeText).lineSequence()
+            Filter.ERROR -> sessionText.lineSequence()
                 .filter { isErrorLine(it) }
                 .joinToString("\n")
         }
@@ -178,22 +189,84 @@ class LogActivity : BaseActivity() {
 
     private fun render(scrollToBottom: Boolean = true) {
         val full = visibleText()
-        // A 3000-line log in one TextView janks layout; show the newest
+        // A long log in one TextView janks layout; show the newest
         // lines only. Copy/share still use the full text.
-        val lines = full.lineSequence().toList()
-        val text = if (lines.size > MAX_DISPLAY_LINES) {
-            getString(R.string.log_truncated, lines.size - MAX_DISPLAY_LINES) +
-                "\n" + lines.takeLast(MAX_DISPLAY_LINES).joinToString("\n")
+        val allLines = full.lineSequence().toList()
+        val truncated = allLines.size > MAX_DISPLAY_LINES
+        val displayLines = if (truncated) {
+            listOf(getString(R.string.log_truncated, allLines.size - MAX_DISPLAY_LINES)) +
+                allLines.takeLast(MAX_DISPLAY_LINES)
         } else {
-            full
+            allLines
         }
-        viewBinding.logText.text = text
+        errorLines = LogHighlighter.errorLineIndexes(displayLines)
+        if (currentErrorPos >= errorLines.size) currentErrorPos = -1
+        updateErrorNav()
         viewBinding.logEmpty.visibility = if (full.isBlank()) View.VISIBLE else View.GONE
-        if (scrollToBottom) {
-            viewBinding.logScroll.post {
-                viewBinding.logScroll.fullScroll(View.FOCUS_DOWN)
+        val query = viewBinding.logSearch.text?.toString()?.trim().orEmpty()
+        val palette = LogHighlighter.paletteFromColors(
+            primary = getColor(R.color.primary_text),
+            muted = getColor(R.color.log_muted),
+            indigo = getColor(R.color.primary),
+            error = getColor(R.color.danger),
+            warn = getColor(R.color.log_warn),
+            white = getColor(R.color.white)
+        )
+        val currentLine = errorLines.getOrNull(currentErrorPos) ?: -1
+        val generation = ++renderGeneration
+        thread {
+            val spanned = LogHighlighter.build(
+                displayLines, packageName, query, currentLine, palette
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed || generation != renderGeneration) {
+                    return@runOnUiThread
+                }
+                viewBinding.logText.text = spanned
+                if (scrollToBottom) {
+                    viewBinding.logScroll.post {
+                        viewBinding.logScroll.fullScroll(View.FOCUS_DOWN)
+                    }
+                }
             }
         }
+    }
+
+    private fun updateErrorNav() {
+        val count = errorLines.size
+        viewBinding.logErrorCount.text = when {
+            count == 0 -> getString(R.string.log_no_errors)
+            currentErrorPos >= 0 -> getString(
+                R.string.log_error_position, currentErrorPos + 1, count
+            )
+            else -> getString(R.string.log_error_count, count)
+        }
+        val alpha = if (count == 0) 0.4f else 1f
+        viewBinding.btnPrevError.alpha = alpha
+        viewBinding.btnNextError.alpha = alpha
+    }
+
+    private fun jumpToError(direction: Int) {
+        if (errorLines.isEmpty()) {
+            toast(R.string.log_no_errors)
+            return
+        }
+        currentErrorPos = when {
+            currentErrorPos < 0 && direction > 0 -> 0
+            currentErrorPos < 0 -> errorLines.lastIndex
+            else -> (currentErrorPos + direction).mod(errorLines.size)
+        }
+        val targetLine = errorLines[currentErrorPos]
+        updateErrorNav()
+        // Rebuild spans so the current error line is highlighted, then
+        // scroll it into view once the new text is laid out.
+        render(scrollToBottom = false)
+        viewBinding.logScroll.postDelayed({
+            val layout = viewBinding.logText.layout ?: return@postDelayed
+            if (targetLine > layout.lineCount - 1) return@postDelayed
+            val y = layout.getLineTop(targetLine) + viewBinding.logText.top
+            viewBinding.logScroll.smoothScrollTo(0, maxOf(0, y - 80))
+        }, 120)
     }
 
     private fun copyLogs() {
@@ -214,23 +287,20 @@ class LogActivity : BaseActivity() {
     }
 
     private fun shareLogs() {
-        if (crashText.isBlank() && runtimeText.isBlank()) {
+        if (sessionText.isBlank()) {
             toast(R.string.log_empty)
             return
         }
         val text = buildString {
-            appendLine("$appName ($packageName) space ${userId + 1}")
-            appendLine("---- crash ----")
-            appendLine(crashText)
-            appendLine("---- runtime ----")
-            append(runtimeText)
+            appendLine("$appName ($packageName) space ${userId + 1} session $sessionFileName")
+            append(sessionText)
         }
         thread {
             try {
                 val dir = File(cacheDir, "log_share").apply { mkdirs() }
-                val file = File(dir, "${packageName}_space${userId + 1}_log.txt")
+                val file = File(dir, "${packageName}_space${userId + 1}_$sessionFileName.txt")
                 file.writeText(text)
-                val uri = FileProvider.getUriForFile(
+                val uri = androidx.core.content.FileProvider.getUriForFile(
                     this, "${applicationContext.packageName}.fileprovider", file
                 )
                 val intent = Intent(Intent.ACTION_SEND).apply {
@@ -248,34 +318,30 @@ class LogActivity : BaseActivity() {
         }
     }
 
+    /** Clear button now deletes this saved session. */
     private fun clearLogs() {
-        if (crashText.isBlank() && runtimeText.isBlank()) {
+        if (sessionText.isBlank() || sessionFileName.isEmpty()) {
             toast(R.string.log_empty)
             return
         }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.log_clear)
-            .setMessage(R.string.log_clear_confirm)
-            .setPositiveButton(R.string.done) { _, _ -> doClearLogs() }
+            .setTitle(R.string.log_delete_session)
+            .setMessage(R.string.log_delete_this_session_confirm)
+            .setPositiveButton(R.string.done) { _, _ -> doDeleteSession() }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
-    private fun doClearLogs() {
+    private fun doDeleteSession() {
         thread {
-            CloneLog.clearLogs(userId, packageName)
-            // Also clear the logcat buffer, otherwise a running clone's
-            // old lines reappear on the next refresh and clear looks broken.
-            try {
-                Runtime.getRuntime().exec(arrayOf("logcat", "-c")).waitFor()
-            } catch (e: Exception) {
-                // Best effort only.
-            }
+            val deleted = CloneLog.deleteSession(userId, packageName, sessionFileName)
             runOnUiThread {
-                crashText = ""
-                runtimeText = ""
-                render()
-                toast(R.string.log_cleared)
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                toast(
+                    if (deleted) R.string.log_session_deleted
+                    else R.string.log_delete_failed
+                )
+                if (deleted) finish()
             }
         }
     }
@@ -284,15 +350,20 @@ class LogActivity : BaseActivity() {
         private const val EXTRA_USER_ID = "userID"
         private const val EXTRA_PACKAGE = "packageName"
         private const val EXTRA_APP_NAME = "appName"
+        private const val EXTRA_SESSION = "sessionFileName"
         private const val KEY_FILTER = "filter"
         private const val MAX_DISPLAY_LINES = 1000
         private const val MAX_COPY_CHARS = 200_000
 
-        fun start(context: Context, userId: Int, packageName: String, appName: String) {
+        fun start(
+            context: Context, userId: Int, packageName: String,
+            appName: String, sessionFileName: String = ""
+        ) {
             val intent = Intent(context, LogActivity::class.java).apply {
                 putExtra(EXTRA_USER_ID, userId)
                 putExtra(EXTRA_PACKAGE, packageName)
                 putExtra(EXTRA_APP_NAME, appName)
+                putExtra(EXTRA_SESSION, sessionFileName)
             }
             context.startActivity(intent)
         }

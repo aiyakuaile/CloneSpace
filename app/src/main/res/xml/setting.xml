@@ -98,6 +98,26 @@
 
     <PreferenceCategory
             app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_logs">
+
+        <Preference
+                android:key="log_clear_current_space"
+                app:icon="@drawable/ic_log"
+                app:layout="@layout/preference_item_group"
+                app:title="@string/log_clear_current_space"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="log_clear_all_spaces"
+                app:icon="@drawable/ic_trash"
+                app:layout="@layout/preference_item_group"
+                app:title="@string/log_clear_all_spaces"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
             app:title="@string/about">
 
         <Preference

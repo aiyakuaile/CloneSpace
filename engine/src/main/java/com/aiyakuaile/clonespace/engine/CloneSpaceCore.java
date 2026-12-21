@@ -42,6 +42,7 @@ import com.aiyakuaile.clonespace.engine.core.NativeCore;
 import com.aiyakuaile.clonespace.engine.core.device.DeviceProfile;
 import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
+import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
 import com.aiyakuaile.clonespace.engine.core.system.DaemonService;
 import com.aiyakuaile.clonespace.engine.core.system.ServiceManager;
 import com.aiyakuaile.clonespace.engine.core.system.user.BUserHandle;
@@ -1116,6 +1117,16 @@ public class CloneSpaceCore extends ClientConfiguration {
         Intent launchIntentForPackage = getBPackageManager().getLaunchIntentForPackage(packageName, userId);
         if (launchIntentForPackage == null) {
             return false;
+        }
+        // Every user launch saves a new log session bound to space + app.
+        try {
+            String appVersion = null;
+            PackageInfo info = getBPackageManager().getPackageInfo(packageName, 0, userId);
+            if (info != null) {
+                appVersion = info.versionName + " (" + info.versionCode + ")";
+            }
+            CloneLog.startSession(userId, packageName, appVersion);
+        } catch (Throwable ignored) {
         }
         startActivity(launchIntentForPackage, userId);
         return true;

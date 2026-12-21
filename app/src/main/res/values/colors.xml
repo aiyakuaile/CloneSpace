@@ -19,6 +19,8 @@
     <color name="card_stroke">#EFE1CE</color>
     <color name="chip_bg">#E7EAF6</color>
     <color name="danger">#C75146</color>
+    <color name="log_warn">#D9822B</color>
+    <color name="log_muted">#9AA0B5</color>
     <color name="ic_launcher_background">#4C5CA4</color>
     <color name="dashed_stroke">#D8C9A8</color>
     <color name="more_btn_bg">#F7EDD8</color>

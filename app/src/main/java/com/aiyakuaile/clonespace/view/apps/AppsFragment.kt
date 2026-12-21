@@ -284,7 +284,7 @@ class AppsFragment : Fragment() {
         }
         content.findViewById<View>(R.id.actionLog).setOnClickListener {
             sheet.dismiss()
-            com.aiyakuaile.clonespace.view.log.LogActivity.start(
+            com.aiyakuaile.clonespace.view.log.LogSessionsActivity.start(
                 requireContext(), userID, data.packageName, data.name
             )
         }

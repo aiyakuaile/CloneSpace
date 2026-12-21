@@ -88,6 +88,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
                 mUsers.remove(userId);
                 saveUserInfoLocked();
                 DeviceProfileManager.delete(userId);
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.clearSpaceLogs(userId);
                 FileUtils.deleteDir(BEnvironment.getUserDir(userId));
                 FileUtils.deleteDir(BEnvironment.getExternalUserDir(userId));
             }

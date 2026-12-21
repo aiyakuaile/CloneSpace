@@ -25,10 +25,14 @@ import com.aiyakuaile.clonespace.util.AppLockManager
 import com.aiyakuaile.clonespace.util.UpdateChecker
 import com.aiyakuaile.clonespace.view.gms.GmsManagerActivity
 import com.aiyakuaile.clonespace.view.lock.LockActivity
+import com.aiyakuaile.clonespace.engine.core.log.CloneLog
+import com.aiyakuaile.clonespace.view.log.LogCapture
+import kotlin.concurrent.thread
 
 class SettingFragment : PreferenceFragmentCompat() {
 
     private var pendingLockAction: String? = null
+    private var logStatsRefresh: (() -> Unit)? = null
 
     private val lockLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -41,6 +45,12 @@ class SettingFragment : PreferenceFragmentCompat() {
         }
         pendingLockAction = null
         refreshAppLock()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Log sizes may have changed while this page was in the back stack.
+        logStatsRefresh?.invoke()
     }
 
     override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
@@ -119,7 +129,7 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     private fun iconTileBackground(key: String?): Int = when (key) {
-        "device_profile_regenerate", "app_lock_change", "check_update" ->
+        "device_profile_regenerate", "app_lock_change", "check_update", "log_clear_all_spaces" ->
             R.drawable.bg_set_icon_violet
         "app_lock_biometric", "gms_manager", "disable_flag_secure" ->
             R.drawable.bg_set_icon_blue
@@ -132,6 +142,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         setPreferencesFromResource(R.xml.setting, rootKey)
 
         initGms()
+        initLogManagement()
         initDeviceProfile()
         initAppLock()
         initAbout()
@@ -158,6 +169,94 @@ class SettingFragment : PreferenceFragmentCompat() {
             disableFlagSecurePreference
         }
 
+    }
+
+
+    private fun initLogManagement() {
+        val userId = arguments?.getInt(SettingActivity.EXTRA_USER_ID, 0) ?: 0
+        val currentPref: Preference = findPreference("log_clear_current_space")!!
+        val allPref: Preference = findPreference("log_clear_all_spaces")!!
+
+        fun refresh() {
+            thread {
+                val spaceStats = CloneLog.spaceStats(userId)
+                val allStats = CloneLog.allStats()
+                activity?.runOnUiThread {
+                    if (!isAdded) return@runOnUiThread
+                    currentPref.summary = getString(
+                        R.string.log_clear_current_space_summary,
+                        getString(R.string.space_name, userId + 1),
+                        spaceStats.sessionCount,
+                        LogCapture.formatSize(spaceStats.sizeBytes)
+                    )
+                    allPref.summary = getString(
+                        R.string.log_clear_all_spaces_summary,
+                        allStats.sessionCount,
+                        LogCapture.formatSize(allStats.sizeBytes)
+                    )
+                }
+            }
+        }
+        logStatsRefresh = { refresh() }
+        refresh()
+
+        currentPref.setOnPreferenceClickListener {
+            confirmClearLogs(currentSpace = true, userId = userId) { refresh() }
+            true
+        }
+        allPref.setOnPreferenceClickListener {
+            confirmClearLogs(currentSpace = false, userId = userId) { refresh() }
+            true
+        }
+    }
+
+    private fun confirmClearLogs(currentSpace: Boolean, userId: Int, onDone: () -> Unit) {
+        thread {
+            val stats = if (currentSpace) CloneLog.spaceStats(userId) else CloneLog.allStats()
+            activity?.runOnUiThread {
+                if (!isAdded) return@runOnUiThread
+                if (stats.sessionCount == 0 && stats.sizeBytes == 0L) {
+                    toast(R.string.log_no_logs_to_clear)
+                    return@runOnUiThread
+                }
+                val message = if (currentSpace) {
+                    getString(
+                        R.string.log_clear_current_space_confirm,
+                        getString(R.string.space_name, userId + 1),
+                        stats.sessionCount,
+                        LogCapture.formatSize(stats.sizeBytes)
+                    )
+                } else {
+                    getString(
+                        R.string.log_clear_all_spaces_confirm,
+                        stats.sessionCount,
+                        LogCapture.formatSize(stats.sizeBytes)
+                    )
+                }
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(
+                        if (currentSpace) R.string.log_clear_current_space
+                        else R.string.log_clear_all_spaces
+                    )
+                    .setMessage(message)
+                    .setPositiveButton(R.string.done) { _, _ ->
+                        thread {
+                            if (currentSpace) {
+                                CloneLog.clearSpaceLogs(userId)
+                            } else {
+                                CloneLog.clearAllLogs()
+                            }
+                            activity?.runOnUiThread {
+                                if (!isAdded) return@runOnUiThread
+                                toast(R.string.log_cleared)
+                                onDone()
+                            }
+                        }
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .show()
+            }
+        }
     }
 
     private fun initAbout() {

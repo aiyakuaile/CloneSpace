@@ -40,6 +40,9 @@
             android:name=".view.log.LogActivity"
             android:exported="false" />
         <activity
+            android:name=".view.log.LogSessionsActivity"
+            android:exported="false" />
+        <activity
             android:name=".view.lock.LockActivity"
             android:excludeFromRecents="true"
             android:exported="false"
