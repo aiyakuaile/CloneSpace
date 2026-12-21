@@ -100,6 +100,9 @@ public class ActivityStack {
 
         ResolveInfo resolveInfo = BPackageManagerService.get().resolveActivity(intent, GET_ACTIVITIES, resolvedType, userId);
         if (resolveInfo == null || resolveInfo.activityInfo == null) {
+            // Not resolvable inside this space: hand share/link/external
+            // intents to the host system instead of dropping them.
+            ExternalIntentForwarder.tryForward(userId, intent, requestCode);
             return 0;
         }
         Log.d(TAG, "startActivityLocked : " + resolveInfo.activityInfo);
