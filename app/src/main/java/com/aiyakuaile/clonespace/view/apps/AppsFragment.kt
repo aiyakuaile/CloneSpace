@@ -303,6 +303,12 @@ class AppsFragment : Fragment() {
                 requireContext(), userID, data.packageName, data.name
             )
         }
+        content.findViewById<View>(R.id.actionLocation).setOnClickListener {
+            sheet.dismiss()
+            com.aiyakuaile.clonespace.view.fake.FakeManagerActivity.start(
+                requireContext(), userID, data.packageName, data.name
+            )
+        }
         content.findViewById<View>(R.id.actionRemove).setOnClickListener {
             sheet.dismiss()
             if (data.isXpModule) {

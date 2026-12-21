@@ -166,8 +166,8 @@
     <string name="log_clear">清空</string>
     <string name="log_cleared">日志已清空</string>
     <string name="log_privacy_note">日志只保存在本机，点分享才会发出</string>
-    <string name="fake_location_space_title">%s虚拟定位</string>
-    <string name="fake_location_space_hint">对该空间内的所有分身生效</string>
+    <string name="fake_location_app_title">%s虚拟定位</string>
+    <string name="fake_location_app_hint">只对这个分身生效</string>
     <string name="fake_location_tap_hint">点按地图或拖动图钉选择位置</string>
     <string name="fake_location_save">保存</string>
     <string name="fake_location_clear">清除</string>

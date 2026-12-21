@@ -33,22 +33,25 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
         return get().getPattern(BActivityThread.getUserId(), BActivityThread.getAppPackageName()) != CLOSE_MODE;
     }
 
-    /** Sentinel package key holding the per-space virtual location config. */
-    public static final String SPACE_PKG = "__clonespace_space__";
-
-    public static void setSpaceLocation(int userId, boolean enabled, BLocation location) {
+    // Per clone app (userId + package): different apps in one space can
+    // sit in different cities; same app in two spaces is independent.
+    public static void setAppLocation(int userId, String pkg, boolean enabled, BLocation location) {
         // Null location means clear the saved point, not "keep it".
-        get().setLocation(userId, SPACE_PKG, location);
-        get().setPattern(userId, SPACE_PKG, enabled ? OWN_MODE : CLOSE_MODE);
+        get().setLocation(userId, pkg, location);
+        get().setPattern(userId, pkg, enabled ? OWN_MODE : CLOSE_MODE);
     }
 
-    public static boolean isSpaceFakeLocationEnabled(int userId) {
-        return get().getPattern(userId, SPACE_PKG) != CLOSE_MODE
-                && get().getLocation(userId, SPACE_PKG) != null;
+    public static boolean isAppFakeLocationEnabled(int userId, String pkg) {
+        return get().getPattern(userId, pkg) != CLOSE_MODE
+                && get().getSavedLocation(userId, pkg) != null;
     }
 
-    public static BLocation getSpaceLocation(int userId) {
-        return get().getLocation(userId, SPACE_PKG);
+    public static BLocation getSavedAppLocation(int userId, String pkg) {
+        return get().getSavedLocation(userId, pkg);
+    }
+
+    public static void clearAppLocation(int userId, String pkg) {
+        get().clearConfig(userId, pkg);
     }
 
     public static void disableFakeLocation(int userId,String pkg){
@@ -193,6 +196,23 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
     public void requestLocationUpdates(IBinder listener) {
         try {
             getService().requestLocationUpdates(listener, BActivityThread.getAppPackageName(), BActivityThread.getUserId());
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public BLocation getSavedLocation(int userId, String pkg) {
+        try {
+            return getService().getSavedLocation(userId, pkg);
+        } catch (RemoteException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    public void clearConfig(int userId, String pkg) {
+        try {
+            getService().clearConfig(userId, pkg);
         } catch (RemoteException e) {
             e.printStackTrace();
         }

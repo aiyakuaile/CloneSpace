@@ -61,21 +61,10 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
         }
     }
 
-    private BLocationConfig spaceConfig(int userId) {
-        return getOrCreateConfig(userId, BLocationManager.SPACE_PKG);
-    }
-
-    private boolean isSpaceEnabled(int userId) {
-        BLocationConfig space = spaceConfig(userId);
-        return space.pattern != BLocationManager.CLOSE_MODE && space.location != null;
-    }
-
+    // Virtual location is per clone app: config keyed by userId+package,
+    // resolved against the guest's own package. No space-wide override.
     public int getPattern(int userId, String pkg) {
         synchronized (mLocationConfigs) {
-            // Per-space virtual location applies to every app in the space.
-            if (!BLocationManager.SPACE_PKG.equals(pkg) && isSpaceEnabled(userId)) {
-                return BLocationManager.OWN_MODE;
-            }
             return getOrCreateConfig(userId, pkg).pattern;
         }
     }
@@ -152,13 +141,11 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
 
     @Override
     public BCell getCell(int userId, String pkg) {
-        synchronized (mLocationConfigs) {
-            if (isSpaceEnabled(userId)) return null;
-        }
         BLocationConfig config = getOrCreateConfig(userId, pkg);
         switch (config.pattern) {
             case BLocationManager.OWN_MODE:
-                return config.cell;
+                // Enabled for this app: never leak the real cell.
+                return null;
             case BLocationManager.GLOBAL_MODE:
                 return mGlobalConfig.cell;
             case BLocationManager.CLOSE_MODE:
@@ -169,13 +156,10 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
 
     @Override
     public List<BCell> getAllCell(int userId, String pkg) {
-        synchronized (mLocationConfigs) {
-            if (isSpaceEnabled(userId)) return new java.util.ArrayList<>();
-        }
         BLocationConfig config = getOrCreateConfig(userId, pkg);
         switch (config.pattern) {
             case BLocationManager.OWN_MODE:
-                return config.allCell;
+                return new java.util.ArrayList<>();
             case BLocationManager.GLOBAL_MODE:
                 return mGlobalConfig.allCell;
             case BLocationManager.CLOSE_MODE:
@@ -194,16 +178,6 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
 
     @Override
     public BLocation getLocation(int userId, String pkg) {
-        synchronized (mLocationConfigs) {
-            if (BLocationManager.SPACE_PKG.equals(pkg)) {
-                // Settings UI reads the saved point even while disabled,
-                // so toggling off and back on keeps the chosen point.
-                return spaceConfig(userId).location;
-            }
-            if (isSpaceEnabled(userId)) {
-                return spaceConfig(userId).location;
-            }
-        }
         BLocationConfig config = getOrCreateConfig(userId, pkg);
         switch (config.pattern) {
             case BLocationManager.OWN_MODE:
@@ -341,7 +315,12 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
                 for (int i = 0; i < size; i++) {
                     int userId = parcel.readInt();
                     HashMap<String, BLocationConfig> configArrayMap = parcel.readHashMap(BLocationConfig.class.getClassLoader());
-                    mLocationConfigs.put(userId, configArrayMap);
+                    if (configArrayMap != null) {
+                        // Drop the legacy per-space entry; location is
+                        // per clone app now (testing phase, no migration).
+                        configArrayMap.remove("__clonespace_space__");
+                        mLocationConfigs.put(userId, configArrayMap);
+                    }
                     Slog.d(TAG, "load userId: " + userId + ", config: " + configArrayMap);
                 }
             }
@@ -352,6 +331,33 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
         } finally {
             parcel.recycle();
             CloseUtils.close(is);
+        }
+    }
+
+    @Override
+    public BLocation getSavedLocation(int userId, String pkg) {
+        synchronized (mLocationConfigs) {
+            return getOrCreateConfig(userId, pkg).location;
+        }
+    }
+
+    @Override
+    public void clearConfig(int userId, String pkg) {
+        synchronized (mLocationConfigs) {
+            HashMap<String, BLocationConfig> pkgs = mLocationConfigs.get(userId);
+            if (pkgs != null && pkgs.remove(pkg) != null) {
+                save();
+            }
+        }
+    }
+
+    @Override
+    public void clearUserConfigs(int userId) {
+        synchronized (mLocationConfigs) {
+            if (mLocationConfigs.get(userId) != null) {
+                mLocationConfigs.remove(userId);
+                save();
+            }
         }
     }
 

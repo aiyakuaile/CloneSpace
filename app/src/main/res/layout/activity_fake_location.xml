@@ -44,7 +44,7 @@
                 android:orientation="vertical">
 
             <TextView
-                    android:id="@+id/spaceTitle"
+                    android:id="@+id/appTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="@color/primary_text"
@@ -52,11 +52,11 @@
                     android:textStyle="bold" />
 
             <TextView
-                    android:id="@+id/spaceSubtitle"
+                    android:id="@+id/appSubtitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:text="@string/fake_location_space_hint"
+                    android:text="@string/fake_location_app_hint"
                     android:textColor="@color/secondary_text"
                     android:textSize="13sp" />
         </LinearLayout>

@@ -22,6 +22,15 @@ open class BaseActivity : AppCompatActivity() {
         }
     }
 
+    protected fun initToolbar(toolbar: Toolbar, title: String, showBack: Boolean = false) {
+        setSupportActionBar(toolbar)
+        toolbar.title = title
+        if (showBack) {
+            supportActionBar?.setDisplayHomeAsUpEnabled(true)
+            toolbar.setNavigationOnClickListener { finish() }
+        }
+    }
+
     protected fun currentUserID():Int{
         return intent.getIntExtra("userID", 0)
     }

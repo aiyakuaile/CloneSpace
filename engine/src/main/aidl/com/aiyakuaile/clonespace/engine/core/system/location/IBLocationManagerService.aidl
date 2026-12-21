@@ -42,4 +42,12 @@ interface IBLocationManagerService {
     void requestLocationUpdates(in IBinder listener, String packageName, int userId);
 
     void removeUpdates(in IBinder listener);
+
+    // Saved point for the settings UI, readable while disabled so
+    // toggling off/on keeps the chosen point. Guests use getLocation.
+    BLocation getSavedLocation(int userId, String pkg);
+
+    void clearConfig(int userId, String pkg);
+
+    void clearUserConfigs(int userId);
 }

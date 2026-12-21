@@ -166,8 +166,8 @@
     <string name="log_clear">Clear</string>
     <string name="log_cleared">Logs cleared</string>
     <string name="log_privacy_note">Logs stay on this device and are only shared when you tap Share.</string>
-    <string name="fake_location_space_title">%s virtual location</string>
-    <string name="fake_location_space_hint">Applies to every clone in this space</string>
+    <string name="fake_location_app_title">%s virtual location</string>
+    <string name="fake_location_app_hint">Applies to this clone only</string>
     <string name="fake_location_tap_hint">Tap the map or drag the pin to choose a location</string>
     <string name="fake_location_save">Save</string>
     <string name="fake_location_clear">Clear</string>

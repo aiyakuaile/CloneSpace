@@ -24,7 +24,6 @@ import com.aiyakuaile.clonespace.util.UpdateChecker
 import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.view.apps.AppsFragment
 import com.aiyakuaile.clonespace.view.base.LoadingActivity
-import com.aiyakuaile.clonespace.view.fake.FakeManagerActivity
 import com.aiyakuaile.clonespace.view.list.ListActivity
 import com.aiyakuaile.clonespace.view.setting.SettingActivity
 
@@ -223,11 +222,6 @@ class MainActivity : LoadingActivity() {
     private fun initHeader() {
         try {
             viewBinding.btnSettings.setOnClickListener { SettingActivity.start(this, currentUser) }
-            viewBinding.btnFakeLocation.setOnClickListener {
-                val intent = Intent(this, FakeManagerActivity::class.java)
-                intent.putExtra("userID", currentUser)
-                startActivity(intent)
-            }
             // Space remark editing (was toolbar subtitle) now lives on the
             // header subtitle.
             viewBinding.headerSubtitle.setOnClickListener {

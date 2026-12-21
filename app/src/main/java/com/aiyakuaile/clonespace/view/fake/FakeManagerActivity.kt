@@ -29,8 +29,8 @@ import java.util.Locale
 import kotlin.concurrent.thread
 
 /**
- * Per-space virtual location: one toggle + one map point for the whole
- * space, applied to every clone inside it.
+ * Per-clone virtual location: one toggle + one map point bound to a
+ * single clone app (space + package), set from its more menu.
  */
 class FakeManagerActivity : BaseActivity() {
 
@@ -38,15 +38,26 @@ class FakeManagerActivity : BaseActivity() {
 
     private lateinit var point: GeoPoint
     private lateinit var marker: Marker
+    private var userId: Int = 0
+    private var packageName: String = ""
+    private var appName: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Configuration.getInstance().load(this, PreferenceManager.getDefaultSharedPreferences(this))
         setContentView(viewBinding.root)
-        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.fake_location, true)
+        val userId = intent.getIntExtra(EXTRA_USER_ID, currentUserID())
+        val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
+        val appName = intent.getStringExtra(EXTRA_APP_NAME).orEmpty()
+        this.userId = userId
+        this.packageName = packageName
+        this.appName = appName
+        initToolbar(
+            viewBinding.toolbarLayout.toolbar,
+            getString(R.string.fake_location_app_title, appName), true
+        )
 
-        val userId = currentUserID()
-        val saved = BLocationManager.getSpaceLocation(userId)
+        val saved = BLocationManager.getSavedAppLocation(userId, packageName)
         point = when {
             savedInstanceState != null -> GeoPoint(
                 savedInstanceState.getDouble(KEY_LAT, DEFAULT_LAT),
@@ -56,19 +67,18 @@ class FakeManagerActivity : BaseActivity() {
             else -> GeoPoint(DEFAULT_LAT, DEFAULT_LON)
         }
 
-        viewBinding.spaceTitle.text = getString(
-            R.string.fake_location_space_title, getString(R.string.space_name, userId + 1)
-        )
-        viewBinding.enableSwitch.isChecked = BLocationManager.isSpaceFakeLocationEnabled(userId)
-        attachSwitchListener(userId)
+        viewBinding.appTitle.text = getString(R.string.fake_location_app_title, appName)
+        viewBinding.enableSwitch.isChecked =
+            BLocationManager.isAppFakeLocationEnabled(userId, packageName)
+        attachSwitchListener()
 
         setupMap()
         updateCoords()
         setupSearch()
 
         viewBinding.saveButton.setOnClickListener {
-            BLocationManager.setSpaceLocation(
-                userId, viewBinding.enableSwitch.isChecked,
+            BLocationManager.setAppLocation(
+                userId, packageName, viewBinding.enableSwitch.isChecked,
                 BLocation(point.latitude, point.longitude)
             )
             toast(getString(R.string.fake_location_saved))
@@ -78,8 +88,8 @@ class FakeManagerActivity : BaseActivity() {
             // "disabled" toast from the switch change.
             viewBinding.enableSwitch.setOnCheckedChangeListener(null)
             viewBinding.enableSwitch.isChecked = false
-            attachSwitchListener(userId)
-            BLocationManager.setSpaceLocation(userId, false, null)
+            attachSwitchListener()
+            BLocationManager.setAppLocation(userId, packageName, false, null)
             point = GeoPoint(DEFAULT_LAT, DEFAULT_LON)
             marker.position = point
             viewBinding.map.controller.setCenter(point)
@@ -89,13 +99,15 @@ class FakeManagerActivity : BaseActivity() {
         }
     }
 
-    private fun attachSwitchListener(userId: Int) {
+    private fun attachSwitchListener() {
         viewBinding.enableSwitch.setOnCheckedChangeListener { _, checked ->
-            BLocationManager.setSpaceLocation(userId, checked, BLocation(point.latitude, point.longitude))
+            BLocationManager.setAppLocation(
+                userId, packageName, checked, BLocation(point.latitude, point.longitude)
+            )
             toast(
                 getString(
                     if (checked) R.string.fake_location_enabled else R.string.fake_location_disabled,
-                    getString(R.string.space_name, userId + 1)
+                    appName
                 )
             )
         }
@@ -104,8 +116,8 @@ class FakeManagerActivity : BaseActivity() {
     /** Picking a point while enabled applies immediately; no save tap needed. */
     private fun persistPointIfEnabled() {
         if (viewBinding.enableSwitch.isChecked) {
-            BLocationManager.setSpaceLocation(
-                currentUserID(), true, BLocation(point.latitude, point.longitude)
+            BLocationManager.setAppLocation(
+                userId, packageName, true, BLocation(point.latitude, point.longitude)
             )
         }
     }
@@ -305,8 +317,17 @@ class FakeManagerActivity : BaseActivity() {
         private const val DEFAULT_LAT = 30.2736
         private const val DEFAULT_LON = 120.1563
 
-        fun start(context: Context) {
-            context.startActivity(Intent(context, FakeManagerActivity::class.java))
+        private const val EXTRA_USER_ID = "userId"
+        private const val EXTRA_PACKAGE = "packageName"
+        private const val EXTRA_APP_NAME = "appName"
+
+        fun start(context: Context, userId: Int, packageName: String, appName: String) {
+            context.startActivity(
+                Intent(context, FakeManagerActivity::class.java)
+                    .putExtra(EXTRA_USER_ID, userId)
+                    .putExtra(EXTRA_PACKAGE, packageName)
+                    .putExtra(EXTRA_APP_NAME, appName)
+            )
         }
     }
 }

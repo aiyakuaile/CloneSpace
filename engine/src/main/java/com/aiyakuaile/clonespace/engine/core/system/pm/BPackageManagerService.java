@@ -546,6 +546,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 }
                 onPackageUninstalled(packageName, removeApp, userId);
                 com.aiyakuaile.clonespace.engine.core.log.CloneLog.deleteLogs(userId, packageName);
+                com.aiyakuaile.clonespace.engine.core.system.location.BLocationManagerService.get().clearConfig(userId, packageName);
             }
         }
     }
@@ -565,6 +566,7 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                         }
                         onPackageUninstalled(packageName, true, userId);
                         com.aiyakuaile.clonespace.engine.core.log.CloneLog.deleteLogs(userId, packageName);
+                        com.aiyakuaile.clonespace.engine.core.system.location.BLocationManagerService.get().clearConfig(userId, packageName);
                     }
                 mSettings.removePackage(packageName);
                 mComponentResolver.removeAllComponents(ps.pkg);
