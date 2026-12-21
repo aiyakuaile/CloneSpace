@@ -197,6 +197,33 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
         }
     }
 
+    // GMS Cellular5gDetector probes these with the guest package name;
+    // real telephony rejects it (package/uid mismatch) and the exception
+    // spams GMS logs. Fail soft with unknown/empty state.
+    @ProxyMethod("getDataNetworkTypeForSubscriber")
+    public static class GetDataNetworkTypeForSubscriber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                return method.invoke(who, args);
+            } catch (Throwable e) {
+                return 0; // TelephonyManager.NETWORK_TYPE_UNKNOWN
+            }
+        }
+    }
+
+    @ProxyMethod("getServiceStateForSubscriber")
+    public static class GetServiceStateForSubscriber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                return method.invoke(who, args);
+            } catch (Throwable e) {
+                return new android.telephony.ServiceState();
+            }
+        }
+    }
+
     @ProxyMethod("getNeighboringCellInfo")
     public static class GetNeighboringCellInfo extends MethodHook {
         @Override

@@ -589,7 +589,29 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                     args[i] = null;
                 }
             }
-            return method.invoke(who, args);
+            // Last arg is userId in every broadcastIntent variant. Guests
+            // (GMS sendBroadcastAsUser USER_ALL=-1, virtual userId>0) must
+            // never reach real AMS as cross-user: host has no
+            // INTERACT_ACROSS_USERS_FULL and AMS throws SecurityException
+            // back into the guest, killing it in a restart loop. All guest
+            // receivers live in the current real user behind the shadow
+            // intent, so rewriting to 0 still delivers within the space.
+            int last = args.length - 1;
+            if (args[last] instanceof Integer && (Integer) args[last] != 0) {
+                args[last] = 0;
+            }
+            try {
+                return method.invoke(who, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                if (e.getCause() instanceof SecurityException) {
+                    Slog.w(TAG, "broadcastIntent denied by AMS, dropped: "
+                            + intent.getAction(), e.getCause());
+                    com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                            "broadcast dropped (AMS SecurityException): " + intent.getAction());
+                    return 0;
+                }
+                throw e;
+            }
         }
 
         int getIntentIndex(Object[] args) {

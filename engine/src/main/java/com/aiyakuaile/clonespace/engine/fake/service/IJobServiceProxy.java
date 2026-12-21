@@ -6,8 +6,12 @@ import android.os.IBinder;
 
 import java.lang.reflect.Method;
 
+import android.content.ComponentName;
+
 import black.android.app.job.BRIJobSchedulerStub;
+import black.android.app.job.BRJobInfo;
 import black.android.os.BRServiceManager;
+import com.aiyakuaile.clonespace.engine.proxy.ProxyManifest;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.app.BActivityThread;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
@@ -64,6 +68,7 @@ public class IJobServiceProxy extends BinderInvocationStub {
                 try {
                     JobInfo proxyJobInfo = CloneSpaceCore.getBJobManager().schedule(jobInfo);
                     if (proxyJobInfo != null) {
+                        ensureHostService(proxyJobInfo);
                         args[0] = proxyJobInfo;
                         Slog.d(TAG, "Schedule: Successfully created proxy JobInfo");
                         return method.invoke(who, args);
@@ -134,8 +139,8 @@ public class IJobServiceProxy extends BinderInvocationStub {
                     
                     
                     
-                    Slog.w(TAG, "Schedule: UID spoofing not fully implemented, returning RESULT_FAILURE");
-                    return 0; 
+                    ensureHostService(jobInfo);
+                    return method.invoke(who, args);
                 } else {
                     Slog.d(TAG, "Schedule: No UID spoofing needed, proceeding normally");
                     return method.invoke(who, args);
@@ -181,14 +186,15 @@ public class IJobServiceProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             try {
-                Integer jobId = (Integer) args[0];
-                if (jobId == null) {
-                    Slog.w(TAG, "Cancel: JobId is null");
-                    return method.invoke(who, args);
+                // Variants: cancel(int) and cancel(String packageName, int).
+                for (int i = 0; i < args.length; i++) {
+                    if (args[i] instanceof String) {
+                        args[i] = CloneSpaceCore.getHostPkg();
+                    } else if (args[i] instanceof Integer) {
+                        args[i] = CloneSpaceCore.getBJobManager()
+                                .cancel(BActivityThread.getAppConfig().processName, (Integer) args[i]);
+                    }
                 }
-                
-                args[0] = CloneSpaceCore.getBJobManager()
-                        .cancel(BActivityThread.getAppConfig().processName, jobId);
                 return method.invoke(who, args);
             } catch (Exception e) {
                 Slog.e(TAG, "Cancel: Error canceling job", e);
@@ -240,6 +246,7 @@ public class IJobServiceProxy extends BinderInvocationStub {
                 try {
                     JobInfo proxyJobInfo = CloneSpaceCore.getBJobManager().schedule(jobInfo);
                     if (proxyJobInfo != null) {
+                        ensureHostService(proxyJobInfo);
                         args[0] = proxyJobInfo;
                         Slog.d(TAG, "Enqueue: Successfully created proxy JobInfo");
                         return method.invoke(who, args);
@@ -310,8 +317,8 @@ public class IJobServiceProxy extends BinderInvocationStub {
                     
                     
                     
-                    Slog.w(TAG, "Enqueue: UID spoofing not fully implemented, returning RESULT_FAILURE");
-                    return 0; 
+                    ensureHostService(jobInfo);
+                    return method.invoke(who, args);
                 } else {
                     Slog.d(TAG, "Enqueue: No UID spoofing needed, proceeding normally");
                     return method.invoke(who, args);
@@ -349,6 +356,54 @@ public class IJobServiceProxy extends BinderInvocationStub {
             }
             
             return false;
+        }
+    }
+
+    @ProxyMethod("getPendingJob")
+    public static class GetPendingJob extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // Signature variants carry guest package name; system only
+            // knows jobs under the host package.
+            for (int i = 0; i < args.length; i++) {
+                if (args[i] instanceof String) {
+                    args[i] = CloneSpaceCore.getHostPkg();
+                }
+            }
+            try {
+                return method.invoke(who, args);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                if (e.getCause() instanceof SecurityException
+                        || e.getCause() instanceof IllegalArgumentException) {
+                    return null;
+                }
+                throw e;
+            }
+        }
+    }
+
+    @ProxyMethod("getAllPendingJobs")
+    public static class GetAllPendingJobs extends GetPendingJob {
+    }
+
+    /**
+     * System JobScheduler validates job service package against calling
+     * uid: a guest package (e.g. com.google.android.youtube) is rejected
+     * with "uid cannot schedule job in ...". BJobManager normally rewrites
+     * to the host proxy service, but returns the job unchanged when the
+     * guest service does not resolve in the space — rewrite here as the
+     * last line so the job is at least accepted under the host package.
+     */
+    static void ensureHostService(JobInfo jobInfo) {
+        try {
+            ComponentName service = jobInfo.getService();
+            if (service != null && !CloneSpaceCore.getHostPkg().equals(service.getPackageName())) {
+                BRJobInfo.get(jobInfo)._set_service(new ComponentName(
+                        CloneSpaceCore.getHostPkg(),
+                        ProxyManifest.getProxyJobService(BActivityThread.getAppPid())));
+            }
+        } catch (Throwable t) {
+            Slog.w(TAG, "ensureHostService failed", t);
         }
     }
 
