@@ -1,5 +1,7 @@
 package com.aiyakuaile.clonespace.engine.core.device;
 
+import android.os.Build;
+
 import java.security.SecureRandom;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -32,6 +34,8 @@ public class DeviceProfile {
     public int sdk;
     public String securityPatch;
     public String tac;
+    public String displayName;
+    public String incremental;
 
     // Randomized identifiers
     public String androidId;
@@ -48,12 +52,14 @@ public class DeviceProfile {
     private static class CatalogEntry {
         final String brand, manufacturer, model, device, product, board, hardware;
         final String fingerprint, buildId, display, release, securityPatch, tac;
+        final String displayName;
         final int sdk;
 
-        CatalogEntry(String brand, String manufacturer, String model, String device,
+        CatalogEntry(String displayName, String brand, String manufacturer, String model, String device,
                      String product, String board, String hardware, String fingerprint,
                      String buildId, String display, String release, int sdk,
                      String securityPatch, String tac) {
+            this.displayName = displayName;
             this.brand = brand;
             this.manufacturer = manufacturer;
             this.model = model;
@@ -72,34 +78,34 @@ public class DeviceProfile {
     }
 
     private static final CatalogEntry[] CATALOG = {
-            new CatalogEntry("Xiaomi", "Xiaomi", "23127PN0CC", "houji", "houji", "pineapple", "qcom",
+            new CatalogEntry("Xiaomi 14", "Xiaomi", "Xiaomi", "23127PN0CC", "houji", "houji", "pineapple", "qcom",
                     "Xiaomi/houji/houji:14/UKQ1.230804.001/V816.0.5.0.UNCCNXM:user/release-keys",
                     "UKQ1.230804.001", "UKQ1.230804.001", "14", 34, "2024-01-01", "86123456"),
-            new CatalogEntry("Redmi", "Xiaomi", "2311DRK48C", "manet", "manet", "kalama", "qcom",
+            new CatalogEntry("Redmi K70", "Redmi", "Xiaomi", "2311DRK48C", "manet", "manet", "kalama", "qcom",
                     "Redmi/manet/manet:14/UKQ1.230804.001/V816.0.3.0.UNMCNXM:user/release-keys",
                     "UKQ1.230804.001", "UKQ1.230804.001", "14", 34, "2023-12-01", "86234567"),
-            new CatalogEntry("google", "Google", "Pixel 8", "shiba", "shiba", "zuma", "zuma",
+            new CatalogEntry("Pixel 8", "google", "Google", "Pixel 8", "shiba", "shiba", "zuma", "zuma",
                     "google/shiba/shiba:14/AP1A.240305.019.A1/11356764:user/release-keys",
                     "AP1A.240305.019.A1", "AP1A.240305.019.A1", "14", 34, "2024-03-05", "35345678"),
-            new CatalogEntry("google", "Google", "Pixel 7", "panther", "panther", "gs201", "gs201",
+            new CatalogEntry("Pixel 7", "google", "Google", "Pixel 7", "panther", "panther", "gs201", "gs201",
                     "google/panther/panther:13/TQ3A.230901.001/10750268:user/release-keys",
                     "TQ3A.230901.001", "TQ3A.230901.001", "13", 33, "2023-09-05", "35456789"),
-            new CatalogEntry("samsung", "samsung", "SM-S9110", "dm1q", "dm1qxxx", "kalama", "qcom",
+            new CatalogEntry("Samsung Galaxy S23", "samsung", "samsung", "SM-S9110", "dm1q", "dm1qxxx", "kalama", "qcom",
                     "samsung/dm1qxxx/dm1q:13/TP1A.220624.014/S9110ZCU2AWF1:user/release-keys",
                     "TP1A.220624.014", "TP1A.220624.014.S9110ZCU2AWF1", "13", 33, "2023-06-01", "35567890"),
-            new CatalogEntry("samsung", "samsung", "SM-S9210", "e1q", "e1qxxx", "pineapple", "qcom",
+            new CatalogEntry("Samsung Galaxy S24", "samsung", "samsung", "SM-S9210", "e1q", "e1qxxx", "pineapple", "qcom",
                     "samsung/e1qxxx/e1q:14/UP1A.231005.007/S9210ZCU1AXB5:user/release-keys",
                     "UP1A.231005.007", "UP1A.231005.007.S9210ZCU1AXB5", "14", 34, "2024-02-01", "35678901"),
-            new CatalogEntry("OPPO", "OPPO", "PHZ110", "OP5A41", "PHZ110", "mt6989", "mt6989",
+            new CatalogEntry("OPPO Find X7", "OPPO", "OPPO", "PHZ110", "OP5A41", "PHZ110", "mt6989", "mt6989",
                     "OPPO/PHZ110/OP5A41:14/UKQ1.231108.001/V14.0.1:user/release-keys",
                     "UKQ1.231108.001", "PHZ110_14.0.0.801(CN01)", "14", 34, "2024-01-05", "86789012"),
-            new CatalogEntry("vivo", "vivo", "V2309A", "PD2309", "PD2309", "mt6989", "mt6989",
+            new CatalogEntry("vivo X100", "vivo", "vivo", "V2309A", "PD2309", "PD2309", "mt6989", "mt6989",
                     "vivo/PD2309/PD2309:14/UP1A.231005.007/compiler:user/release-keys",
                     "UP1A.231005.007", "PD2309_A_14.0.10.3.W10", "14", 34, "2024-01-01", "86890123"),
-            new CatalogEntry("OnePlus", "OnePlus", "PJD110", "OP595DL1", "PJD110", "pineapple", "qcom",
+            new CatalogEntry("OnePlus 12", "OnePlus", "OnePlus", "PJD110", "OP595DL1", "PJD110", "pineapple", "qcom",
                     "OnePlus/PJD110/OP595DL1:14/UKQ1.230924.001/V14.0.0:user/release-keys",
                     "UKQ1.230924.001", "PJD110_14.0.0.701(CN01)", "14", 34, "2024-01-01", "86901234"),
-            new CatalogEntry("HONOR", "HONOR", "BVL-AN00", "HNBVL", "BVL-AN00", "pineapple", "qcom",
+            new CatalogEntry("HONOR Magic6", "HONOR", "HONOR", "BVL-AN00", "HNBVL", "BVL-AN00", "pineapple", "qcom",
                     "HONOR/BVL-AN00/HNBVL:14/UKQ1.230924.001/8.0.0.118:user/release-keys",
                     "UKQ1.230924.001", "BVL-AN00 8.0.0.118(C00E115R8P1)", "14", 34, "2024-01-01", "86012345"),
     };
@@ -111,9 +117,33 @@ public class DeviceProfile {
             {"46011", "China Telecom"},
     };
 
+    /** Number of selectable catalog models. */
+    public static int catalogSize() {
+        return CATALOG.length;
+    }
+
+    /** Friendly model name shown in the picker, e.g. "Xiaomi 14". */
+    public static String catalogDisplayName(int index) {
+        return CATALOG[index].displayName;
+    }
+
+    /** Catalog index matching this profile, or -1 if it is not from the catalog. */
+    public int catalogIndex() {
+        for (int i = 0; i < CATALOG.length; i++) {
+            if (CATALOG[i].device.equals(device) && CATALOG[i].model.equals(model)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public static DeviceProfile generate() {
+        return generate(new SecureRandom().nextInt(CATALOG.length));
+    }
+
+    public static DeviceProfile generate(int catalogIndex) {
         SecureRandom random = new SecureRandom();
-        CatalogEntry entry = CATALOG[random.nextInt(CATALOG.length)];
+        CatalogEntry entry = CATALOG[catalogIndex];
         DeviceProfile profile = new DeviceProfile();
         profile.brand = entry.brand;
         profile.manufacturer = entry.manufacturer;
@@ -129,6 +159,9 @@ public class DeviceProfile {
         profile.sdk = entry.sdk;
         profile.securityPatch = entry.securityPatch;
         profile.tac = entry.tac;
+        profile.displayName = entry.displayName;
+        profile.incremental = parseIncremental(entry.fingerprint);
+        applySystemVersion(profile);
 
         profile.androidId = randomHex(random, 16);
         profile.imei = makeImei(random, entry.tac);
@@ -142,6 +175,34 @@ public class DeviceProfile {
         profile.macAddress = makeMac(random);
         profile.serial = randomAlphanumeric(random, 12);
         return profile;
+    }
+
+    private static String parseIncremental(String fingerprint) {
+        // brand/product/device:release/buildId/incremental:type/tags
+        String[] parts = fingerprint.split("[:/]");
+        return parts.length > 5 ? parts[5] : "";
+    }
+
+    /**
+     * Android version follows the real system: release / SDK / security
+     * patch / build id come from the host device, and the fingerprint is
+     * rebuilt around them so every version field stays coherent. Brand /
+     * model / device identity and all randomized identifiers are untouched.
+     * Must run before any Build-field spoofing in the process (host UI and
+     * first guest launch both satisfy this).
+     */
+    public static void applySystemVersion(DeviceProfile profile) {
+        profile.release = Build.VERSION.RELEASE;
+        profile.sdk = Build.VERSION.SDK_INT;
+        profile.securityPatch = Build.VERSION.SECURITY_PATCH;
+        profile.buildId = Build.ID;
+        profile.display = Build.DISPLAY;
+        String incremental = profile.incremental == null || profile.incremental.isEmpty()
+                ? Build.VERSION.INCREMENTAL : profile.incremental;
+        profile.incremental = incremental;
+        profile.fingerprint = profile.brand + "/" + profile.product + "/" + profile.device
+                + ":" + profile.release + "/" + profile.buildId + "/" + incremental
+                + ":user/release-keys";
     }
 
     private static String randomHex(SecureRandom random, int length) {
@@ -227,7 +288,8 @@ public class DeviceProfile {
     }
 
     public String displayModel() {
-        return manufacturer + " " + model;
+        return displayName != null && !displayName.isEmpty()
+                ? displayName : manufacturer + " " + model;
     }
 
     /** System properties guest native code should see for this profile. */
@@ -281,6 +343,8 @@ public class DeviceProfile {
         p.setProperty("sdk", String.valueOf(sdk));
         p.setProperty("securityPatch", securityPatch);
         p.setProperty("tac", tac);
+        p.setProperty("displayName", displayName == null ? "" : displayName);
+        p.setProperty("incremental", incremental == null ? "" : incremental);
         p.setProperty("androidId", androidId);
         p.setProperty("imei", imei);
         p.setProperty("imei2", imei2);
@@ -321,6 +385,14 @@ public class DeviceProfile {
         }
         profile.securityPatch = p.getProperty("securityPatch", "");
         profile.tac = p.getProperty("tac", "");
+        profile.displayName = p.getProperty("displayName", "");
+        profile.incremental = p.getProperty("incremental", parseIncremental(profile.fingerprint));
+        if (profile.displayName.isEmpty()) {
+            int index = profile.catalogIndex();
+            if (index >= 0) {
+                profile.displayName = CATALOG[index].displayName;
+            }
+        }
         profile.androidId = p.getProperty("androidId");
         profile.imei = p.getProperty("imei");
         profile.imei2 = p.getProperty("imei2", profile.imei);

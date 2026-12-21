@@ -1212,6 +1212,10 @@ public class CloneSpaceCore extends ClientConfiguration {
         return DeviceProfileManager.regenerate(userId);
     }
 
+    public DeviceProfile setDeviceProfileModel(int userId, int catalogIndex) {
+        return DeviceProfileManager.setModel(userId, catalogIndex);
+    }
+
     public List<AppLifecycleCallback> getAppLifecycleCallbacks() {
         return mAppLifecycleCallbacks;
     }

@@ -8,10 +8,10 @@
 
         <Preference
                 android:key="device_profile"
-                android:selectable="false"
                 app:icon="@drawable/ic_set_phone"
                 app:layout="@layout/preference_item_group"
-                app:title="@string/device_profile" />
+                app:title="@string/device_profile"
+                app:widgetLayout="@layout/preference_widget_chevron" />
 
         <Preference
                 android:key="device_profile_regenerate"
@@ -33,7 +33,8 @@
                 android:summary="@string/app_lock_summary"
                 android:title="@string/app_lock"
                 app:icon="@drawable/ic_set_lock"
-                app:layout="@layout/preference_item_group" />
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
 
         <Preference
                 android:key="app_lock_change"
@@ -49,7 +50,8 @@
                 android:summary="@string/app_lock_biometric_summary"
                 android:title="@string/app_lock_biometric"
                 app:icon="@drawable/ic_fingerprint"
-                app:layout="@layout/preference_item_group" />
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
 
     </PreferenceCategory>
 
@@ -69,6 +71,7 @@
                 app:icon="@drawable/ic_set_shield"
                 app:key="root_hide"
                 app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
                 app:summary="@string/hide_root_summary"
                 app:title="@string/hide_root" />
 
@@ -76,6 +79,7 @@
                 app:icon="@drawable/ic_set_bell"
                 app:key="daemon_enable"
                 app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
                 app:summary="@string/daemon_enable_summary"
                 app:title="@string/daemon_enable" />
 
@@ -83,6 +87,7 @@
                 app:icon="@drawable/ic_set_camera"
                 app:key="disable_flag_secure"
                 app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
                 app:summary="@string/disable_flag_secure_summary"
                 app:title="@string/disable_flag_secure" />
 

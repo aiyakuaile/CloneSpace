@@ -15,6 +15,8 @@ import androidx.preference.SwitchPreferenceCompat
 import androidx.preference.PreferenceFragmentCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfile
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.util.toast
@@ -86,6 +88,10 @@ class SettingFragment : PreferenceFragmentCompat() {
                 holder.itemView.findViewById<View>(R.id.icon_frame)
                     ?.setBackgroundResource(iconTileBackground(pref.key))
                 holder.itemView.alpha = if (pref.isEnabled) 1f else 0.45f
+                if (pref is SwitchPreferenceCompat) {
+                    holder.itemView.findViewById<View>(R.id.widget_frame)?.visibility =
+                        View.VISIBLE
+                }
                 if (pref.key == "about_version") {
                     // Version shows as a right-aligned value, not a subtitle.
                     holder.itemView.findViewById<TextView>(R.id.pref_value)?.text = pref.summary
@@ -177,6 +183,10 @@ class SettingFragment : PreferenceFragmentCompat() {
             )
         }
         refresh()
+        profilePreference.setOnPreferenceClickListener {
+            showDeviceModelPicker(userId) { refresh() }
+            true
+        }
         val regeneratePreference: Preference = findPreference("device_profile_regenerate")!!
         regeneratePreference.setOnPreferenceClickListener {
             MaterialDialog(requireContext()).show {
@@ -191,6 +201,30 @@ class SettingFragment : PreferenceFragmentCompat() {
             }
             true
         }
+    }
+
+    private fun showDeviceModelPicker(userId: Int, onApplied: () -> Unit) {
+        val names = Array(DeviceProfile.catalogSize()) { DeviceProfile.catalogDisplayName(it) }
+        val current = CloneSpaceCore.get().getDeviceProfile(userId).catalogIndex()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.device_profile_choose_title)
+            .setSingleChoiceItems(names, current) { dialog, which ->
+                dialog.dismiss()
+                if (which == current) return@setSingleChoiceItems
+                MaterialDialog(requireContext()).show {
+                    title(res = R.string.device_profile_apply_title)
+                    message(text = getString(
+                        R.string.device_profile_apply_message, names[which]))
+                    positiveButton(res = R.string.done) {
+                        CloneSpaceCore.get().setDeviceProfileModel(userId, which)
+                        onApplied()
+                        toast(R.string.restart_module)
+                    }
+                    negativeButton(res = R.string.cancel)
+                }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun initAppLock() {
@@ -217,6 +251,10 @@ class SettingFragment : PreferenceFragmentCompat() {
             true
         }
         biometricPref.setOnPreferenceChangeListener { _, newValue ->
+            if (newValue == true && !AppLockManager.isBiometricAvailable(requireContext())) {
+                toast(R.string.app_lock_biometric_unavailable)
+                return@setOnPreferenceChangeListener false
+            }
             AppLockManager.setBiometricEnabled(requireContext(), newValue == true)
             true
         }
@@ -235,7 +273,9 @@ class SettingFragment : PreferenceFragmentCompat() {
         changePref.isVisible = enabled
         val biometricAvailable = AppLockManager.isBiometricAvailable(ctx)
         biometricPref.isVisible = enabled
-        biometricPref.isEnabled = biometricAvailable
+        // Keep the row enabled even without enrolled biometrics so tapping
+        // it explains why instead of silently doing nothing.
+        biometricPref.isEnabled = true
         biometricPref.isChecked = enabled && biometricAvailable &&
             AppLockManager.isBiometricEnabled(ctx)
         biometricPref.summary = getString(

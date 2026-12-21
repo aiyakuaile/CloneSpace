@@ -41,6 +41,11 @@ public class DeviceProfileManager {
                 return cached;
             }
             DeviceProfile profile = load(userId);
+            if (profile != null) {
+                // Android version always follows the real system, even for
+                // profiles generated before an OS upgrade.
+                DeviceProfile.applySystemVersion(profile);
+            }
             if (profile == null) {
                 profile = DeviceProfile.generate();
                 save(userId, profile);
@@ -62,6 +67,17 @@ public class DeviceProfileManager {
             save(userId, profile);
             CACHE.put(userId, profile);
             Slog.d(TAG, "Regenerated device profile for space " + userId + ": " + profile.displayModel());
+            return profile;
+        }
+    }
+
+    /** Regenerate with a user-chosen catalog model (new identifiers). */
+    public static DeviceProfile setModel(int userId, int catalogIndex) {
+        synchronized (DeviceProfileManager.class) {
+            DeviceProfile profile = DeviceProfile.generate(catalogIndex);
+            save(userId, profile);
+            CACHE.put(userId, profile);
+            Slog.d(TAG, "Set device profile model for space " + userId + ": " + profile.displayModel());
             return profile;
         }
     }

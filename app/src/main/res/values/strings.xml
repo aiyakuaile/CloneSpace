@@ -95,6 +95,9 @@
     <string name="device_profile_regenerate_summary">Give this space a new device identity</string>
     <string name="device_profile_regenerate_title">Regenerate device profile?</string>
     <string name="device_profile_regenerate_message">This space will look like a different phone. Apps in it may ask you to sign in again. Restart running clones for the change to take effect.</string>
+    <string name="device_profile_choose_title">Choose device model</string>
+    <string name="device_profile_apply_title">Switch to this model?</string>
+    <string name="device_profile_apply_message">This space will look like a %s with a new device identity. Apps in it may ask you to sign in again. Restart running clones for the change to take effect. The Android version always follows your system.</string>
     <string name="app_lock">App lock</string>
     <string name="app_lock_summary">Verify your identity when opening the app</string>
     <string name="app_lock_biometric">Fingerprint unlock</string>

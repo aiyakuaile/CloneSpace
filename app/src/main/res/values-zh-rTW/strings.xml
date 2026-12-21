@@ -95,6 +95,9 @@
     <string name="device_profile_regenerate_summary">給這個空間換一套新的裝置身分</string>
     <string name="device_profile_regenerate_title">重新產生裝置檔案？</string>
     <string name="device_profile_regenerate_message">這個空間會變成另一台手機，裡面的應用程式可能需要重新登入。正在執行的分身需要重新啟動後才生效。</string>
+    <string name="device_profile_choose_title">選擇裝置型號</string>
+    <string name="device_profile_apply_title">切換到這個型號？</string>
+    <string name="device_profile_apply_message">這個空間會變成一台 %s，並換一套新的裝置身分，裡面的應用程式可能需要重新登入。正在執行的分身需要重新啟動後才生效。Android 版本始終跟隨系統版本。</string>
     <string name="app_lock">應用程式鎖</string>
     <string name="app_lock_summary">開啟應用程式時驗證身分</string>
     <string name="app_lock_biometric">指紋解鎖</string>

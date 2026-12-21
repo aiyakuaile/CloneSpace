@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explicit switch widget for SwitchPreferenceCompat rows. Do not rely on
+     the theme-resolved default widgetLayout: under our MaterialComponents
+     theme + custom row layout it did not produce a visible switch, while
+     rows with an explicit widgetLayout (chevron/value) rendered fine.
+     The id must stay switchWidget so SwitchPreferenceCompat binds state. -->
+<androidx.appcompat.widget.SwitchCompat xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:id="@+id/switchWidget"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:clickable="false"
+        android:focusable="false"
+        android:minWidth="52dp"
+        app:thumbTint="@color/switch_thumb_tint"
+        app:trackTint="@color/switch_track_tint" />
