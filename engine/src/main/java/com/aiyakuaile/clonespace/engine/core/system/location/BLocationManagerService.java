@@ -195,7 +195,12 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
     @Override
     public BLocation getLocation(int userId, String pkg) {
         synchronized (mLocationConfigs) {
-            if (!BLocationManager.SPACE_PKG.equals(pkg) && isSpaceEnabled(userId)) {
+            if (BLocationManager.SPACE_PKG.equals(pkg)) {
+                // Settings UI reads the saved point even while disabled,
+                // so toggling off and back on keeps the chosen point.
+                return spaceConfig(userId).location;
+            }
+            if (isSpaceEnabled(userId)) {
                 return spaceConfig(userId).location;
             }
         }

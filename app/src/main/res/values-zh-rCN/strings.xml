@@ -172,4 +172,6 @@
     <string name="fake_location_cleared">虚拟定位已清除</string>
     <string name="fake_location_enabled">%s虚拟定位已开启</string>
     <string name="fake_location_disabled">%s虚拟定位已关闭</string>
+    <string name="log_truncated">… 已隐藏前 %d 行，复制/分享可获取完整日志</string>
+    <string name="log_clear_confirm">清空这个分身的全部日志？闪退记录也会一起删除。</string>
 </resources>

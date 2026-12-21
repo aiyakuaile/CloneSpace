@@ -38,25 +38,20 @@ class FakeManagerActivity : BaseActivity() {
 
         val userId = currentUserID()
         val saved = BLocationManager.getSpaceLocation(userId)
-        point = if (saved != null && !saved.isEmpty) {
-            GeoPoint(saved.latitude, saved.longitude)
-        } else {
-            GeoPoint(30.2736, 120.1563)
+        point = when {
+            savedInstanceState != null -> GeoPoint(
+                savedInstanceState.getDouble(KEY_LAT, DEFAULT_LAT),
+                savedInstanceState.getDouble(KEY_LON, DEFAULT_LON)
+            )
+            saved != null && !saved.isEmpty -> GeoPoint(saved.latitude, saved.longitude)
+            else -> GeoPoint(DEFAULT_LAT, DEFAULT_LON)
         }
 
         viewBinding.spaceTitle.text = getString(
             R.string.fake_location_space_title, getString(R.string.space_name, userId + 1)
         )
         viewBinding.enableSwitch.isChecked = BLocationManager.isSpaceFakeLocationEnabled(userId)
-        viewBinding.enableSwitch.setOnCheckedChangeListener { _, checked ->
-            BLocationManager.setSpaceLocation(userId, checked, BLocation(point.latitude, point.longitude))
-            toast(
-                getString(
-                    if (checked) R.string.fake_location_enabled else R.string.fake_location_disabled,
-                    getString(R.string.space_name, userId + 1)
-                )
-            )
-        }
+        attachSwitchListener(userId)
 
         setupMap()
         updateCoords()
@@ -69,10 +64,46 @@ class FakeManagerActivity : BaseActivity() {
             toast(getString(R.string.fake_location_saved))
         }
         viewBinding.clearButton.setOnClickListener {
+            // Detach the listener so clearing does not also fire the
+            // "disabled" toast from the switch change.
+            viewBinding.enableSwitch.setOnCheckedChangeListener(null)
             viewBinding.enableSwitch.isChecked = false
+            attachSwitchListener(userId)
             BLocationManager.setSpaceLocation(userId, false, null)
+            point = GeoPoint(DEFAULT_LAT, DEFAULT_LON)
+            marker.position = point
+            viewBinding.map.controller.setCenter(point)
+            viewBinding.map.invalidate()
+            updateCoords()
             toast(getString(R.string.fake_location_cleared))
         }
+    }
+
+    private fun attachSwitchListener(userId: Int) {
+        viewBinding.enableSwitch.setOnCheckedChangeListener { _, checked ->
+            BLocationManager.setSpaceLocation(userId, checked, BLocation(point.latitude, point.longitude))
+            toast(
+                getString(
+                    if (checked) R.string.fake_location_enabled else R.string.fake_location_disabled,
+                    getString(R.string.space_name, userId + 1)
+                )
+            )
+        }
+    }
+
+    /** Picking a point while enabled applies immediately; no save tap needed. */
+    private fun persistPointIfEnabled() {
+        if (viewBinding.enableSwitch.isChecked) {
+            BLocationManager.setSpaceLocation(
+                currentUserID(), true, BLocation(point.latitude, point.longitude)
+            )
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putDouble(KEY_LAT, point.latitude)
+        outState.putDouble(KEY_LON, point.longitude)
     }
 
     private fun setupMap() {
@@ -92,6 +123,7 @@ class FakeManagerActivity : BaseActivity() {
                 override fun onMarkerDragEnd(marker: Marker) {
                     point = marker.position
                     updateCoords()
+                    persistPointIfEnabled()
                 }
             })
         }
@@ -102,6 +134,7 @@ class FakeManagerActivity : BaseActivity() {
                 marker.position = p
                 map.invalidate()
                 updateCoords()
+                persistPointIfEnabled()
                 return true
             }
 
@@ -128,6 +161,11 @@ class FakeManagerActivity : BaseActivity() {
     }
 
     companion object {
+        private const val KEY_LAT = "lat"
+        private const val KEY_LON = "lon"
+        private const val DEFAULT_LAT = 30.2736
+        private const val DEFAULT_LON = 120.1563
+
         fun start(context: Context) {
             context.startActivity(Intent(context, FakeManagerActivity::class.java))
         }

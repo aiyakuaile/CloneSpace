@@ -37,9 +37,8 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
     public static final String SPACE_PKG = "__clonespace_space__";
 
     public static void setSpaceLocation(int userId, boolean enabled, BLocation location) {
-        if (location != null) {
-            get().setLocation(userId, SPACE_PKG, location);
-        }
+        // Null location means clear the saved point, not "keep it".
+        get().setLocation(userId, SPACE_PKG, location);
         get().setPattern(userId, SPACE_PKG, enabled ? OWN_MODE : CLOSE_MODE);
     }
 

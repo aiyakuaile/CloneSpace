@@ -38,6 +38,7 @@ class LogActivity : BaseActivity() {
     private var runtimeText: String = ""
     private var crashText: String = ""
     private var running: Boolean = false
+    private var loading: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,12 +58,20 @@ class LogActivity : BaseActivity() {
         viewBinding.btnShare.setOnClickListener { shareLogs() }
         viewBinding.btnClear.setOnClickListener { clearLogs() }
         viewBinding.logSearch.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) = render()
+            // Searching must not yank the view to the bottom on each keystroke.
+            override fun afterTextChanged(s: Editable?) = render(scrollToBottom = false)
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
         })
-        setFilter(Filter.ALL)
+        filter = savedInstanceState?.getString(KEY_FILTER)
+            ?.let { runCatching { Filter.valueOf(it) }.getOrNull() } ?: Filter.ALL
+        setFilter(filter)
         loadLogs()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_FILTER, filter.name)
     }
 
     private fun setFilter(newFilter: Filter) {
@@ -83,6 +92,8 @@ class LogActivity : BaseActivity() {
     }
 
     private fun loadLogs() {
+        if (loading) return
+        loading = true
         viewBinding.logStatus.text = getString(R.string.log_loading)
         thread {
             val pids = CloneLog.getLivePids(userId, packageName)
@@ -101,6 +112,7 @@ class LogActivity : BaseActivity() {
             }
             val crash = CloneLog.readFile(CloneLog.getCrashLogFile(userId, packageName))
             runOnUiThread {
+                loading = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 running = isRunning
                 runtimeText = runtime
@@ -164,12 +176,23 @@ class LogActivity : BaseActivity() {
         return parts.size >= 5 && (parts[4] == "E" || parts[4] == "F")
     }
 
-    private fun render() {
-        val text = visibleText()
+    private fun render(scrollToBottom: Boolean = true) {
+        val full = visibleText()
+        // A 3000-line log in one TextView janks layout; show the newest
+        // lines only. Copy/share still use the full text.
+        val lines = full.lineSequence().toList()
+        val text = if (lines.size > MAX_DISPLAY_LINES) {
+            getString(R.string.log_truncated, lines.size - MAX_DISPLAY_LINES) +
+                "\n" + lines.takeLast(MAX_DISPLAY_LINES).joinToString("\n")
+        } else {
+            full
+        }
         viewBinding.logText.text = text
-        viewBinding.logEmpty.visibility = if (text.isBlank()) View.VISIBLE else View.GONE
-        viewBinding.logScroll.post {
-            viewBinding.logScroll.fullScroll(View.FOCUS_DOWN)
+        viewBinding.logEmpty.visibility = if (full.isBlank()) View.VISIBLE else View.GONE
+        if (scrollToBottom) {
+            viewBinding.logScroll.post {
+                viewBinding.logScroll.fullScroll(View.FOCUS_DOWN)
+            }
         }
     }
 
@@ -180,11 +203,21 @@ class LogActivity : BaseActivity() {
             return
         }
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText(appName, text))
+        // Clipboard transactions fail silently on very large text; cap it.
+        val capped = if (text.length > MAX_COPY_CHARS) {
+            text.substring(text.length - MAX_COPY_CHARS)
+        } else {
+            text
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText(appName, capped))
         toast(R.string.log_copied)
     }
 
     private fun shareLogs() {
+        if (crashText.isBlank() && runtimeText.isBlank()) {
+            toast(R.string.log_empty)
+            return
+        }
         val text = buildString {
             appendLine("$appName ($packageName) space ${userId + 1}")
             appendLine("---- crash ----")
@@ -216,8 +249,28 @@ class LogActivity : BaseActivity() {
     }
 
     private fun clearLogs() {
+        if (crashText.isBlank() && runtimeText.isBlank()) {
+            toast(R.string.log_empty)
+            return
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.log_clear)
+            .setMessage(R.string.log_clear_confirm)
+            .setPositiveButton(R.string.done) { _, _ -> doClearLogs() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun doClearLogs() {
         thread {
             CloneLog.clearLogs(userId, packageName)
+            // Also clear the logcat buffer, otherwise a running clone's
+            // old lines reappear on the next refresh and clear looks broken.
+            try {
+                Runtime.getRuntime().exec(arrayOf("logcat", "-c")).waitFor()
+            } catch (e: Exception) {
+                // Best effort only.
+            }
             runOnUiThread {
                 crashText = ""
                 runtimeText = ""
@@ -231,6 +284,9 @@ class LogActivity : BaseActivity() {
         private const val EXTRA_USER_ID = "userID"
         private const val EXTRA_PACKAGE = "packageName"
         private const val EXTRA_APP_NAME = "appName"
+        private const val KEY_FILTER = "filter"
+        private const val MAX_DISPLAY_LINES = 1000
+        private const val MAX_COPY_CHARS = 200_000
 
         fun start(context: Context, userId: Int, packageName: String, appName: String) {
             val intent = Intent(context, LogActivity::class.java).apply {

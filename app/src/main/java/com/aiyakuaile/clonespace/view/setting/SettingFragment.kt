@@ -137,23 +137,24 @@ class SettingFragment : PreferenceFragmentCompat() {
         initAbout()
 
         invalidHideState {
-            val rootHidePreference: Preference = (findPreference("root_hide")!!)
-            val hideRoot = AppManager.mCloneSpaceLoader.hideRoot()
-            rootHidePreference.setDefaultValue(hideRoot)
+            val rootHidePreference: SwitchPreferenceCompat = (findPreference("root_hide")!!)
+            // Loader store is the single source of truth; the preference
+            // itself is non-persistent so the two cannot diverge.
+            rootHidePreference.isChecked = AppManager.mCloneSpaceLoader.hideRoot()
             rootHidePreference
         }
 
         invalidHideState {
-            val daemonPreference: Preference = (findPreference("daemon_enable")!!)
-            val mDaemonEnable = AppManager.mCloneSpaceLoader.daemonEnable()
-            daemonPreference.setDefaultValue(mDaemonEnable)
+            val daemonPreference: SwitchPreferenceCompat = (findPreference("daemon_enable")!!)
+            daemonPreference.isChecked = AppManager.mCloneSpaceLoader.daemonEnable()
             daemonPreference
         }
 
         invalidHideState {
-            val disableFlagSecurePreference: Preference = (findPreference("disable_flag_secure")!!)
-            val mDisableFlagSecure = AppManager.mCloneSpaceLoader.disableFlagSecure()
-            disableFlagSecurePreference.setDefaultValue(mDisableFlagSecure)
+            val disableFlagSecurePreference: SwitchPreferenceCompat =
+                (findPreference("disable_flag_secure")!!)
+            disableFlagSecurePreference.isChecked =
+                AppManager.mCloneSpaceLoader.disableFlagSecure()
             disableFlagSecurePreference
         }
 

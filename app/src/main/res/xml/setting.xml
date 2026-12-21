@@ -69,6 +69,7 @@
 
         <SwitchPreferenceCompat
                 app:icon="@drawable/ic_set_shield"
+                android:persistent="false"
                 app:key="root_hide"
                 app:layout="@layout/preference_item_group"
                 app:widgetLayout="@layout/preference_widget_switch"
@@ -77,6 +78,7 @@
 
         <SwitchPreferenceCompat
                 app:icon="@drawable/ic_set_bell"
+                android:persistent="false"
                 app:key="daemon_enable"
                 app:layout="@layout/preference_item_group"
                 app:widgetLayout="@layout/preference_widget_switch"
@@ -85,6 +87,7 @@
 
         <SwitchPreferenceCompat
                 app:icon="@drawable/ic_set_camera"
+                android:persistent="false"
                 app:key="disable_flag_secure"
                 app:layout="@layout/preference_item_group"
                 app:widgetLayout="@layout/preference_widget_switch"

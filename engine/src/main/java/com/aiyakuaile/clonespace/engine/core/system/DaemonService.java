@@ -117,10 +117,17 @@ public class DaemonService extends Service {
     
     private Notification createNotification() {
         try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            android.app.PendingIntent contentIntent = launch == null ? null
+                    : android.app.PendingIntent.getActivity(this, 0, launch,
+                            android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                                    | android.app.PendingIntent.FLAG_IMMUTABLE);
+            int icon = getApplicationInfo().icon;
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(getString(R.string.daemon_notification_title))
                 .setContentText(getString(R.string.daemon_notification_text))
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_dialog_info)
+                .setContentIntent(contentIntent)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setOngoing(true)
                 .setAutoCancel(false);

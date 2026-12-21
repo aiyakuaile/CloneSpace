@@ -57,13 +57,18 @@ object UpdateChecker {
      * the result. false on main UI start: at most once per 24h, silent when
      * there is no update or the network fails, and respects "ignore".
      */
+    @Volatile
+    private var checking = false
+
     fun check(activity: Activity, manual: Boolean) {
+        if (checking) return
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (!manual) {
             val last = prefs.getLong(KEY_LAST_CHECK, 0L)
             if (System.currentTimeMillis() - last < AUTO_CHECK_INTERVAL_MS) return
         }
         val current = currentVersion(activity)
+        checking = true
         Thread {
             val release = try {
                 fetchLatest(current)
@@ -72,6 +77,7 @@ object UpdateChecker {
                 null
             }
             Handler(Looper.getMainLooper()).post {
+                checking = false
                 if (activity.isFinishing || activity.isDestroyed) return@post
                 prefs.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
                 when {
