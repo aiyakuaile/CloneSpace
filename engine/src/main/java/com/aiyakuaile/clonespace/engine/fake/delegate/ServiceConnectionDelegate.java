@@ -10,13 +10,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 import black.android.app.BRIServiceConnectionO;
+import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
 import com.aiyakuaile.clonespace.engine.utils.compat.BuildCompat;
 
 
 public class ServiceConnectionDelegate extends IServiceConnection.Stub {
     private static final Map<IBinder, ServiceConnectionDelegate> sServiceConnectDelegate = new HashMap<>();
     private final IServiceConnection mConn;
-    private final ComponentName mComponentName;
+    private ComponentName mComponentName;
 
     private ServiceConnectionDelegate(IServiceConnection mConn, ComponentName targetComponent) {
         this.mConn = mConn;
@@ -44,6 +45,11 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
             }
             delegate = new ServiceConnectionDelegate(base, intent.getComponent());
             sServiceConnectDelegate.put(iBinder, delegate);
+        } else if (intent.getComponent() != null) {
+            // Same ServiceConnection reused for another service: the
+            // cached first component would be reported on connect,
+            // making GMS clients see the wrong service identity.
+            delegate.mComponentName = intent.getComponent();
         }
         return delegate;
     }
@@ -54,6 +60,13 @@ public class ServiceConnectionDelegate extends IServiceConnection.Stub {
     }
 
     public void connected(ComponentName name, IBinder service, boolean dead) throws RemoteException {
+        try {
+            if (mComponentName != null && mComponentName.getPackageName() != null
+                    && mComponentName.getPackageName().startsWith("com.google.")) {
+                CloneLog.breadcrumb("onServiceConnected " + mComponentName
+                        + " service=" + (service == null ? "null" : "binder") + " dead=" + dead);
+            }
+        } catch (Throwable ignored) {}
         if (BuildCompat.isOreo()) {
             BRIServiceConnectionO.get(mConn).connected(mComponentName, service, dead);
         } else {

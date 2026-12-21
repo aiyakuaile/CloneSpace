@@ -210,6 +210,15 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             
             
             PackageInfo packageInfo = CloneSpaceCore.getBPackageManager().getPackageInfo(packageName, flags, CloneSpaceCore.getUserId());
+            if (packageName != null && (packageName.startsWith("com.google.") || packageName.equals("com.android.vending"))) {
+                crumb("avail getPackageInfo " + packageName + " flags=0x" + Integer.toHexString(flags)
+                        + " -> " + (packageInfo == null ? "null" : "code=" + packageInfo.versionCode
+                        + " sigs=" + (packageInfo.signatures == null ? "null" : packageInfo.signatures.length)
+                        + " signingInfo=" + (packageInfo.signingInfo != null)
+                        + " enabled=" + (packageInfo.applicationInfo != null && packageInfo.applicationInfo.enabled)
+                        + " uid=" + (packageInfo.applicationInfo == null ? -1 : packageInfo.applicationInfo.uid)
+                        + " sourceDir=" + (packageInfo.applicationInfo == null ? null : packageInfo.applicationInfo.sourceDir)));
+            }
             if (packageInfo != null) {
                 
                 if (packageInfo.requestedPermissions != null && packageInfo.requestedPermissionsFlags != null) {
@@ -340,6 +349,11 @@ public class IPackageManagerProxy extends BinderInvocationStub {
 
 
             ApplicationInfo applicationInfo = CloneSpaceCore.getBPackageManager().getApplicationInfo(packageName, flags, CloneSpaceCore.getUserId());
+            if (packageName != null && (packageName.startsWith("com.google.") || packageName.equals("com.android.vending"))) {
+                crumb("avail getApplicationInfo " + packageName + " flags=0x" + Integer.toHexString(flags)
+                        + " -> " + (applicationInfo == null ? "null" : "enabled=" + applicationInfo.enabled
+                        + " uid=" + applicationInfo.uid + " sourceDir=" + applicationInfo.sourceDir));
+            }
             if (applicationInfo != null) {
                 return applicationInfo;
             }
@@ -454,6 +468,65 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             
             return ParceledListSliceCompat.create(new ArrayList<>());
+        }
+    }
+
+
+    // Unhooked, these hit the REAL PM: on China ROMs real GMS is often
+    // disabled, so getApplicationEnabledSetting reported DISABLED and
+    // GoogleApiAvailability-style checks judged in-space GMS unusable
+    // even though the clone GMS is installed and enabled.
+    @ProxyMethod("getApplicationEnabledSetting")
+    public static class GetApplicationEnabledSetting extends MethodHook {
+        @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                String pkg = args != null && args.length > 0 ? (String) args[0] : null;
+                if (pkg != null && CloneSpaceCore.getBPackageManager()
+                        .getPackageInfo(pkg, 0, CloneSpaceCore.getUserId()) != null) {
+                    if (pkg.startsWith("com.google.") || pkg.equals("com.android.vending"))
+                        crumb("avail getApplicationEnabledSetting " + pkg + " -> ENABLED(virtual)");
+                    return PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+                }
+            } catch (Throwable t) { crumb("getApplicationEnabledSetting fail-soft: " + t); }
+            return method.invoke(who, args);
+        }
+    }
+
+    // Unhooked, checkSignatures compared the REAL host installs; for
+    // in-space packages compare virtual signatures instead.
+    @ProxyMethod("checkSignatures")
+    public static class CheckSignatures extends MethodHook {
+        @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                String a = args != null && args.length > 0 ? (String) args[0] : null;
+                String b = args != null && args.length > 1 ? (String) args[1] : null;
+                PackageInfo pa = a == null ? null : CloneSpaceCore.getBPackageManager()
+                        .getPackageInfo(a, PackageManager.GET_SIGNATURES, CloneSpaceCore.getUserId());
+                PackageInfo pb = b == null ? null : CloneSpaceCore.getBPackageManager()
+                        .getPackageInfo(b, PackageManager.GET_SIGNATURES, CloneSpaceCore.getUserId());
+                if (pa != null && pb != null) {
+                    int r = (pa.signatures != null && pb.signatures != null
+                            && pa.signatures.length > 0 && pb.signatures.length > 0
+                            && pa.signatures[0].equals(pb.signatures[0]))
+                            ? PackageManager.SIGNATURE_MATCH : PackageManager.SIGNATURE_NO_MATCH;
+                    crumb("avail checkSignatures " + a + " vs " + b + " -> " + r);
+                    return r;
+                }
+                crumb("avail checkSignatures " + a + " vs " + b + " -> real PM (not both in space)");
+            } catch (Throwable t) { crumb("checkSignatures fail-soft: " + t); }
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("hasSystemFeature")
+    public static class HasSystemFeature extends MethodHook {
+        @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            Object r = method.invoke(who, args);
+            try {
+                String f = args != null && args.length > 0 ? String.valueOf(args[0]) : null;
+                if (f != null && f.contains("google")) crumb("avail hasSystemFeature " + f + " -> " + r);
+            } catch (Throwable ignored) {}
+            return r;
         }
     }
 
