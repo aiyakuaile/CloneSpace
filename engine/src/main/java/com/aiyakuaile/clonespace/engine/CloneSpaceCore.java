@@ -859,12 +859,17 @@ public class CloneSpaceCore extends ClientConfiguration {
         initNotificationManager();
 
         String processName = getProcessName(getContext());
-        if (processName.equals(CloneSpaceCore.getHostPkg())) {
-            mProcessType = ProcessType.Main;
-        } else if (processName.endsWith(getContext().getString(R.string.clone_space_service_name))) {
+        if (processName.endsWith(getContext().getString(R.string.clone_space_service_name))) {
             mProcessType = ProcessType.Server;
-        } else {
+        } else if (processName.matches(".*:p\\d+$")) {
+            // Only stub slot processes (:p0..:p49) host guest apps.
+            // Any other host process (main, slot-test :slot1/:slot2, ...)
+            // must NOT get guest hooks injected: treating :slotN as a
+            // guest contaminated the recents slot test (HCallback/AMS
+            // proxies intercepting plain host activities).
             mProcessType = ProcessType.BAppClient;
+        } else {
+            mProcessType = ProcessType.Main;
         }
         if (CloneSpaceCore.get().isBlackProcess()) {
             BEnvironment.load();

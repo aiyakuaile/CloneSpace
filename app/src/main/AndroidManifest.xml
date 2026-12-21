@@ -60,7 +60,7 @@
             android:launchMode="singleTask"
             android:process=":slot1"
             android:resizeableActivity="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.slot1" />
+            android:taskAffinity=".slot1" />
         <activity
             android:name=".view.slot.SlotTestActivity2"
             android:excludeFromRecents="false"
@@ -69,7 +69,7 @@
             android:launchMode="singleTask"
             android:process=":slot2"
             android:resizeableActivity="true"
-            android:taskAffinity="com.aiyakuaile.clonespace.slot2" />
+            android:taskAffinity=".slot2" />
         <!-- Host gets its own recents card, separate from every clone
              document task (stub affinity is engine.task_affinity). -->
         <activity
