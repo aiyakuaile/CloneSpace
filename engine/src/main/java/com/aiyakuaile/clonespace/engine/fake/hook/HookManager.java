@@ -37,6 +37,7 @@ import com.aiyakuaile.clonespace.engine.fake.service.IGraphicsStatsProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IJobServiceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ILauncherAppsProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ILocationManagerProxy;
+import com.aiyakuaile.clonespace.engine.fake.service.ILocaleManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IMediaRouterServiceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IMediaSessionManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAudioServiceProxy;
@@ -165,6 +166,10 @@ public class HookManager {
         addInjector(new IXiaomiMiuiServicesProxy());
             addInjector(new IPhoneSubInfoProxy());
             addInjector(new IMediaRouterServiceProxy());
+            if (BuildCompat.isU()) {
+                // ILocaleManager exists on API 33+ (isU() == SDK >= 33 here).
+                addInjector(new ILocaleManagerProxy());
+            }
             addInjector(new IPowerManagerProxy());
             addInjector(new IContextHubServiceProxy());
             

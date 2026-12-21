@@ -20,6 +20,7 @@ import com.aiyakuaile.clonespace.engine.fake.hook.ScanClass;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
 import com.aiyakuaile.clonespace.engine.utils.Slog;
+import com.aiyakuaile.clonespace.engine.utils.MethodParameterUtils;
 
 
 @ScanClass(VpnCommonProxy.class)
@@ -43,6 +44,14 @@ public class IConnectivityManagerProxy extends BinderInvocationStub {
     @Override
     public boolean isBadEnv() {
         return false;
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        // Caller-package string args must name the host: the service
+        // validates them against the calling (host) uid.
+        MethodParameterUtils.replaceAllAppPkg(args);
+        return super.invoke(proxy, method, args);
     }
 
     
