@@ -92,14 +92,19 @@ public class ActivityManagerCommonProxy {
                         BActivityThread.getUserId());
                 if (resolveInfo == null) {
                     intent.setPackage(origPackage);
-                    return method.invoke(who, args);
+                    try { com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                            "startActivity UNRESOLVED in-space, falling to real AMS: " + intent); } catch (Throwable ignored) {}
+                    Object r = method.invoke(who, args);
+                    try { com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                            "startActivity real AMS result=" + r); } catch (Throwable ignored) {}
+                    return r;
                 }
             }
 
 
             intent.setExtrasClassLoader(who.getClass().getClassLoader());
             intent.setComponent(new ComponentName(resolveInfo.activityInfo.packageName, resolveInfo.activityInfo.name));
-            CloneSpaceCore.getBActivityManager().startActivityAms(BActivityThread.getUserId(),
+            int startResult = CloneSpaceCore.getBActivityManager().startActivityAms(BActivityThread.getUserId(),
                     StartActivityCompat.getIntent(args),
                     StartActivityCompat.getResolvedType(args),
                     StartActivityCompat.getResultTo(args),
@@ -107,7 +112,11 @@ public class ActivityManagerCommonProxy {
                     StartActivityCompat.getRequestCode(args),
                     StartActivityCompat.getFlags(args),
                     StartActivityCompat.getOptions(args));
-            return 0;
+            try { com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "startActivity -> " + resolveInfo.activityInfo.packageName + "/"
+                            + resolveInfo.activityInfo.name + " action=" + intent.getAction()
+                            + " result=" + startResult); } catch (Throwable ignored) {}
+            return startResult;
         }
 
         private Intent getIntent(Object[] args) {

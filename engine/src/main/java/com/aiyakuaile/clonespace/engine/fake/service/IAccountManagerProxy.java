@@ -49,7 +49,7 @@ public class IAccountManagerProxy extends BinderInvocationStub {
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         Slog.d(TAG, "call " + method.getName());
         Object r = super.invoke(proxy, method, args);
-        if (method.getName().startsWith("getAccounts") || method.getName().equals("getAuthenticatorTypes")) {
+        if (method.getName().startsWith("getAccounts") || method.getName().equals("getAuthenticatorTypes") || method.getName().startsWith("addAccount") || method.getName().equals("getAuthToken")) {
             int n = r != null && r.getClass().isArray() ? java.lang.reflect.Array.getLength(r) : -1;
             try { CloneLog.breadcrumb("account " + method.getName() + " -> count=" + n); } catch (Throwable ignored) {}
         }
