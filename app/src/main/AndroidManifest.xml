@@ -48,6 +48,28 @@
             android:exported="false"
             android:launchMode="singleTop" />
         <activity android:name=".view.gms.GmsServicesActivity" android:exported="false" />
+
+        <!-- Recents slot test (WeChat AppBrandUI model): predeclared slot
+             activities, own process + taskAffinity + label each, plain
+             affinity tasks (no document mode). Settings > About entry. -->
+        <activity
+            android:name=".view.slot.SlotTestActivity1"
+            android:excludeFromRecents="false"
+            android:exported="false"
+            android:label="@string/slot_test_slot_1"
+            android:launchMode="singleTask"
+            android:process=":slot1"
+            android:resizeableActivity="true"
+            android:taskAffinity="com.aiyakuaile.clonespace.slot1" />
+        <activity
+            android:name=".view.slot.SlotTestActivity2"
+            android:excludeFromRecents="false"
+            android:exported="false"
+            android:label="@string/slot_test_slot_2"
+            android:launchMode="singleTask"
+            android:process=":slot2"
+            android:resizeableActivity="true"
+            android:taskAffinity="com.aiyakuaile.clonespace.slot2" />
         <!-- Host gets its own recents card, separate from every clone
              document task (stub affinity is engine.task_affinity). -->
         <activity

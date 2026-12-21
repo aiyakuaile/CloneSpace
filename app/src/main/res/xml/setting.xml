@@ -130,6 +130,14 @@
                 app:widgetLayout="@layout/preference_widget_value" />
 
         <Preference
+                android:key="slot_test"
+                android:summary="@string/slot_test_summary"
+                android:title="@string/slot_test_title"
+                app:icon="@drawable/ic_set_info"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
                 android:key="check_update"
                 android:summary="@string/check_update_summary"
                 android:title="@string/check_update"

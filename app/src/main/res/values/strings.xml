@@ -215,4 +215,13 @@
     <string name="fake_location_search_no_result">No places found</string>
     <string name="fake_location_search_failed">Search failed. Check your connection.</string>
     <string name="fake_location_searching">Searching…</string>
+    <string name="slot_test_title">Recents card test</string>
+    <string name="slot_test_summary">Open two preset slots, check separate recents cards</string>
+    <string name="slot_test_slot_1">Slot 1</string>
+    <string name="slot_test_slot_2">Slot 2</string>
+    <string name="slot_test_slot">Slot %1$d</string>
+    <string name="slot_test_hint">This is slot %1$d. Open recents: host, slot 1 and slot 2 should be separate cards.</string>
+    <string name="slot_test_open_other">Open slot %1$d</string>
+    <string name="slot_test_back_host">Back to CloneSpace</string>
+    <string name="slot_test_open_slot">Open slot %1$d</string>
 </resources>
