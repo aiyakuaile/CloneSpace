@@ -146,7 +146,11 @@ public class ActivityStack {
         // taskAffinity only, and affinities collide across apps (empty or
         // shared strings), which used to drop clone B into clone A's task
         // so recents collapsed to a single card.
-        boolean rootLaunch = newTask && resultTo == null && sourceRecord == null;
+        // Root launch = no source activity and a launcher-style intent.
+        // Must go through the recents dedupe or MULTIPLE_TASK would
+        // stack a duplicate card on every relaunch.
+        boolean rootLaunch = resultTo == null && sourceRecord == null
+                && (newTask || Intent.ACTION_MAIN.equals(intent.getAction()));
         if (rootLaunch && taskRecord != null && taskRecord.rootIntent != null
                 && taskRecord.rootIntent.getComponent() != null
                 && !activityInfo.packageName.equals(taskRecord.rootIntent.getComponent().getPackageName())) {
@@ -343,20 +347,18 @@ public class ActivityStack {
         ActivityRecord record = newActivityRecord(intent, activityInfo, resultTo, userId);
         Intent shadow = startActivityProcess(userId, intent, activityInfo, record);
 
-        // One recents document per clone (space + package), per the
-        // official document-centric model: stubs declare
-        // documentLaunchMode="intoExisting" (= FLAG_ACTIVITY_NEW_DOCUMENT
-        // WITHOUT FLAG_ACTIVITY_MULTIPLE_TASK), and the system matches an
-        // existing document task by intent component + data. The unique
-        // data URI is therefore the document identity: host + each clone
-        // get separate cards, and a same-clone relaunch that slips past
-        // the getAppTasks dedupe above is still reused by the system
-        // (onNewIntent to the stub root = resume, page preserved).
-        // MULTIPLE_TASK must NOT be set here: officially it always
-        // creates a new task, letting the same document stack duplicate
-        // cards. No CATEGORY_LAUNCHER either: that would mark the stub
-        // task as a root launcher task and invite OEM recents grouping
-        // with the host app task.
+        // One recents document per clone (space + package). Stubs
+        // declare documentLaunchMode="always" and we set
+        // NEW_DOCUMENT | MULTIPLE_TASK: every root launch forces a
+        // NEW real task. intoExisting proved unreliable on device
+        // (all stubs share one taskAffinity, and the system/OEM
+        // reused the existing affinity task, collapsing host + clones
+        // into a single recents card). Duplicate cards for the same
+        // clone are prevented by the getAppTasks dedupe above
+        // (moveExistingCloneTaskToFront matches baseIntent data URI),
+        // which runs before we ever get here on relaunch.
+        // No CATEGORY_LAUNCHER: that would mark the stub task as a
+        // root launcher task and invite OEM recents grouping.
         // Non-root new tasks (guest singleInstance/singleTask internals)
         // get a distinct document identity so they never alias the
         // clone root card or get resumed by the root dedupe above.
@@ -368,6 +370,7 @@ public class ActivityStack {
         }
         shadow.setData(documentUri);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
+        shadow.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         shadow.addFlags(launchMode);
 

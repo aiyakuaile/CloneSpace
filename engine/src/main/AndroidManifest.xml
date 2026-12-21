@@ -549,7 +549,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P0"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -561,7 +561,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P1"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -573,7 +573,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P2"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -585,7 +585,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P3"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -597,7 +597,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P4"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -609,7 +609,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P5"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -621,7 +621,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P6"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -633,7 +633,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P7"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -645,7 +645,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P8"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -657,7 +657,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P9"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -669,7 +669,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P10"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -681,7 +681,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P11"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -693,7 +693,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P12"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -705,7 +705,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P13"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -717,7 +717,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P14"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -729,7 +729,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P15"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -741,7 +741,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P16"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -753,7 +753,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P17"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -765,7 +765,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P18"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -777,7 +777,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P19"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -789,7 +789,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P20"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -801,7 +801,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P21"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -813,7 +813,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P22"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -825,7 +825,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P23"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -837,7 +837,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P24"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -849,7 +849,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P25"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -861,7 +861,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P26"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -873,7 +873,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P27"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -885,7 +885,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P28"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -897,7 +897,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P29"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -909,7 +909,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P30"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -921,7 +921,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P31"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -933,7 +933,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P32"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -945,7 +945,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P33"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -957,7 +957,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P34"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -969,7 +969,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P35"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -981,7 +981,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P36"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -993,7 +993,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P37"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1005,7 +1005,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P38"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1017,7 +1017,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P39"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1029,7 +1029,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P40"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1041,7 +1041,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P41"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1053,7 +1053,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P42"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1065,7 +1065,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P43"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1077,7 +1077,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P44"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1089,7 +1089,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P45"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1101,7 +1101,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P46"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1113,7 +1113,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P47"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1125,7 +1125,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P48"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1137,7 +1137,7 @@
         <activity
             android:name=".proxy.ProxyActivity$P49"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1151,7 +1151,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P0"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1163,7 +1163,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P1"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1175,7 +1175,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P2"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1187,7 +1187,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P3"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1199,7 +1199,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P4"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1211,7 +1211,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P5"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1223,7 +1223,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P6"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1235,7 +1235,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P7"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1247,7 +1247,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P8"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1259,7 +1259,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P9"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1271,7 +1271,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P10"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1283,7 +1283,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P11"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1295,7 +1295,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P12"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1307,7 +1307,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P13"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1319,7 +1319,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P14"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1331,7 +1331,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P15"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1343,7 +1343,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P16"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1355,7 +1355,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P17"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1367,7 +1367,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P18"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1379,7 +1379,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P19"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1391,7 +1391,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P20"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1403,7 +1403,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P21"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1415,7 +1415,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P22"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1427,7 +1427,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P23"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1439,7 +1439,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P24"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1451,7 +1451,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P25"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1463,7 +1463,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P26"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1475,7 +1475,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P27"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1487,7 +1487,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P28"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1499,7 +1499,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P29"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1511,7 +1511,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P30"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1523,7 +1523,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P31"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1535,7 +1535,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P32"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1547,7 +1547,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P33"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1559,7 +1559,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P34"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1571,7 +1571,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P35"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1583,7 +1583,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P36"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1595,7 +1595,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P37"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1607,7 +1607,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P38"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1619,7 +1619,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P39"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1631,7 +1631,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P40"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1643,7 +1643,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P41"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1655,7 +1655,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P42"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1667,7 +1667,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P43"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1679,7 +1679,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P44"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1691,7 +1691,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P45"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1703,7 +1703,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P46"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1715,7 +1715,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P47"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1727,7 +1727,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P48"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"
@@ -1739,7 +1739,7 @@
         <activity
             android:name=".proxy.TransparentProxyActivity$P49"
             android:autoRemoveFromRecents="false"
-            android:documentLaunchMode="intoExisting"
+            android:documentLaunchMode="always"
             android:maxRecents="50"
             android:excludeFromRecents="false"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale"

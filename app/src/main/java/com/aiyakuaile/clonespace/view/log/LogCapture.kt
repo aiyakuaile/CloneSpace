@@ -36,14 +36,37 @@ object LogCapture {
             return livePids.isNotEmpty()
         }
         val registeredPids = CloneLog.getRegisteredPids(userId, packageName)
-        val captured = captureLogcat(registeredPids, packageName)
+        val captured = captureLogcat(registeredPids, packageName, sessionStartTime(userId, packageName))
         if (captured.isNotBlank()) {
             CloneLog.finalizeSnapshot(userId, packageName, captured)
         }
         return livePids.isNotEmpty()
     }
 
-    fun captureLogcat(pids: List<Int>, packageName: String): String {
+    /**
+     * Session start from the session header ("# start: yyyy-MM-dd
+     * HH:mm:ss.SSS"), formatted for logcat -T. Scoping capture to the
+     * session window keeps old crashes from earlier sessions out.
+     */
+    private fun sessionStartTime(userId: Int, packageName: String): String? {
+        return try {
+            val file = CloneLog.getCurrentSessionFile(userId, packageName) ?: return null
+            val header = file.bufferedReader().useLines { lines ->
+                lines.take(8).firstOrNull { it.startsWith("# start:") }
+            } ?: return null
+            val stamp = header.removePrefix("# start:").trim()
+            val parsed = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+                .parse(stamp) ?: return null
+            // Small slack so process-start lines just before the
+            // header timestamp are not clipped.
+            val since = java.util.Date(parsed.time - 2000)
+            java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US).format(since)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun captureLogcat(pids: List<Int>, packageName: String, since: String? = null): String {
         val hostPkg = try {
             CloneSpaceCore.getHostPkg()
         } catch (e: Throwable) {
@@ -52,8 +75,11 @@ object LogCapture {
         val pidTokens = pids.map { it.toString() }.toSet()
         val lines = mutableListOf<String>()
         // Main buffer, then crash buffer (native tombstones / FATAL).
-        lines += dumpBuffer(arrayOf("logcat", "-d", "-v", "threadtime", "-t", "8000"))
-        lines += dumpBuffer(arrayOf("logcat", "-b", "crash", "-d", "-v", "threadtime", "-t", "2000"))
+        // -T scopes to this session; without it, widened capture pulled
+        // in old crashes from hours earlier (998 stale errors).
+        val sinceArgs = if (since != null) arrayOf("-T", since) else emptyArray()
+        lines += dumpBuffer(arrayOf("logcat", "-d", "-v", "threadtime") + sinceArgs + arrayOf("-t", "8000"))
+        lines += dumpBuffer(arrayOf("logcat", "-b", "crash", "-d", "-v", "threadtime") + sinceArgs + arrayOf("-t", "2000"))
         val filtered = lines.filter { line ->
             if (line.startsWith("--------- beginning of")) return@filter false
             // threadtime: "MM-DD HH:MM:SS.mmm  PID  TID L TAG: msg"
