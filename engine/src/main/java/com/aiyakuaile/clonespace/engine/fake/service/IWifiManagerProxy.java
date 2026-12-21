@@ -10,6 +10,8 @@ import black.android.net.wifi.BRIWifiManagerStub;
 import black.android.net.wifi.BRWifiInfo;
 import black.android.net.wifi.BRWifiSsid;
 import black.android.os.BRServiceManager;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfile;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
@@ -43,8 +45,9 @@ public class IWifiManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             WifiInfo wifiInfo = (WifiInfo) method.invoke(who, args);
-            BRWifiInfo.get(wifiInfo)._set_mBSSID("ac:62:5a:82:65:c4");
-            BRWifiInfo.get(wifiInfo)._set_mMacAddress("ac:62:5a:82:65:c4");
+            DeviceProfile profile = DeviceProfileManager.current();
+            BRWifiInfo.get(wifiInfo)._set_mBSSID(profile.bssid());
+            BRWifiInfo.get(wifiInfo)._set_mMacAddress(profile.macAddress);
             BRWifiInfo.get(wifiInfo)._set_mWifiSsid(BRWifiSsid.get().createFromAsciiEncoded("CloneSpace_Wifi"));
             return wifiInfo;
         }

@@ -14,6 +14,7 @@
 #include <Hook/DexFileHook.h>
 #include <Hook/RuntimeHook.h>
 #include "Utils/HexDump.h"
+#include "Utils/VirtualSpoof.h"
 #include "hidden_api.h"
 
 struct {
@@ -131,7 +132,12 @@ bool disableResourceLoading(JNIEnv *env, jclass clazz) {
     return true;
 }
 
+void setSpoofedProperties(JNIEnv *env, jclass clazz, jobjectArray keys, jobjectArray values) {
+    virtual_spoof_set_properties(env, keys, values);
+}
+
 static JNINativeMethod gMethods[] = {
+        {"setSpoofedProperties", "([Ljava/lang/String;[Ljava/lang/String;)V", (void *) setSpoofedProperties},
         {"disableHiddenApi", "()Z",                               (void *) disableHiddenApi},
         {"disableResourceLoading", "()Z",                         (void *) disableResourceLoading},
         {"hideXposed", "()V",                                     (void *) hideXposed},

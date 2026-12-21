@@ -3,6 +3,7 @@ package com.aiyakuaile.clonespace.engine.fake.service;
 import java.lang.reflect.Method;
 
 import black.android.telephony.BRTelephonyManager;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
@@ -48,6 +49,38 @@ public class IPhoneSubInfoProxy extends ClassInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             return null;
+        }
+    }
+
+    @ProxyMethod("getIccIdForSubscriber")
+    public static class GetIccIdForSubscriber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().iccid;
+        }
+    }
+
+    @ProxyMethod("getDeviceIdForSubscriber")
+    public static class GetDeviceIdForSubscriber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().imei;
+        }
+    }
+
+    @ProxyMethod("getSubscriberIdForSubscriber")
+    public static class GetSubscriberIdForSubscriber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().imsi;
+        }
+    }
+
+    @ProxyMethod("getImeiForSubscriber")
+    public static class GetImeiForSubscriber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().imei;
         }
     }
 }

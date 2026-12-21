@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
 import com.aiyakuaile.clonespace.engine.core.system.ISystemService;
 import com.aiyakuaile.clonespace.engine.core.system.pm.BPackageManagerService;
@@ -86,6 +87,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
 
                 mUsers.remove(userId);
                 saveUserInfoLocked();
+                DeviceProfileManager.delete(userId);
                 FileUtils.deleteDir(BEnvironment.getUserDir(userId));
                 FileUtils.deleteDir(BEnvironment.getExternalUserDir(userId));
             }
@@ -100,6 +102,7 @@ public class BUserManagerService extends IBUserManagerService.Stub implements IS
         synchronized (mUsers) {
             saveUserInfoLocked();
         }
+        DeviceProfileManager.getOrCreate(userId);
         return bUserInfo;
     }
 

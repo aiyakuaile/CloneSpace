@@ -39,6 +39,8 @@ import com.aiyakuaile.clonespace.engine.app.configuration.AppLifecycleCallback;
 import com.aiyakuaile.clonespace.engine.app.configuration.ClientConfiguration;
 import com.aiyakuaile.clonespace.engine.core.GmsCore;
 import com.aiyakuaile.clonespace.engine.core.NativeCore;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfile;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
 import com.aiyakuaile.clonespace.engine.core.system.DaemonService;
 import com.aiyakuaile.clonespace.engine.core.system.ServiceManager;
@@ -1198,6 +1200,16 @@ public class CloneSpaceCore extends ClientConfiguration {
 
     public void deleteUser(int userId) {
         BUserManager.get().deleteUser(userId);
+    }
+
+    /** Stable fake device identity of a space, generated on first use. */
+    public DeviceProfile getDeviceProfile(int userId) {
+        return DeviceProfileManager.getOrCreate(userId);
+    }
+
+    /** Replace a space's device identity; running clones keep the old one until restarted. */
+    public DeviceProfile regenerateDeviceProfile(int userId) {
+        return DeviceProfileManager.regenerate(userId);
     }
 
     public List<AppLifecycleCallback> getAppLifecycleCallbacks() {

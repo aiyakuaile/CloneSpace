@@ -11,14 +11,14 @@ import java.util.List;
 
 import black.android.os.BRServiceManager;
 import black.com.android.internal.telephony.BRITelephonyStub;
-import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.app.BActivityThread;
 import com.aiyakuaile.clonespace.engine.entity.location.BCell;
 import com.aiyakuaile.clonespace.engine.fake.frameworks.BLocationManager;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
-import com.aiyakuaile.clonespace.engine.utils.Md5Utils;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfile;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 
 
 public class ITelephonyManagerProxy extends BinderInvocationStub {
@@ -48,9 +48,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetDeviceId extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-
-
-            return Md5Utils.md5(CloneSpaceCore.getHostPkg());
+            return DeviceProfileManager.current().imei;
         }
     }
 
@@ -58,9 +56,23 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class getImeiForSlot extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            DeviceProfile profile = DeviceProfileManager.current();
+            if (args != null) {
+                for (Object arg : args) {
+                    if (arg instanceof Integer && (Integer) arg == 1) {
+                        return profile.imei2;
+                    }
+                }
+            }
+            return profile.imei;
+        }
+    }
 
-
-            return Md5Utils.md5(CloneSpaceCore.getHostPkg());
+    @ProxyMethod("getImei")
+    public static class GetImei extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().imei;
         }
     }
 
@@ -70,7 +82,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
 
 
-            return Md5Utils.md5(CloneSpaceCore.getHostPkg());
+            return DeviceProfileManager.current().imei;
         }
     }
 
@@ -95,7 +107,39 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetSubscriberId extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return Md5Utils.md5(CloneSpaceCore.getHostPkg());
+            return DeviceProfileManager.current().imsi;
+        }
+    }
+
+    @ProxyMethod("getSimSerialNumber")
+    public static class GetSimSerialNumber extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().simSerial;
+        }
+    }
+
+    @ProxyMethod("getNetworkOperatorName")
+    public static class GetNetworkOperatorName extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().operatorName;
+        }
+    }
+
+    @ProxyMethod("getSimOperator")
+    public static class GetSimOperator extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().operatorNumeric;
+        }
+    }
+
+    @ProxyMethod("getSimOperatorName")
+    public static class GetSimOperatorName extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return DeviceProfileManager.current().operatorName;
         }
     }
 
@@ -103,7 +147,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetDeviceIdWithFeature extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return Md5Utils.md5(CloneSpaceCore.getHostPkg());
+            return DeviceProfileManager.current().imei;
         }
     }
 
@@ -144,8 +188,7 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     public static class GetNetworkOperator extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Log.d(TAG, "getNetworkOperator");
-            return method.invoke(who, args);
+            return DeviceProfileManager.current().operatorNumeric;
         }
     }
 

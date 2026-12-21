@@ -2,6 +2,7 @@ package com.aiyakuaile.clonespace.engine.fake.service;
 
 import java.lang.reflect.Method;
 
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
@@ -35,12 +36,7 @@ public class AndroidIdProxy extends ClassInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             try {
                 Slog.d(TAG, "AndroidId: Handling getAndroidId call");
-                Object result = method.invoke(who, args);
-                if (result == null || "0".equals(result.toString()) || "".equals(result.toString())) {
-                    Slog.w(TAG, "AndroidId: Invalid Android ID detected, returning mock ID");
-                    return generateMockAndroidId();
-                }
-                return result;
+                return generateMockAndroidId();
             } catch (Exception e) {
                 Slog.w(TAG, "AndroidId: GetAndroidId error, returning mock ID", e);
                 return generateMockAndroidId();
@@ -61,10 +57,7 @@ public class AndroidIdProxy extends ClassInvocationStub {
                     String key = (String) args[0];
                     if (key.contains("android_id") || key.contains("ANDROID_ID") || 
                         key.contains("secure_id") || key.contains("device_id")) {
-                        if (result == null || "0".equals(result.toString()) || "".equals(result.toString())) {
-                            Slog.w(TAG, "AndroidId: Invalid Android ID string detected, returning mock ID");
-                            return generateMockAndroidId();
-                        }
+                        return generateMockAndroidId();
                     }
                 }
                 return result;
@@ -115,10 +108,7 @@ public class AndroidIdProxy extends ClassInvocationStub {
                     String key = (String) args[0];
                     if (key.contains("android_id") || key.contains("ANDROID_ID") || 
                         key.contains("secure_id") || key.contains("device_id")) {
-                        if (result == null || "0".equals(result.toString()) || "".equals(result.toString())) {
-                            Slog.w(TAG, "AndroidId: Invalid Android ID get detected, returning mock ID");
-                            return generateMockAndroidId();
-                        }
+                        return generateMockAndroidId();
                     }
                 }
                 return result;
@@ -142,10 +132,7 @@ public class AndroidIdProxy extends ClassInvocationStub {
                     String key = (String) args[0];
                     if (key.contains("android_id") || key.contains("ANDROID_ID") || 
                         key.contains("secure_id") || key.contains("device_id")) {
-                        if (result == null || "0".equals(result.toString()) || "".equals(result.toString())) {
-                            Slog.w(TAG, "AndroidId: Invalid Android ID read detected, returning mock ID");
-                            return generateMockAndroidId();
-                        }
+                        return generateMockAndroidId();
                     }
                 }
                 return result;
@@ -158,20 +145,15 @@ public class AndroidIdProxy extends ClassInvocationStub {
 
     
     private static String generateMockAndroidId() {
-        
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 16; i++) {
-            sb.append(Integer.toHexString((int) (Math.random() * 16)));
-        }
-        String mockId = sb.toString().toUpperCase();
-        Slog.d(TAG, "AndroidId: Generated mock Android ID: " + mockId);
-        return mockId;
+        // Stable per-space identity, not a fresh random value per call.
+        return DeviceProfileManager.current().androidId;
     }
 
     private static Long generateMockAndroidIdLong() {
-        
-        long mockId = (long) (Math.random() * Long.MAX_VALUE);
-        Slog.d(TAG, "AndroidId: Generated mock Android ID long: " + mockId);
-        return mockId;
+        try {
+            return Long.parseUnsignedLong(DeviceProfileManager.current().androidId, 16);
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
     }
 }

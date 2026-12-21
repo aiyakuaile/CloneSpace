@@ -1,11 +1,15 @@
 package com.aiyakuaile.clonespace.engine.fake.service.context.providers;
 
+import android.database.MatrixCursor;
+import android.net.Uri;
+import android.os.Bundle;
 import android.os.IInterface;
 
 import java.lang.reflect.Method;
 
 import black.android.content.BRAttributionSource;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.fake.hook.ClassInvocationStub;
 import com.aiyakuaile.clonespace.engine.utils.compat.ContextCompat;
 
@@ -51,6 +55,13 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
         
         
         if ("call".equals(methodName)) {
+            // Settings.Secure.ANDROID_ID: provider call "GET_secure" with
+            // arg "android_id" (argument positions vary by Android version).
+            if (isAndroidIdCall(args)) {
+                Bundle bundle = new Bundle();
+                bundle.putString("value", DeviceProfileManager.current().androidId);
+                return bundle;
+            }
             
             if (args != null) {
                 Class<?> attributionSourceClass = BRAttributionSource.getRealClass();
@@ -67,6 +78,12 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
         }
         
         
+        if ("query".equals(methodName) && isAndroidIdQuery(args)) {
+            MatrixCursor cursor = new MatrixCursor(new String[]{"name", "value"});
+            cursor.addRow(new Object[]{"android_id", DeviceProfileManager.current().androidId});
+            return cursor;
+        }
+
         if (args != null && args.length > 0) {
             Object arg = args[0];
             if (arg instanceof String) {
@@ -84,6 +101,36 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
             }
         }
         return method.invoke(mBase, args);
+    }
+
+    private boolean isAndroidIdCall(Object[] args) {
+        if (args == null) return false;
+        boolean secureGet = false;
+        boolean androidId = false;
+        for (Object arg : args) {
+            if (arg instanceof String) {
+                String value = (String) arg;
+                if ("android_id".equals(value)) {
+                    androidId = true;
+                } else if (value.startsWith("GET_secure") || value.startsWith("GET_ssaid")) {
+                    secureGet = true;
+                }
+            }
+        }
+        return secureGet && androidId;
+    }
+
+    private boolean isAndroidIdQuery(Object[] args) {
+        if (args == null) return false;
+        for (Object arg : args) {
+            if (arg instanceof Uri) {
+                String path = ((Uri) arg).getPath();
+                if (path != null && path.endsWith("/secure/android_id")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean isSystemProviderAuthority(String authority) {

@@ -63,6 +63,7 @@ import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.app.configuration.AppLifecycleCallback;
 import com.aiyakuaile.clonespace.engine.app.dispatcher.AppServiceDispatcher;
 import com.aiyakuaile.clonespace.engine.core.CrashHandler;
+import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.core.IBActivityThread;
 import com.aiyakuaile.clonespace.engine.core.IOCore;
 import com.aiyakuaile.clonespace.engine.core.NativeCore;
@@ -178,6 +179,9 @@ public class BActivityThread extends IBActivityThread.Stub {
                 throw new RuntimeException("reject init process: " + appConfig.processName + ", this process is : " + this.mAppConfig.processName);
             }
             this.mAppConfig = appConfig;
+            // Earliest point the space is known: apply its device identity
+            // before any guest code runs.
+            DeviceProfileManager.applyToCurrentProcess();
             IBinder iBinder = asBinder();
             try {
                 iBinder.linkToDeath(new DeathRecipient() {
@@ -358,6 +362,7 @@ public class BActivityThread extends IBActivityThread.Stub {
     public synchronized void handleBindApplication(String packageName, String processName) {
         if (isInit())
             return;
+        DeviceProfileManager.applyToCurrentProcess();
         try {
             CrashHandler.create();
         } catch (Throwable ignored) {

@@ -7,6 +7,7 @@ import com.aiyakuaile.clonespace.engine.CloneSpaceCore
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.util.toast
+import com.afollestad.materialdialogs.MaterialDialog
 import com.aiyakuaile.clonespace.view.gms.GmsManagerActivity
 
 class SettingFragment : PreferenceFragmentCompat() {
@@ -22,6 +23,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         setPreferencesFromResource(R.xml.setting, rootKey)
 
         initGms()
+        initDeviceProfile()
 
         invalidHideState {
             val rootHidePreference: Preference = (findPreference("root_hide")!!)
@@ -44,6 +46,36 @@ class SettingFragment : PreferenceFragmentCompat() {
             disableFlagSecurePreference
         }
 
+    }
+
+    private fun initDeviceProfile() {
+        val userId = arguments?.getInt(SettingActivity.EXTRA_USER_ID, 0) ?: 0
+        val profilePreference: Preference = findPreference("device_profile")!!
+        fun refresh() {
+            val profile = CloneSpaceCore.get().getDeviceProfile(userId)
+            profilePreference.title = getString(R.string.space_name, userId + 1)
+            profilePreference.summary = getString(
+                R.string.device_profile_summary,
+                profile.displayModel(),
+                profile.release,
+                profile.androidId.take(8)
+            )
+        }
+        refresh()
+        val regeneratePreference: Preference = findPreference("device_profile_regenerate")!!
+        regeneratePreference.setOnPreferenceClickListener {
+            MaterialDialog(requireContext()).show {
+                title(res = R.string.device_profile_regenerate_title)
+                message(res = R.string.device_profile_regenerate_message)
+                positiveButton(res = R.string.done) {
+                    CloneSpaceCore.get().regenerateDeviceProfile(userId)
+                    refresh()
+                    toast(R.string.restart_module)
+                }
+                negativeButton(res = R.string.cancel)
+            }
+            true
+        }
     }
 
     private fun initGms() {

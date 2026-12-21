@@ -220,7 +220,7 @@ class MainActivity : LoadingActivity() {
 
     private fun initHeader() {
         try {
-            viewBinding.btnSettings.setOnClickListener { SettingActivity.start(this) }
+            viewBinding.btnSettings.setOnClickListener { SettingActivity.start(this, currentUser) }
             viewBinding.btnFakeLocation.setOnClickListener {
                 val intent = Intent(this, FakeManagerActivity::class.java)
                 intent.putExtra("userID", currentUser)

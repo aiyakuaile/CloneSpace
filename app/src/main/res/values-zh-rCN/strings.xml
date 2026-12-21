@@ -89,4 +89,10 @@
     <string name="later">稍后</string>
     <string name="error">错误</string>
     <string name="ok">确定</string>
+    <string name="device_profile">设备档案</string>
+    <string name="device_profile_summary">%1$s · Android %2$s · ID %3$s</string>
+    <string name="device_profile_regenerate">重新生成设备档案</string>
+    <string name="device_profile_regenerate_summary">给这个空间换一套新的设备身份</string>
+    <string name="device_profile_regenerate_title">重新生成设备档案？</string>
+    <string name="device_profile_regenerate_message">这个空间会变成另一台手机，里面的应用可能需要重新登录。正在运行的分身需要重启后才生效。</string>
 </resources>

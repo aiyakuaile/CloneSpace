@@ -69,6 +69,10 @@ public class BEnvironment {
         return new File(getSystemDir(), "fake-location.conf");
     }
 
+    public static File getDeviceProfileConf(int userId) {
+        return new File(getSystemDir(), "device-profile-" + userId + ".conf");
+    }
+
     public static File getPackageConf(String packageName) {
         return new File(getAppDir(packageName), "package.conf");
     }

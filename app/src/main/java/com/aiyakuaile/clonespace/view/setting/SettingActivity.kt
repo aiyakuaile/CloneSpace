@@ -16,15 +16,23 @@ class SettingActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.setting, true)
+        val fragment = SettingFragment().apply {
+            arguments = Bundle().apply {
+                putInt(EXTRA_USER_ID, intent.getIntExtra(EXTRA_USER_ID, 0))
+            }
+        }
         supportFragmentManager.beginTransaction()
-                .replace(R.id.fragment, SettingFragment())
+                .replace(R.id.fragment, fragment)
                 .commit()
     }
 
     companion object{
-        fun start(context: Context){
+        const val EXTRA_USER_ID = "userID"
+
+        fun start(context: Context, userId: Int = 0){
             val intent = Intent(context,SettingActivity::class.java)
             intent.action = Intent.ACTION_OPEN_DOCUMENT
+            intent.putExtra(EXTRA_USER_ID, userId)
             context.startActivity(intent)
         }
     }

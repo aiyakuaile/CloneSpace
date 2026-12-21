@@ -34,6 +34,9 @@ public class NativeCore {
 
     public static native void hideXposed();
 
+    /** Replace the native system-property spoof table (guest processes only). */
+    public static native void setSpoofedProperties(String[] keys, String[] values);
+
     public static native boolean disableHiddenApi();
     
     public static native boolean disableResourceLoading();

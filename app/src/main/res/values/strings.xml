@@ -89,4 +89,10 @@
     <string name="later">Later</string>
     <string name="error">Error</string>
     <string name="ok">OK</string>
+    <string name="device_profile">Device profile</string>
+    <string name="device_profile_summary">%1$s · Android %2$s · ID %3$s</string>
+    <string name="device_profile_regenerate">Regenerate device profile</string>
+    <string name="device_profile_regenerate_summary">Give this space a new device identity</string>
+    <string name="device_profile_regenerate_title">Regenerate device profile?</string>
+    <string name="device_profile_regenerate_message">This space will look like a different phone. Apps in it may ask you to sign in again. Restart running clones for the change to take effect.</string>
 </resources>

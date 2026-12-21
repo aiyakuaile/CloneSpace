@@ -4,6 +4,23 @@
 
     <PreferenceCategory
             app:layout="@layout/preference_category_header"
+            app:title="@string/device_profile">
+
+        <Preference
+                android:key="device_profile"
+                app:layout="@layout/preference_item_card"
+                app:title="@string/device_profile" />
+
+        <Preference
+                android:key="device_profile_regenerate"
+                android:summary="@string/device_profile_regenerate_summary"
+                android:title="@string/device_profile_regenerate"
+                app:layout="@layout/preference_item_card" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
             app:title="@string/other">
 
         <Preference
