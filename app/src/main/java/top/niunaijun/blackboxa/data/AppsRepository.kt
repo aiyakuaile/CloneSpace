@@ -131,39 +131,59 @@ class AppsRepository {
         }
     }
 
+    private fun postInstalledAppList(
+            userID: Int,
+            appsLiveData: MutableLiveData<List<InstalledAppBean>>
+    ) {
+        // Snapshot under lock; map outside it so a concurrent refresh
+        // (previewInstallList) is not blocked by isInstalled() calls.
+        val snapshot = synchronized(mInstalledList) { mInstalledList.toList() }
+        val blackBoxCore = BlackBoxCore.get()
+        val newInstalledList =
+                snapshot.map {
+                    InstalledAppBean(
+                            it.name,
+                            it.icon,
+                            it.packageName,
+                            it.sourceDir,
+                            blackBoxCore.isInstalled(it.packageName, userID)
+                    )
+                }
+        appsLiveData.postValue(newInstalledList)
+    }
+
     fun getInstalledAppList(
             userID: Int,
             loadingLiveData: MutableLiveData<Boolean>,
             appsLiveData: MutableLiveData<List<InstalledAppBean>>
     ) {
         try {
-            loadingLiveData.postValue(true)
-            // The cache is only filled by previewInstallList(), which the UI
-            // used to call only after a non-empty result — so the first open
-            // always posted an empty list. Fill it here before mapping.
-            if (mInstalledList.isEmpty()) {
-                previewInstallList()
-            }
-            synchronized(mInstalledList) {
-                val blackBoxCore = BlackBoxCore.get()
-                Log.d(TAG, mInstalledList.joinToString(","))
-                val newInstalledList =
-                        mInstalledList.map {
-                            InstalledAppBean(
-                                    it.name,
-                                    it.icon, 
-                                    it.packageName,
-                                    it.sourceDir,
-                                    blackBoxCore.isInstalled(it.packageName, userID)
-                            )
-                        }
-                appsLiveData.postValue(newInstalledList)
+            // Refresh on every entry so host apps installed since the last
+            // visit show up without killing the process. If a cache exists,
+            // post it first so the page is usable instantly, then re-query
+            // the package manager and post the fresh list. On first open
+            // (empty cache) show loading and fill before mapping — the UI
+            // used to call previewInstallList() only after a non-empty
+            // result, so the first open always posted an empty list.
+            val hadCache = synchronized(mInstalledList) { mInstalledList.isNotEmpty() }
+            if (hadCache) {
+                postInstalledAppList(userID, appsLiveData)
                 loadingLiveData.postValue(false)
+            } else {
+                loadingLiveData.postValue(true)
             }
+            previewInstallList()
+            postInstalledAppList(userID, appsLiveData)
+            loadingLiveData.postValue(false)
         } catch (e: Exception) {
             Log.e(TAG, "Error in getInstalledAppList: ${e.message}")
             loadingLiveData.postValue(false)
-            appsLiveData.postValue(emptyList())
+            // Keep whatever is already on screen if a refresh failed;
+            // only report empty when there is nothing cached to show.
+            val hasCache = synchronized(mInstalledList) { mInstalledList.isNotEmpty() }
+            if (!hasCache) {
+                appsLiveData.postValue(emptyList())
+            }
         }
     }
 

@@ -79,8 +79,9 @@ class ListActivity : BaseActivity() {
         viewModel.appsLiveData.observe(this) {
             if (it != null) {
                 this.appList = it
-                viewBinding.searchView.setText("")
-                filterApp("")
+                // The repository posts the cache first, then the refreshed
+                // list; keep the current query instead of clearing it.
+                filterApp(viewBinding.searchView.text?.toString().orEmpty())
                 if (it.isNotEmpty()) {
                     viewBinding.stateView.showContent()
                 } else {
@@ -92,7 +93,8 @@ class ListActivity : BaseActivity() {
     }
 
     private fun filterApp(newText: String) {
-        if (appList.isEmpty()) return
+        // No early return on empty: a refreshed empty list must clear
+        // stale rows instead of leaving them on screen.
         val newList =
                 this.appList.filter {
                     it.name.contains(newText, true) or it.packageName.contains(newText, true)
