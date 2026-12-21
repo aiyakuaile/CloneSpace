@@ -307,8 +307,11 @@ public class ActivityStack {
     /**
      * Bring this clone's existing recents task to front, if the system
      * still has it. Covers relaunch after our in-memory task bookkeeping
-     * lost sync (server restart, synchronizeTasks pruning); without this,
-     * MULTIPLE_TASK below would stack a duplicate card for the same clone.
+     * lost sync (server restart, synchronizeTasks pruning). A retained
+     * but empty task (autoRemoveFromRecents=false keeps the card after
+     * the clone fully exited) must NOT be resumed: moveToFront on it
+     * would show a dead card and swallow this launch, so remove it and
+     * let the caller create a fresh document.
      */
     private boolean moveExistingCloneTaskToFront(int userId, String packageName) {
         try {
@@ -316,6 +319,10 @@ public class ActivityStack {
             for (ActivityManager.AppTask task : mAms.getAppTasks()) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
                 if (info != null && info.baseIntent != null && uri.equals(info.baseIntent.getData())) {
+                    if (info.topActivity == null || info.numActivities <= 0) {
+                        task.finishAndRemoveTask();
+                        continue;
+                    }
                     task.moveToFront();
                     return true;
                 }
@@ -336,17 +343,30 @@ public class ActivityStack {
         ActivityRecord record = newActivityRecord(intent, activityInfo, resultTo, userId);
         Intent shadow = startActivityProcess(userId, intent, activityInfo, record);
 
-        // One recents document per clone (space + package): the stub
-        // activities declare documentLaunchMode="intoExisting", and the
-        // unique data URI is the document identity, so host + each clone
-        // get separate recents cards. MULTIPLE_TASK prevents the system
-        // delivering this stub shadow intent into an existing task that
-        // merely shares the stub taskAffinity; same-clone relaunch is
-        // deduped above via getAppTasks/moveToFront.
+        // One recents document per clone (space + package), per the
+        // official document-centric model: stubs declare
+        // documentLaunchMode="intoExisting" (= FLAG_ACTIVITY_NEW_DOCUMENT
+        // WITHOUT FLAG_ACTIVITY_MULTIPLE_TASK), and the system matches an
+        // existing document task by intent component + data. The unique
+        // data URI is therefore the document identity: host + each clone
+        // get separate cards, and a same-clone relaunch that slips past
+        // the getAppTasks dedupe above is still reused by the system
+        // (onNewIntent to the stub root = resume, page preserved).
+        // MULTIPLE_TASK must NOT be set here: officially it always
+        // creates a new task, letting the same document stack duplicate
+        // cards. No CATEGORY_LAUNCHER either: that would mark the stub
+        // task as a root launcher task and invite OEM recents grouping
+        // with the host app task.
+        // Non-root new tasks (guest singleInstance/singleTask internals)
+        // get a distinct document identity so they never alias the
+        // clone root card or get resumed by the root dedupe above.
         shadow.setAction(Intent.ACTION_MAIN);
-        shadow.addCategory(Intent.CATEGORY_LAUNCHER);
-        shadow.setData(cloneTaskUri(userId, activityInfo.packageName));
-        shadow.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        android.net.Uri documentUri = cloneTaskUri(userId, activityInfo.packageName);
+        if (!rootLaunch) {
+            documentUri = documentUri.buildUpon()
+                    .appendPath(activityInfo.name).build();
+        }
+        shadow.setData(documentUri);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         shadow.addFlags(launchMode);
