@@ -46,28 +46,35 @@ public class ActivityCompat {
             e.printStackTrace();
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            Intent intent = activity.getIntent();
-            ApplicationInfo applicationInfo = baseContext.getApplicationInfo();
-            PackageManager pm = activity.getPackageManager();
-            if (intent != null) {
-                try {
-                    // Every guest activity (not only task root) stamps the
-                    // clone's own label+icon, so the clone's recents card
-                    // never shows the host shell name/icon. Icon is filled
-                    // from guest ApplicationInfo by TaskDescriptionCompat;
-                    // resolving it here could yield the host icon.
-                    String label = TaskDescriptionCompat.getTaskDescriptionLabel(
-                            CloneSpaceCore.getUserId(), null);
-                    if (label == null || label.isEmpty()) {
-                        label = String.valueOf(applicationInfo.loadLabel(pm));
-                    }
-                    activity.setTaskDescription(TaskDescriptionCompat.fix(
-                            new ActivityManager.TaskDescription(label, (Bitmap) null)));
-                } catch (Throwable e) {
-                    e.printStackTrace();
-                }
+        refreshTaskDescription(activity);
+    }
+
+    /**
+     * Stamp the clone's recents card: desktop display name first, original
+     * app label as fallback, guest icon. Called on activity create and on
+     * resume, so renaming the desktop shortcut updates the card when the
+     * user switches back to the clone. Icon is filled from guest
+     * ApplicationInfo by TaskDescriptionCompat; resolving it here could
+     * yield the host icon.
+     */
+    public static void refreshTaskDescription(Activity activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP
+                || activity.getIntent() == null) {
+            return;
+        }
+        try {
+            String label = TaskDescriptionCompat.getTaskDescriptionLabel(
+                    CloneSpaceCore.getUserId(), null);
+            if (label == null || label.isEmpty()) {
+                ApplicationInfo applicationInfo = activity.getBaseContext()
+                        .getApplicationInfo();
+                label = String.valueOf(applicationInfo.loadLabel(
+                        activity.getPackageManager()));
             }
+            activity.setTaskDescription(TaskDescriptionCompat.fix(
+                    new ActivityManager.TaskDescription(label, (Bitmap) null)));
+        } catch (Throwable e) {
+            e.printStackTrace();
         }
     }
 

@@ -6,8 +6,10 @@ import android.util.Log
 import android.webkit.URLUtil
 import androidx.lifecycle.MutableLiveData
 import java.io.File
+import com.aiyakuaile.clonespace.app.App
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore
 import com.aiyakuaile.clonespace.engine.utils.AbiUtils
+import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.bean.AppInfo
@@ -303,10 +305,16 @@ class AppsRepository {
 
                     val info =
                             AppInfo(
-                                    safeLoadAppLabel(applicationInfo),
+                                    // Desktop display name first (same name as
+                                    // shortcut + recents card), original label
+                                    // only when no desktop name was set.
+                                    CloneDisplayName.get(
+                                            App.getContext(), userId,
+                                            applicationInfo.packageName
+                                    ) ?: safeLoadAppLabel(applicationInfo),
                                     safeLoadAppIcon(
                                             applicationInfo
-                                    ), 
+                                    ),
                                     applicationInfo.packageName,
                                     applicationInfo.sourceDir ?: "",
                                     false
@@ -441,6 +449,7 @@ class AppsRepository {
     fun unInstall(packageName: String, userID: Int, resultLiveData: MutableLiveData<String>) {
         try {
             CloneSpaceCore.get().uninstallPackageAsUser(packageName, userID)
+            CloneDisplayName.clear(App.getContext(), userID, packageName)
             updateAppSortList(userID, packageName, false)
             scanUser()
             resultLiveData.postValue(getString(R.string.uninstall_success))
@@ -484,6 +493,7 @@ class AppsRepository {
 
             if (cloneSpaceCore.getInstalledApplications(0, id).isEmpty()) {
                 cloneSpaceCore.deleteUser(id)
+                CloneDisplayName.clearSpace(App.getContext(), id)
                 AppManager.mRemarkSharedPreferences.edit().apply {
                     remove("Remark$id")
                     remove("AppList$id")

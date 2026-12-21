@@ -21,6 +21,7 @@ import com.aiyakuaile.clonespace.app.App
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.bean.AppInfo
 import com.aiyakuaile.clonespace.util.ContextUtil.openAppSystemSettings
+import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
 import com.aiyakuaile.clonespace.view.main.ShortcutActivity
 import com.aiyakuaile.clonespace.view.main.WelcomeActivity
 import java.lang.ref.WeakReference
@@ -39,7 +40,11 @@ object ShortcutUtil {
     private const val VERIFY_DELAY_MS = 4000L
 
     fun createShortcut(context: Context, userID: Int, info: AppInfo) {
-        val labelName = info.name + userID
+        // Prefill the existing desktop name when re-creating (rename path);
+        // info.name already resolves desktop-name-first on the home grid,
+        // so only append the space suffix for a first-time shortcut.
+        val existing = CloneDisplayName.get(context, userID, info.packageName)
+        val labelName = existing ?: (info.name + userID)
         MaterialDialog(context).show {
             title(res = R.string.app_shortcut)
             input(
@@ -47,6 +52,9 @@ object ShortcutUtil {
                 prefill = labelName
             ) { _, input ->
                 val label = input.toString().trim().ifEmpty { labelName }
+                // Persist as the clone's desktop display name: home grid
+                // and recents card read the same name.
+                CloneDisplayName.set(context, userID, info.packageName, label)
                 requestPin(context, userID, info, label)
             }
             positiveButton(R.string.done)

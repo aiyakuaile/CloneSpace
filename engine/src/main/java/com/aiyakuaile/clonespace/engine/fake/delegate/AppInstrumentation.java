@@ -142,6 +142,14 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     }
 
     @Override
+    public void callActivityOnResume(Activity activity) {
+        super.callActivityOnResume(activity);
+        // Desktop-name rename while the clone was backgrounded: refresh
+        // the recents card label when switching back to it.
+        ActivityCompat.refreshTaskDescription(activity);
+    }
+
+    @Override
     public void callApplicationOnCreate(Application app) {
         checkHCallback();
         super.callApplicationOnCreate(app);

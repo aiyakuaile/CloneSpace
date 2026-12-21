@@ -11,8 +11,9 @@ import com.aiyakuaile.clonespace.engine.utils.DrawableUtils;
 import com.aiyakuaile.clonespace.engine.utils.Slog;
 
 /**
- * Recents/task description for clone tasks: plain guest app name + guest
- * icon. No "[B<userId>]" upstream prefix, never the host label.
+ * Recents/task description for clone tasks: clone desktop display name
+ * (shortcut label) first, original guest app name only as fallback, plus
+ * guest icon. No "[B<userId>]" upstream prefix, never the host label.
  */
 public class TaskDescriptionCompat {
     private static final String TAG = "TaskDescriptionCompat";
@@ -21,14 +22,24 @@ public class TaskDescriptionCompat {
         try {
             String label = td.getLabel();
             Bitmap icon = td.getIcon();
-            if (label != null && !label.isEmpty() && !isLegacyPrefixed(label) && icon != null) {
+            // Desktop name wins even over a label the guest set itself,
+            // so the recents card matches the desktop shortcut.
+            String desktopName = CloneDisplayName.getCurrent();
+            if (desktopName != null && !desktopName.isEmpty()) {
+                if (desktopName.equals(label) && icon != null) {
+                    return td;
+                }
+                label = desktopName;
+            } else if (label != null && !label.isEmpty() && !isLegacyPrefixed(label)
+                    && icon != null) {
                 return td;
-            }
-            String guestLabel = getGuestLabel();
-            if (guestLabel != null && !guestLabel.isEmpty()) {
-                label = guestLabel;
-            } else if (isLegacyPrefixed(label)) {
-                label = stripLegacyPrefix(label);
+            } else {
+                String guestLabel = getGuestLabel();
+                if (guestLabel != null && !guestLabel.isEmpty()) {
+                    label = guestLabel;
+                } else if (isLegacyPrefixed(label)) {
+                    label = stripLegacyPrefix(label);
+                }
             }
             if (icon == null) {
                 icon = getGuestIconBitmap();
@@ -40,8 +51,15 @@ public class TaskDescriptionCompat {
         }
     }
 
-    /** Plain clone label for recents; userId kept for call-site compat. */
+    /**
+     * Clone label for recents: desktop display name first, then the given
+     * label, then the original guest app label.
+     */
     public static String getTaskDescriptionLabel(int userId, CharSequence label) {
+        String desktopName = CloneDisplayName.getCurrent();
+        if (desktopName != null && !desktopName.isEmpty()) {
+            return desktopName;
+        }
         if (label == null) {
             String guestLabel = getGuestLabel();
             return guestLabel != null ? guestLabel : "";
