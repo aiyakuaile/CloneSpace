@@ -56,10 +56,10 @@
     <string name="uninstall_module_toast">Uninstall Xposed modules in the module manager</string>
     <string name="other">Other</string>
     <string name="daemon_enable">Keep-alive daemon</string>
-    <string name="disable_flag_secure">Disable Flag Secure</string>
-    <string name="disable_flag_secure_summary">Allow screenshots and screen recording in apps</string>
+    <string name="disable_flag_secure">Allow screenshots</string>
+    <string name="disable_flag_secure_summary">Remove screenshot restrictions in cloned apps</string>
     <string name="gms_manager">GMS manager</string>
-    <string name="jump_gms">Open GMS manager</string>
+    <string name="jump_gms">Google services inside clone spaces</string>
     <string name="enable_gms">Enable Google services</string>
     <string name="enable_gms_hint">Enabling Google services lets apps that depend on Google Play services, such as YouTube, run normally.</string>
     <string name="disable_gms">Disable Google services</string>
@@ -90,15 +90,15 @@
     <string name="error">Error</string>
     <string name="ok">OK</string>
     <string name="device_profile">Device profile</string>
-    <string name="device_profile_summary">%1$s · Android %2$s · ID %3$s</string>
+    <string name="device_profile_summary">%1$s · %2$s · Android %3$s · ID %4$s</string>
     <string name="device_profile_regenerate">Regenerate device profile</string>
     <string name="device_profile_regenerate_summary">Give this space a new device identity</string>
     <string name="device_profile_regenerate_title">Regenerate device profile?</string>
     <string name="device_profile_regenerate_message">This space will look like a different phone. Apps in it may ask you to sign in again. Restart running clones for the change to take effect.</string>
     <string name="app_lock">App lock</string>
-    <string name="app_lock_summary">Require a PIN to open CloneSpace</string>
-    <string name="app_lock_biometric">Biometric unlock</string>
-    <string name="app_lock_biometric_summary">Unlock with fingerprint or face</string>
+    <string name="app_lock_summary">Verify your identity when opening the app</string>
+    <string name="app_lock_biometric">Fingerprint unlock</string>
+    <string name="app_lock_biometric_summary">Use fingerprint instead of PIN</string>
     <string name="app_lock_biometric_unavailable">No biometric credential enrolled on this device</string>
     <string name="app_lock_change">Change PIN</string>
     <string name="app_lock_change_summary">Set a new PIN for the app lock</string>
@@ -121,7 +121,7 @@
     <string name="about">About</string>
     <string name="current_version">Current version</string>
     <string name="check_update">Check for updates</string>
-    <string name="check_update_summary">Check GitHub Releases for a newer version</string>
+    <string name="check_update_summary">Get notified when a new version is available</string>
     <string name="update_available">New version %s available</string>
     <string name="update_no_notes">A newer version of CloneSpace is available.</string>
     <string name="update_now">Update now</string>
@@ -134,4 +134,9 @@
     <string name="update_install_permission_title">Install permission needed</string>
     <string name="update_install_permission_message">Allow CloneSpace to install apps so it can install the update, then check for updates again.</string>
     <string name="update_go_settings">Go to settings</string>
+    <string name="setting_group_current_space">Current space</string>
+    <string name="setting_group_security">Security</string>
+    <string name="setting_group_clone">Clone settings</string>
+    <string name="hide_root_summary">Hide root status from cloned apps</string>
+    <string name="daemon_enable_summary">Keep clones running in the background</string>
 </resources>

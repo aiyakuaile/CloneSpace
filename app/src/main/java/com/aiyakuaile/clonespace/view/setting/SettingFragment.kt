@@ -4,9 +4,16 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
+import android.view.View
+import android.widget.TextView
 import androidx.preference.Preference
+import androidx.preference.PreferenceCategory
+import androidx.preference.PreferenceGroupAdapter
+import androidx.preference.PreferenceScreen
+import androidx.preference.PreferenceViewHolder
 import androidx.preference.SwitchPreferenceCompat
 import androidx.preference.PreferenceFragmentCompat
+import androidx.recyclerview.widget.RecyclerView
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
@@ -37,8 +44,82 @@ class SettingFragment : PreferenceFragmentCompat() {
     override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val density = resources.displayMetrics.density
-        listView.setPadding((16 * density).toInt(), (4 * density).toInt(), (16 * density).toInt(), (24 * density).toInt())
+        listView.setPadding((16 * density).toInt(), 0, (16 * density).toInt(), (24 * density).toInt())
         listView.clipToPadding = false
+        // Rows draw their own hairline divider inside the grouped card.
+        setDivider(null)
+        setDividerHeight(0)
+    }
+
+    /**
+     * Grouped-card rows: each category renders as one white card. The adapter
+     * gives every row the background matching its position inside its category
+     * (top/middle/bottom/single corners, ripple clipped to that shape), hides
+     * the hairline divider on the last row, tints the icon tile per item, and
+     * dims disabled rows. Positions are recomputed on every bind from the
+     * visible preferences, so toggling row visibility (app-lock rows) keeps
+     * the card corners correct.
+     */
+    override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {
+        return object : PreferenceGroupAdapter(preferenceScreen) {
+            override fun onBindViewHolder(holder: PreferenceViewHolder, position: Int) {
+                super.onBindViewHolder(holder, position)
+                val items = flattenVisible(preferenceScreen)
+                val pref = items.getOrNull(position) ?: return
+                if (pref is PreferenceCategory) return
+                val siblings = items.filter {
+                    it !is PreferenceCategory && it.parent === pref.parent
+                }
+                val index = siblings.indexOf(pref)
+                val isFirst = index == 0
+                val isLast = index == siblings.lastIndex
+                holder.itemView.setBackgroundResource(
+                    when {
+                        isFirst && isLast -> R.drawable.bg_pref_row_single
+                        isFirst -> R.drawable.bg_pref_row_top
+                        isLast -> R.drawable.bg_pref_row_bottom
+                        else -> R.drawable.bg_pref_row_middle
+                    }
+                )
+                holder.itemView.findViewById<View>(R.id.pref_divider)?.visibility =
+                    if (isLast) View.GONE else View.VISIBLE
+                holder.itemView.findViewById<View>(R.id.icon_frame)
+                    ?.setBackgroundResource(iconTileBackground(pref.key))
+                holder.itemView.alpha = if (pref.isEnabled) 1f else 0.45f
+                if (pref.key == "about_version") {
+                    // Version shows as a right-aligned value, not a subtitle.
+                    holder.itemView.findViewById<TextView>(R.id.pref_value)?.text = pref.summary
+                    holder.itemView.findViewById<View>(android.R.id.summary)?.visibility =
+                        View.GONE
+                }
+            }
+        }
+    }
+
+    private fun flattenVisible(screen: PreferenceScreen): List<Preference> {
+        val items = mutableListOf<Preference>()
+        for (i in 0 until screen.preferenceCount) {
+            val category = screen.getPreference(i)
+            if (!category.isVisible) continue
+            items.add(category)
+            if (category is PreferenceCategory) {
+                for (j in 0 until category.preferenceCount) {
+                    val child = category.getPreference(j)
+                    if (child.isVisible) items.add(child)
+                }
+            }
+        }
+        return items
+    }
+
+    private fun iconTileBackground(key: String?): Int = when (key) {
+        "device_profile_regenerate", "app_lock_change", "check_update" ->
+            R.drawable.bg_set_icon_violet
+        "app_lock_biometric", "gms_manager", "disable_flag_secure" ->
+            R.drawable.bg_set_icon_blue
+        "root_hide" -> R.drawable.bg_set_icon_green
+        "daemon_enable" -> R.drawable.bg_set_icon_orange
+        else -> R.drawable.bg_set_icon_indigo
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -87,9 +168,9 @@ class SettingFragment : PreferenceFragmentCompat() {
         val profilePreference: Preference = findPreference("device_profile")!!
         fun refresh() {
             val profile = CloneSpaceCore.get().getDeviceProfile(userId)
-            profilePreference.title = getString(R.string.space_name, userId + 1)
             profilePreference.summary = getString(
                 R.string.device_profile_summary,
+                getString(R.string.space_name, userId + 1),
                 profile.displayModel(),
                 profile.release,
                 profile.androidId.take(8)
