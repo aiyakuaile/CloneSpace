@@ -14,7 +14,7 @@ class SettingFragment : PreferenceFragmentCompat() {
     override fun onViewCreated(view: android.view.View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val density = resources.displayMetrics.density
-        listView.setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (24 * density).toInt())
+        listView.setPadding((16 * density).toInt(), (4 * density).toInt(), (16 * density).toInt(), (24 * density).toInt())
         listView.clipToPadding = false
     }
 
