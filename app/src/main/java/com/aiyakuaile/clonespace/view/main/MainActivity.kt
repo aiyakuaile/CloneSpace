@@ -7,7 +7,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
@@ -223,37 +222,47 @@ class MainActivity : LoadingActivity() {
         try {
             viewBinding.btnSettings.setOnClickListener { SettingActivity.start(this, currentUser) }
             viewBinding.btnAddClone.setOnClickListener { openAddApp(currentUser) }
-            // Space remark editing (was toolbar subtitle) now lives on the
-            // header subtitle.
-            viewBinding.headerSubtitle.setOnClickListener {
-                try {
-                    val saved = AppManager.mRemarkSharedPreferences
-                        .getString("Remark$currentUser", "")
-                    MaterialDialog(this).show {
-                        title(res = R.string.userRemark)
-                        input(
-                            hintRes = R.string.userRemark,
-                            prefill = saved ?: ""
-                        ) { _, input ->
-                            try {
-                                AppManager.mRemarkSharedPreferences.edit {
-                                    putString("Remark$currentUser", input.toString())
-                                }
-                                updateUserRemark(currentUser)
-                            } catch (e: Exception) {
-                                Log.e(TAG, "Error saving user remark: ${e.message}")
-                            }
-                        }
-                        positiveButton(res = R.string.done)
-                        negativeButton(res = R.string.cancel)
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error showing remark dialog: ${e.message}")
+            // + at the right end of the space tab row: jump to the trailing
+            // new-space page (created on first clone add).
+            viewBinding.btnAddSpace.setOnClickListener {
+                if (fragmentList.isNotEmpty()) {
+                    viewBinding.viewPager.setCurrentItem(fragmentList.lastIndex, true)
                 }
             }
+            // Space remark editing: banner subtitle tap, or long-press a
+            // space tab (banner collapses away when scrolling).
+            viewBinding.headerSubtitle.setOnClickListener { showRemarkDialog(currentUser) }
             updateHeaderCounts()
         } catch (e: Exception) {
             Log.e(TAG, "Error in initHeader: ${e.message}")
+        }
+    }
+
+    private fun showRemarkDialog(userId: Int) {
+        try {
+            val saved = AppManager.mRemarkSharedPreferences
+                .getString("Remark$userId", "")
+            MaterialDialog(this).show {
+                title(res = R.string.userRemark)
+                input(
+                    hintRes = R.string.userRemark,
+                    prefill = saved ?: ""
+                ) { _, input ->
+                    try {
+                        AppManager.mRemarkSharedPreferences.edit {
+                            putString("Remark$userId", input.toString())
+                        }
+                        updateUserRemark(currentUser)
+                        buildSpaceTabs()
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error saving user remark: ${e.message}")
+                    }
+                }
+                positiveButton(res = R.string.done)
+                negativeButton(res = R.string.cancel)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing remark dialog: ${e.message}")
         }
     }
 
@@ -357,67 +366,55 @@ class MainActivity : LoadingActivity() {
                 val userId = fragment.spaceId
                 val isNewSpace = userId !in existingUserIds
                 val selected = index == selectedIndex
-                val card = LayoutInflater.from(this)
-                    .inflate(R.layout.item_space_card, container, false)
-                val title = card.findViewById<TextView>(R.id.spaceTitle)
-                val sub = card.findViewById<TextView>(R.id.spaceSub)
-                val icon = card.findViewById<ImageView>(R.id.spaceIcon)
-                val check = card.findViewById<ImageView>(R.id.spaceCheck)
-                val newContent = card.findViewById<View>(R.id.spaceNewContent)
-                val normalContent = card.findViewById<View>(R.id.spaceTitle)
-                    .parent as View
-
-                if (isNewSpace && !selected) {
-                    card.setBackgroundResource(R.drawable.bg_dashed_card)
-                    normalContent.visibility = View.GONE
-                    newContent.visibility = View.VISIBLE
-                    check.visibility = View.GONE
+                // Trailing new space has no tab; the + button at the row's
+                // right end is its entry. Only show its chip while selected
+                // so the current page still has a visible tab.
+                if (isNewSpace && !selected) return@forEachIndexed
+                val chip = LayoutInflater.from(this)
+                    .inflate(R.layout.item_space_tab, container, false)
+                val title = chip.findViewById<TextView>(R.id.spaceTitle)
+                val sub = chip.findViewById<TextView>(R.id.spaceSub)
+                if (isNewSpace) {
+                    title.text = getString(R.string.new_space)
+                    sub.visibility = View.GONE
                 } else {
-                    newContent.visibility = View.GONE
-                    normalContent.visibility = View.VISIBLE
-                    title.text = getString(R.string.space_name, userId + 1)
-                    val count = cloneCounts[userId] ?: 0
-                    sub.text = if (selected) {
-                        getString(R.string.space_current_count, count)
+                    val remark = AppManager.mRemarkSharedPreferences
+                        .getString("Remark$userId", "")
+                    title.text = if (!remark.isNullOrEmpty() && remark != "User $userId") {
+                        remark
                     } else {
-                        getString(R.string.space_clone_count, count)
+                        getString(R.string.space_name, userId + 1)
                     }
-                    if (selected) {
-                        card.setBackgroundResource(R.drawable.bg_space_selected)
-                        title.setTextColor(
-                            ContextCompat.getColor(this, R.color.white)
-                        )
-                        sub.setTextColor(
-                            ContextCompat.getColor(this, R.color.brand_cream)
-                        )
-                        icon.setColorFilter(
-                            ContextCompat.getColor(this, R.color.white)
-                        )
-                        check.visibility = View.VISIBLE
-                    } else {
-                        card.setBackgroundResource(R.drawable.bg_space_card)
-                        title.setTextColor(
-                            ContextCompat.getColor(this, R.color.primary)
-                        )
-                        sub.setTextColor(
-                            ContextCompat.getColor(this, R.color.secondary_text)
-                        )
-                        icon.clearColorFilter()
-                        check.visibility = View.GONE
-                    }
+                    sub.text = getString(
+                        R.string.space_clone_count, cloneCounts[userId] ?: 0
+                    )
                 }
-                val screenWidthDp = resources.displayMetrics.widthPixels / density
-                val cardWidthDp = ((screenWidthDp - 32 - 24) / 3)
-                    .coerceIn(104f, 124f)
+                if (selected) {
+                    chip.setBackgroundResource(R.drawable.bg_space_selected)
+                    title.setTextColor(ContextCompat.getColor(this, R.color.white))
+                    sub.setTextColor(ContextCompat.getColor(this, R.color.brand_cream))
+                } else {
+                    chip.setBackgroundResource(R.drawable.bg_space_card)
+                    title.setTextColor(ContextCompat.getColor(this, R.color.primary))
+                    sub.setTextColor(
+                        ContextCompat.getColor(this, R.color.secondary_text)
+                    )
+                }
                 val lp = LinearLayout.LayoutParams(
-                    (cardWidthDp * density).toInt(), (96 * density).toInt()
+                    LinearLayout.LayoutParams.WRAP_CONTENT, (40 * density).toInt()
                 )
-                if (index > 0) lp.marginStart = (12 * density).toInt()
-                card.layoutParams = lp
-                card.setOnClickListener {
+                if (container.childCount > 0) lp.marginStart = (10 * density).toInt()
+                chip.layoutParams = lp
+                chip.setOnClickListener {
                     viewBinding.viewPager.setCurrentItem(index, true)
                 }
-                container.addView(card)
+                if (!isNewSpace) {
+                    chip.setOnLongClickListener {
+                        showRemarkDialog(userId)
+                        true
+                    }
+                }
+                container.addView(chip)
             }
             if (savedScrollX > 0) {
                 viewBinding.spaceTabsScroll.post {
