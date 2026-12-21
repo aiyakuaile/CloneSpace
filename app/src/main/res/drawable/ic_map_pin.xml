@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Map pin (大头针): indigo teardrop, white core, soft outline so it
+     stays visible on any tile colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="40dp"
+        android:height="40dp"
+        android:viewportWidth="24"
+        android:viewportHeight="24">
+    <path
+            android:fillColor="#4C5CA4"
+            android:pathData="M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7z"
+            android:strokeWidth="1"
+            android:strokeColor="#FFFFFF" />
+    <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M12,11.5m-2.75,0a2.75,2.75 0,1 1,5.5 0a2.75,2.75 0,1 1,-5.5 0" />
+</vector>

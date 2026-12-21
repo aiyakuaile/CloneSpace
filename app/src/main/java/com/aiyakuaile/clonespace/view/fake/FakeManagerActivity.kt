@@ -17,7 +17,16 @@ import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import java.util.Locale
+import kotlin.concurrent.thread
 
 /**
  * Per-space virtual location: one toggle + one map point for the whole
@@ -55,6 +64,7 @@ class FakeManagerActivity : BaseActivity() {
 
         setupMap()
         updateCoords()
+        setupSearch()
 
         viewBinding.saveButton.setOnClickListener {
             BLocationManager.setSpaceLocation(
@@ -112,6 +122,12 @@ class FakeManagerActivity : BaseActivity() {
         map.setMultiTouchControls(true)
         marker = Marker(map).apply {
             position = point
+            // 大头针 pin instead of osmdroid's default marker.
+            icon = ContextCompat.getDrawable(
+                this@FakeManagerActivity, R.drawable.ic_map_pin
+            )
+            title = null
+            setOnMarkerClickListener { _, _ -> true }
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
             isDraggable = true
             setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
@@ -142,6 +158,129 @@ class FakeManagerActivity : BaseActivity() {
         }))
         map.controller.setZoom(12.5)
         map.controller.setCenter(point)
+    }
+
+    private data class Place(val name: String, val lat: Double, val lon: Double)
+
+    private fun setupSearch() {
+        viewBinding.searchButton.setOnClickListener { runSearch() }
+        viewBinding.searchInput.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                runSearch()
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    private fun runSearch() {
+        val query = viewBinding.searchInput.text?.toString()?.trim().orEmpty()
+        if (query.isEmpty()) return
+        showSearchMessage(getString(R.string.fake_location_searching))
+        thread {
+            val places = searchNominatim(query) ?: searchGeocoder(query)
+            runOnUiThread {
+                when {
+                    places == null ->
+                        showSearchMessage(getString(R.string.fake_location_search_failed))
+                    places.isEmpty() ->
+                        showSearchMessage(getString(R.string.fake_location_search_no_result))
+                    else -> showSearchResults(places)
+                }
+            }
+        }
+    }
+
+    /** OpenStreetMap Nominatim: no API key needed. Null = request failed. */
+    private fun searchNominatim(query: String): List<Place>? {
+        return try {
+            val url = URL(
+                "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&q=" +
+                    URLEncoder.encode(query, "UTF-8")
+            )
+            val conn = url.openConnection() as HttpURLConnection
+            conn.connectTimeout = 8000
+            conn.readTimeout = 8000
+            conn.setRequestProperty("User-Agent", "CloneSpace/0.8.6 (virtual location search)")
+            conn.setRequestProperty("Accept-Language", Locale.getDefault().toLanguageTag())
+            if (conn.responseCode != 200) return null
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val array = JSONArray(body)
+            (0 until array.length()).map { i ->
+                val obj = array.getJSONObject(i)
+                Place(
+                    obj.optString("display_name"),
+                    obj.getDouble("lat"),
+                    obj.getDouble("lon")
+                )
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Fallback when Nominatim is unreachable. Null = lookup failed. */
+    private fun searchGeocoder(query: String): List<Place>? {
+        return try {
+            @Suppress("DEPRECATION")
+            val addresses = android.location.Geocoder(this, Locale.getDefault())
+                .getFromLocationName(query, 8) ?: return emptyList()
+            addresses.map { addr ->
+                Place(
+                    addr.getAddressLine(0) ?: query,
+                    addr.latitude,
+                    addr.longitude
+                )
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun showSearchMessage(message: String) {
+        val container = viewBinding.searchResults
+        container.removeAllViews()
+        container.addView(searchRow(message, null))
+        container.visibility = View.VISIBLE
+    }
+
+    private fun showSearchResults(places: List<Place>) {
+        val container = viewBinding.searchResults
+        container.removeAllViews()
+        places.forEach { place ->
+            container.addView(searchRow(place.name) {
+                point = GeoPoint(place.lat, place.lon)
+                marker.position = point
+                viewBinding.map.controller.setCenter(point)
+                viewBinding.map.controller.setZoom(14.0)
+                viewBinding.map.invalidate()
+                updateCoords()
+                persistPointIfEnabled()
+                container.visibility = View.GONE
+            })
+        }
+        container.visibility = View.VISIBLE
+    }
+
+    private fun searchRow(text: String, onClick: (() -> Unit)?): TextView {
+        val density = resources.displayMetrics.density
+        return TextView(this).apply {
+            this.text = text
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(context, R.color.primary_text))
+            setPadding(
+                (16 * density).toInt(), (12 * density).toInt(),
+                (16 * density).toInt(), (12 * density).toInt()
+            )
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            if (onClick != null) {
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onClick() }
+            }
+        }
     }
 
     private fun updateCoords() {

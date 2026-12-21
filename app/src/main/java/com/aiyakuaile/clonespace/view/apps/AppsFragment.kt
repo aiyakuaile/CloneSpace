@@ -88,15 +88,15 @@ class AppsFragment : Fragment() {
             viewBinding.recyclerView.adapter = mAdapter
             
             
-            val layoutManager = GridLayoutManager(requireContext(), 3)
+            val layoutManager = GridLayoutManager(requireContext(), 4)
             layoutManager.isItemPrefetchEnabled = true
-            layoutManager.initialPrefetchItemCount = 9
+            layoutManager.initialPrefetchItemCount = 12
             viewBinding.recyclerView.layoutManager = layoutManager
             
             
             viewBinding.recyclerView.setItemViewCacheSize(20)
             viewBinding.recyclerView.setHasFixedSize(true)
-            val spacing = (12 * resources.displayMetrics.density).toInt()
+            val spacing = (10 * resources.displayMetrics.density).toInt()
             viewBinding.recyclerView.addItemDecoration(object : RecyclerView.ItemDecoration() {
                 override fun getItemOffsets(
                     outRect: android.graphics.Rect,
@@ -106,9 +106,9 @@ class AppsFragment : Fragment() {
                 ) {
                     val pos = parent.getChildAdapterPosition(view)
                     if (pos == RecyclerView.NO_POSITION) return
-                    outRect.left = if (pos % 3 == 0) 0 else spacing / 2
-                    outRect.right = if (pos % 3 == 2) 0 else spacing / 2
-                    outRect.top = if (pos < 3) 0 else spacing
+                    outRect.left = if (pos % 4 == 0) 0 else spacing / 2
+                    outRect.right = if (pos % 4 == 3) 0 else spacing / 2
+                    outRect.top = if (pos < 4) 0 else spacing
                 }
             })
             

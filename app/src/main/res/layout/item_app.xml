@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
-        android:layout_height="150dp"
+        android:layout_height="116dp"
         android:background="@drawable/bg_clone_card"
         android:elevation="2dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="16dp">
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp">
 
     <LinearLayout
             android:layout_width="match_parent"
@@ -19,8 +19,8 @@
 
             <ImageView
                     android:id="@+id/icon"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:background="@drawable/bg_icon_clip"
                     android:clipToOutline="true"
                     android:contentDescription="@null"
@@ -32,13 +32,13 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="top|end"
                     android:background="@drawable/bg_badge"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="6dp"
+                    android:paddingStart="5dp"
+                    android:paddingEnd="5dp"
                     android:paddingTop="1dp"
                     android:paddingBottom="1dp"
                     android:text="XP"
                     android:textColor="@color/white"
-                    android:textSize="9sp"
+                    android:textSize="8sp"
                     android:textStyle="bold"
                     android:visibility="invisible" />
         </FrameLayout>
@@ -47,43 +47,46 @@
                 android:id="@+id/name"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="7dp"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
                 android:textColor="@color/primary_text"
-                android:textSize="15sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
         <TextView
                 android:id="@+id/statusPill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="5dp"
                 android:background="@drawable/bg_status_space"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="2dp"
                 android:textColor="@color/secondary_text"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
     </LinearLayout>
 
+    <!-- 48dp touch target; visible circle is 28dp via inset drawable. -->
     <TextView
             android:id="@+id/moreBtn"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="top|end"
-            android:layout_marginTop="7dp"
-            android:layout_marginEnd="7dp"
-            android:background="@drawable/bg_more_btn"
+            android:background="@drawable/bg_more_btn_touch"
             android:clickable="true"
             android:focusable="true"
-            android:gravity="center"
+            android:gravity="top|end"
+            android:paddingTop="6dp"
+            android:paddingEnd="7dp"
             android:text="···"
             android:textColor="@color/secondary_text"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 </FrameLayout>
