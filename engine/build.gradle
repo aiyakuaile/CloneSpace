@@ -42,14 +42,23 @@ android {
         sourceCompatibility JavaVersion.VERSION_21
         targetCompatibility JavaVersion.VERSION_21
     }
+
+    sourceSets {
+        main {
+            // BR* reflection sources are generated locally and checked
+            // in (scripts/generate-br-sources.sh); CI must not depend on
+            // annotation-processor discovery, which intermittently
+            // dropped the generated black.* classes.
+            java.srcDirs += 'src/generated/java'
+        }
+    }
     
     
     tasks.withType(JavaCompile) {
         options.compilerArgs << "-Xlint:-deprecation" << "-Xlint:-unchecked" << "-Xlint:-rawtypes"
-        // Name the BR* reflection processor explicitly: services-file
-        // discovery alone proved unreliable in CI (generated black.*
-        // classes missing, cannot-find-symbol across the engine).
-        options.compilerArgs << "-processor" << "com.aiyakuaile.clonespace.reflection.CloneReflectionProcessor"
+        // No annotation processor: BR* sources are checked in under
+        // src/generated/java (see scripts/generate-br-sources.sh).
+        options.compilerArgs << "-proc:none"
         options.fork = true
         options.forkOptions.jvmArgs << "-Xmx2048m"
     }
@@ -104,7 +113,8 @@ dependencies {
     implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])
   implementation 'com.google.android.material:material:1.3.0'
     implementation(project(":reflection"))
-    annotationProcessor(project(":compiler"))
+    // :compiler is kept only for regenerating src/generated/java via
+    // scripts/generate-br-sources.sh; it is not on the compile path.
     implementation 'androidx.appcompat:appcompat:1.2.0'
 
     implementation 'com.moandjiezana.toml:toml4j:0.7.2'

@@ -22,6 +22,7 @@
 
 -keep class com.aiyakuaile.clonespace.engine.** {*; }
 -keep class com.aiyakuaile.clonespace.engine.jnihook.** {*; }
+-keep class black.** {*; }
 -keep class mirror.** {*; }
 -keep class android.** {*; }
 -keep class com.android.** {*; }
