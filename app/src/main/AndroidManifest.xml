@@ -52,6 +52,7 @@
              document task (stub affinity is engine.task_affinity). -->
         <activity
             android:name=".view.main.WelcomeActivity"
+            android:resizeableActivity="true"
             android:documentLaunchMode="never"
             android:excludeFromRecents="false"
             android:exported="true"
@@ -76,6 +77,7 @@
             android:exported="false" />
 
         <activity android:name=".view.main.MainActivity"
+            android:resizeableActivity="true"
             android:documentLaunchMode="never"
             android:excludeFromRecents="false"
             android:exported="true"
