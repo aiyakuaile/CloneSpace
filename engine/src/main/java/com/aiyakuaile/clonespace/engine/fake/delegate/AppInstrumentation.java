@@ -128,9 +128,9 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
         super.callActivityOnCreate(activity, icicle, persistentState);
     }
 
-    @Override
     private static volatile boolean sFirstActivityCreated;
 
+    @Override
     public void callActivityOnCreate(Activity activity, Bundle icicle) {
         checkActivity(activity);
         super.callActivityOnCreate(activity, icicle);
