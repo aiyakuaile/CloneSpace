@@ -37,6 +37,44 @@ import com.aiyakuaile.clonespace.engine.utils.compat.BuildCompat;
 @SuppressLint({"SdCardPath", "NewApi"})
 public class PackageManagerCompat {
 
+    // PackageInfo.longVersionCode is a hidden field (not in the SDK stub),
+    // so direct access does not compile; go through reflection, fail-soft.
+    private static final java.lang.reflect.Field LONG_VERSION_CODE_FIELD = lookupLongVersionCodeField();
+
+    private static java.lang.reflect.Field lookupLongVersionCodeField() {
+        try {
+            java.lang.reflect.Field f = PackageInfo.class.getField("longVersionCode");
+            f.setAccessible(true);
+            return f;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static void setLongVersionCode(PackageInfo pi, long value) {
+        if (pi == null || LONG_VERSION_CODE_FIELD == null) return;
+        try {
+            LONG_VERSION_CODE_FIELD.setLong(pi, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static long getLongVersionCode(PackageInfo pi) {
+        if (pi == null) return 0;
+        if (LONG_VERSION_CODE_FIELD != null) {
+            try {
+                return LONG_VERSION_CODE_FIELD.getLong(pi);
+            } catch (Throwable ignored) {
+            }
+        }
+        // Public API since Android P; reads the same hidden field.
+        try {
+            return pi.getLongVersionCode();
+        } catch (Throwable ignored) {
+            return pi.versionCode & 0xffffffffL;
+        }
+    }
+
     public static PackageInfo generatePackageInfo(BPackageSettings ps, int flags, BPackageUserState state, int userId) {
         if (ps == null) {
             return null;
@@ -64,7 +102,7 @@ public class PackageManagerCompat {
         // getLongVersionCode() reads this field; leaving it 0 makes
         // GoogleApiAvailability see GMS version 0 and report
         // SERVICE_VERSION_UPDATE_REQUIRED.
-        pi.longVersionCode = p.mVersionCode & 0xffffffffL;
+        setLongVersionCode(pi, p.mVersionCode & 0xffffffffL);
         pi.versionName = p.mVersionName;
         pi.sharedUserId = p.mSharedUserId;
         pi.sharedUserLabel = p.mSharedUserLabel;
@@ -204,7 +242,8 @@ public class PackageManagerCompat {
             // look like a broken/sideloaded install to integrity checks.
             if (pi.firstInstallTime == 0) pi.firstInstallTime = base.firstInstallTime;
             if (pi.lastUpdateTime == 0) pi.lastUpdateTime = base.lastUpdateTime;
-            if (base.longVersionCode != 0) pi.longVersionCode = base.longVersionCode;
+            long baseLongVersionCode = getLongVersionCode(base);
+            if (baseLongVersionCode != 0) setLongVersionCode(pi, baseLongVersionCode);
         }
         if ((flags & PackageManager.GET_SIGNATURES) != 0) {
             if (base == null) {
