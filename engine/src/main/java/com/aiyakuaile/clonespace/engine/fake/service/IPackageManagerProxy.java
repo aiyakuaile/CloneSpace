@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.FeatureInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ProviderInfo;
@@ -518,15 +519,80 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         }
     }
 
+    // China-ROM GMS restriction features. cn.google marks a CN SKU and
+    // cn.google.services marks restricted China GMS (declared via
+    // /system/etc/permissions/services.cn.google.xml on vivo/Xiaomi/OPPO
+    // China firmware); Google code treats either as "China device, limit
+    // Google services" (e.g. GMS TapAndPay CN-SKU check, CTS isNoGooglePlayStore).
+    // A space with GMS installed simulates a global GMS device, so these
+    // must consistently read absent. cn.google already read false on the
+    // test vivo (it only declares cn.google.services), but
+    // getSystemAvailableFeatures was unhooked and leaked the real list,
+    // contradicting hasSystemFeature. Keep both APIs consistent.
+    private static boolean isCnGoogleFeature(String f) {
+        return "cn.google".equals(f) || "cn.google.services".equals(f);
+    }
+
+    private static boolean gmsInSpace() {
+        try {
+            return CloneSpaceCore.getBPackageManager().getPackageInfo(
+                    "com.google.android.gms", 0, CloneSpaceCore.getUserId()) != null;
+        } catch (Throwable t) { return false; }
+    }
+
     @ProxyMethod("hasSystemFeature")
     public static class HasSystemFeature extends MethodHook {
         @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            String f = null;
+            try {
+                f = args != null && args.length > 0 ? String.valueOf(args[0]) : null;
+                if (isCnGoogleFeature(f) && gmsInSpace()) {
+                    crumb("avail hasSystemFeature " + f + " -> false (global GMS space)");
+                    return false;
+                }
+                // Global GMS devices declare the services updater feature;
+                // China ROMs may omit it. Present it when GMS is in space.
+                if ("com.google.android.feature.services_updater".equals(f) && gmsInSpace()) {
+                    crumb("avail hasSystemFeature " + f + " -> true (global GMS space)");
+                    return true;
+                }
+            } catch (Throwable t) { crumb("hasSystemFeature fail-soft: " + t); }
             Object r = method.invoke(who, args);
             try {
-                String f = args != null && args.length > 0 ? String.valueOf(args[0]) : null;
-                if (f != null && f.contains("google")) crumb("avail hasSystemFeature " + f + " -> " + r);
+                if (f != null && (f.contains("google") || f.startsWith("cn.")))
+                    crumb("avail hasSystemFeature " + f + " -> " + r);
             } catch (Throwable ignored) {}
             return r;
+        }
+    }
+
+    @ProxyMethod("getSystemAvailableFeatures")
+    public static class GetSystemAvailableFeatures extends MethodHook {
+        @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            Object r = method.invoke(who, args);
+            try {
+                if (!gmsInSpace() || !(r instanceof FeatureInfo[])) return r;
+                List<FeatureInfo> out = new ArrayList<>();
+                boolean hasUpdater = false;
+                int stripped = 0;
+                for (FeatureInfo fi : (FeatureInfo[]) r) {
+                    if (fi == null) continue;
+                    if (isCnGoogleFeature(fi.name)) { stripped++; continue; }
+                    if ("com.google.android.feature.services_updater".equals(fi.name)) hasUpdater = true;
+                    out.add(fi);
+                }
+                if (!hasUpdater) {
+                    FeatureInfo fi = new FeatureInfo();
+                    fi.name = "com.google.android.feature.services_updater";
+                    out.add(fi);
+                }
+                crumb("avail getSystemAvailableFeatures -> " + out.size()
+                        + " (stripped cn-google=" + stripped + ", updater=" + (!hasUpdater ? "added" : "present") + ")");
+                return out.toArray(new FeatureInfo[0]);
+            } catch (Throwable t) {
+                crumb("getSystemAvailableFeatures fail-soft: " + t);
+                return r;
+            }
         }
     }
 
