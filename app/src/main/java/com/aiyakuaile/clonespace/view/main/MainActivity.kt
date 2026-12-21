@@ -20,6 +20,7 @@ import com.aiyakuaile.clonespace.engine.CloneSpaceCore
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.databinding.ActivityMainBinding
+import com.aiyakuaile.clonespace.util.UpdateChecker
 import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.view.apps.AppsFragment
 import com.aiyakuaile.clonespace.view.base.LoadingActivity
@@ -71,6 +72,7 @@ class MainActivity : LoadingActivity() {
 
             
             checkStoragePermission()
+            UpdateChecker.check(this, manual = false)
 
             
 

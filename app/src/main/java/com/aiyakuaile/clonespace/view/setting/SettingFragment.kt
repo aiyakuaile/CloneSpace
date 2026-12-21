@@ -13,6 +13,7 @@ import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.util.toast
 import com.afollestad.materialdialogs.MaterialDialog
 import com.aiyakuaile.clonespace.util.AppLockManager
+import com.aiyakuaile.clonespace.util.UpdateChecker
 import com.aiyakuaile.clonespace.view.gms.GmsManagerActivity
 import com.aiyakuaile.clonespace.view.lock.LockActivity
 
@@ -46,6 +47,7 @@ class SettingFragment : PreferenceFragmentCompat() {
         initGms()
         initDeviceProfile()
         initAppLock()
+        initAbout()
 
         invalidHideState {
             val rootHidePreference: Preference = (findPreference("root_hide")!!)
@@ -68,6 +70,16 @@ class SettingFragment : PreferenceFragmentCompat() {
             disableFlagSecurePreference
         }
 
+    }
+
+    private fun initAbout() {
+        val versionPreference: Preference = findPreference("about_version")!!
+        versionPreference.summary = UpdateChecker.currentVersion(requireContext())
+        val updatePreference: Preference = findPreference("check_update")!!
+        updatePreference.setOnPreferenceClickListener {
+            UpdateChecker.check(requireActivity(), manual = true)
+            true
+        }
     }
 
     private fun initDeviceProfile() {

@@ -73,4 +73,21 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/about">
+
+        <Preference
+                android:key="about_version"
+                android:title="@string/current_version"
+                app:layout="@layout/preference_item_card" />
+
+        <Preference
+                android:key="check_update"
+                android:summary="@string/check_update_summary"
+                android:title="@string/check_update"
+                app:layout="@layout/preference_item_card" />
+
+    </PreferenceCategory>
+
 </PreferenceScreen>

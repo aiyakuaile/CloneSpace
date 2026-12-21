@@ -118,4 +118,20 @@
     <string name="app_lock_biometric_title">解锁分身空间</string>
     <string name="app_lock_biometric_subtitle">请验证身份</string>
     <string name="app_lock_use_pin">使用 PIN 码</string>
+    <string name="about">关于</string>
+    <string name="current_version">当前版本</string>
+    <string name="check_update">检查更新</string>
+    <string name="check_update_summary">从 GitHub Releases 检查是否有新版本</string>
+    <string name="update_available">发现新版本 %s</string>
+    <string name="update_no_notes">分身空间有新版本可用。</string>
+    <string name="update_now">立即更新</string>
+    <string name="update_later">稍后</string>
+    <string name="update_ignore">忽略此版本</string>
+    <string name="update_latest">已是最新版</string>
+    <string name="update_check_failed">检查更新失败，请稍后再试</string>
+    <string name="update_downloading">正在下载版本 %s</string>
+    <string name="update_download_failed">下载失败，请稍后再试</string>
+    <string name="update_install_permission_title">需要安装权限</string>
+    <string name="update_install_permission_message">请允许分身空间安装应用，以便安装更新，然后重新检查更新。</string>
+    <string name="update_go_settings">去设置</string>
 </resources>

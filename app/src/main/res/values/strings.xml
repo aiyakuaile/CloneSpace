@@ -118,4 +118,20 @@
     <string name="app_lock_biometric_title">Unlock CloneSpace</string>
     <string name="app_lock_biometric_subtitle">Verify your identity</string>
     <string name="app_lock_use_pin">Use PIN</string>
+    <string name="about">About</string>
+    <string name="current_version">Current version</string>
+    <string name="check_update">Check for updates</string>
+    <string name="check_update_summary">Check GitHub Releases for a newer version</string>
+    <string name="update_available">New version %s available</string>
+    <string name="update_no_notes">A newer version of CloneSpace is available.</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_ignore">Ignore this version</string>
+    <string name="update_latest">You are on the latest version</string>
+    <string name="update_check_failed">Update check failed, please try again later</string>
+    <string name="update_downloading">Downloading version %s</string>
+    <string name="update_download_failed">Download failed, please try again later</string>
+    <string name="update_install_permission_title">Install permission needed</string>
+    <string name="update_install_permission_message">Allow CloneSpace to install apps so it can install the update, then check for updates again.</string>
+    <string name="update_go_settings">Go to settings</string>
 </resources>
