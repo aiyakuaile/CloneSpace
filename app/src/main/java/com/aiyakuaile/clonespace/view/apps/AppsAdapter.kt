@@ -22,7 +22,8 @@ import androidx.recyclerview.widget.RecyclerView
 
 class AppsAdapter(
     private val userId: Int = 0,
-    private val onMoreClick: ((AppInfo) -> Unit)? = null
+    private val onMoreClick: ((AppInfo) -> Unit)? = null,
+    private val onOpenClick: ((AppInfo) -> Unit)? = null
 ) : RVHolderFactory() {
     
     companion object {
@@ -35,33 +36,6 @@ class AppsAdapter(
         /** Sentinel for the trailing GMS services group tile. */
         const val GMS_GROUP_PACKAGE = "__gms_group__"
 
-        /**
-         * Real running state from the engine when available; otherwise the
-         * pill just names the owning space. Never fakes "running".
-         */
-        fun bindStatusPill(binding: ItemAppBinding, item: AppInfo, userId: Int) {
-            val ctx = binding.root.context
-            val running = try {
-                com.aiyakuaile.clonespace.engine.CloneSpaceCore.isRunningApplication(
-                    item.packageName, userId
-                )
-            } catch (e: Exception) {
-                false
-            }
-            if (running) {
-                binding.statusPill.setBackgroundResource(R.drawable.bg_status_running)
-                binding.statusPill.setTextColor(
-                    androidx.core.content.ContextCompat.getColor(ctx, R.color.status_running_text)
-                )
-                binding.statusPill.text = "● " + ctx.getString(R.string.running)
-            } else {
-                binding.statusPill.setBackgroundResource(R.drawable.bg_status_space)
-                binding.statusPill.setTextColor(
-                    androidx.core.content.ContextCompat.getColor(ctx, R.color.primary)
-                )
-                binding.statusPill.text = ctx.getString(R.string.space_name, userId + 1)
-            }
-        }
     }
 
     override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
@@ -71,11 +45,11 @@ class AppsAdapter(
             return AddCloneVH(view)
         }
         return try {
-            AppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick)
+            AppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick, onOpenClick)
         } catch (e: Exception) {
             Log.e(TAG, "Error creating ViewHolder: ${e.message}")
 
-            FallbackAppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick)
+            FallbackAppsVH(inflate(R.layout.item_app, parent), userId, onMoreClick, onOpenClick)
         }
     }
 
@@ -88,7 +62,8 @@ class AppsAdapter(
     class AppsVH(
         itemView: View,
         private val userId: Int,
-        private val onMoreClick: ((AppInfo) -> Unit)?
+        private val onMoreClick: ((AppInfo) -> Unit)?,
+        private val onOpenClick: ((AppInfo) -> Unit)?
     ) : RVHolder<AppInfo>(itemView) {
         val binding = ItemAppBinding.bind(itemView)
         private var currentIcon: Drawable? = null
@@ -117,36 +92,24 @@ class AppsAdapter(
             try {
                 
                 setIconSafely(item.icon, item.packageName)
-                
-                
+
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
-                
-                
-                if (item.isXpModule) {
-                    binding.cornerLabel.visibility = View.VISIBLE
-                } else {
-                    binding.cornerLabel.visibility = View.INVISIBLE
-                }
 
                 if (item.packageName == GMS_GROUP_PACKAGE) {
-                    // Group tile: GMS glyph, service count pill, no menu.
+                    // Group tile: GMS glyph; icon and button both open the
+                    // services list (no more menu for the group).
                     binding.icon.setImageResource(R.drawable.ic_set_gms)
                     val pad = (10 * itemView.resources.displayMetrics.density).toInt()
                     binding.icon.setPadding(pad, pad, pad, pad)
-                    binding.moreBtn.visibility = View.GONE
-                    binding.statusPill.setBackgroundResource(R.drawable.bg_status_space)
-                    binding.statusPill.setTextColor(
-                        androidx.core.content.ContextCompat.getColor(
-                            binding.root.context, R.color.primary
-                        )
-                    )
-                    binding.statusPill.text = item.sourceDir
+                    binding.openBtn.setText(R.string.clone_view)
+                    binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
                     binding.icon.setPadding(0, 0, 0, 0)
-                    binding.moreBtn.visibility = View.VISIBLE
-                    bindStatusPill(binding, item, userId)
-                    binding.moreBtn.setOnClickListener { onMoreClick?.invoke(item) }
+                    binding.openBtn.setText(R.string.clone_open)
+                    // Icon tap = more menu; Open button / card body = launch.
+                    binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
                 }
+                binding.openBtn.setOnClickListener { onOpenClick?.invoke(item) }
 
                 isAttached = true
                 
@@ -211,7 +174,6 @@ class AppsAdapter(
             try {
                 binding.icon.setImageDrawable(createDefaultIcon())
                 binding.name.text = binding.root.context.getString(R.string.unknown_app)
-                binding.cornerLabel.visibility = View.INVISIBLE
             } catch (e: Exception) {
                 Log.e(TAG, "Error setting safe defaults: ${e.message}")
             }
@@ -222,7 +184,8 @@ class AppsAdapter(
     class FallbackAppsVH(
         itemView: View,
         private val userId: Int,
-        private val onMoreClick: ((AppInfo) -> Unit)?
+        private val onMoreClick: ((AppInfo) -> Unit)?,
+        private val onOpenClick: ((AppInfo) -> Unit)?
     ) : RVHolder<AppInfo>(itemView) {
         val binding = ItemAppBinding.bind(itemView)
 
@@ -231,9 +194,14 @@ class AppsAdapter(
 
                 binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
-                binding.cornerLabel.visibility = View.INVISIBLE
-                bindStatusPill(binding, item, userId)
-                binding.moreBtn.setOnClickListener { onMoreClick?.invoke(item) }
+                if (item.packageName == GMS_GROUP_PACKAGE) {
+                    binding.openBtn.setText(R.string.clone_view)
+                    binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
+                } else {
+                    binding.openBtn.setText(R.string.clone_open)
+                    binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
+                }
+                binding.openBtn.setOnClickListener { onOpenClick?.invoke(item) }
             } catch (e: Exception) {
                 Log.e(TAG, "Error in fallback ViewHolder: ${e.message}")
             }

@@ -81,6 +81,9 @@
     <string name="my_clones">My clones</string>
     <string name="total_clones">%d total</string>
     <string name="add_clone">Add clone</string>
+    <string name="clone_open">Open</string>
+    <string name="clone_view">View</string>
+    <string name="clone_add">Add</string>
     <string name="running">Running</string>
     <string name="unknown_app">Unknown app</string>
     <string name="storage_permission_title">Storage permission required</string>

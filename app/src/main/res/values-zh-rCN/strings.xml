@@ -81,6 +81,9 @@
     <string name="my_clones">我的分身</string>
     <string name="total_clones">共 %d 个</string>
     <string name="add_clone">添加分身</string>
+    <string name="clone_open">打开</string>
+    <string name="clone_view">查看</string>
+    <string name="clone_add">添加</string>
     <string name="running">运行中</string>
     <string name="unknown_app">未知应用</string>
     <string name="storage_permission_title">需要存储权限</string>

@@ -82,7 +82,11 @@ class AppsFragment : Fragment() {
             mAdapter =
                 RVAdapter<AppInfo>(
                     requireContext(),
-                    AppsAdapter(spaceId) { data -> showActionSheet(data) }
+                    AppsAdapter(
+                        spaceId,
+                        onMoreClick = { data -> showActionSheet(data) },
+                        onOpenClick = { data -> openCloneCard(data) }
+                    )
                 ).bind(viewBinding.recyclerView)
 
             viewBinding.recyclerView.adapter = mAdapter
@@ -167,30 +171,34 @@ class AppsFragment : Fragment() {
             val itemTouchHelper = ItemTouchHelper(touchCallBack)
             itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
 
-            mAdapter.setItemClickListener { _, data, _ ->
-                try {
-                    if (data.packageName == AppsAdapter.ADD_PACKAGE) {
-                        (requireActivity() as? MainActivity)?.openAddApp(spaceId)
-                        return@setItemClickListener
-                    }
-                    if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
-                        com.aiyakuaile.clonespace.view.gms.GmsServicesActivity
-                            .start(requireContext(), spaceId)
-                        return@setItemClickListener
-                    }
-                    showLoading()
-                    viewModel.launchApk(data.packageName, userID)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error launching app: ${e.message}")
-                    hideLoading()
-                }
-            }
+            // Card body tap opens too (icon = more menu, button = open;
+            // child clicks consume, so no double trigger).
+            mAdapter.setItemClickListener { _, data, _ -> openCloneCard(data) }
 
             return viewBinding.root
         } catch (e: Exception) {
             Log.e(TAG, "Error in onCreateView: ${e.message}")
             
             return View(requireContext())
+        }
+    }
+
+    private fun openCloneCard(data: AppInfo) {
+        try {
+            if (data.packageName == AppsAdapter.ADD_PACKAGE) {
+                (requireActivity() as? MainActivity)?.openAddApp(spaceId)
+                return
+            }
+            if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
+                com.aiyakuaile.clonespace.view.gms.GmsServicesActivity
+                    .start(requireContext(), spaceId)
+                return
+            }
+            showLoading()
+            viewModel.launchApk(data.packageName, userID)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error launching app: ${e.message}")
+            hideLoading()
         }
     }
 
