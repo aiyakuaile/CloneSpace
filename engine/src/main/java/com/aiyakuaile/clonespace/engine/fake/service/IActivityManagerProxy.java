@@ -155,10 +155,28 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                         || auth.equals("com.google.android.gms.chimera")
                         || auth.equals("com.huawei.android.launcher.settings")
                         || auth.equals("com.hihonor.android.launcher.settings")) {
-                    content = method.invoke(who, args);
-                    ContentProviderDelegate.update(content, (String) auth);
-                    return content;
-                } else {
+                    try {
+                        content = method.invoke(who, args);
+                    } catch (Throwable t) {
+                        // Real Google providers can reject the host uid
+                        // (e.g. AppDoctorProvider requires INTERNAL_BROADCAST).
+                        // Fall through to the virtual provider below instead
+                        // of throwing SecurityException into the guest.
+                        Throwable cause = t instanceof java.lang.reflect.InvocationTargetException
+                                ? ((java.lang.reflect.InvocationTargetException) t).getCause() : t;
+                        if (!(cause instanceof SecurityException)) {
+                            throw t;
+                        }
+                        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                                "getContentProvider real denied, virtual fallback auth=" + auth);
+                        content = null;
+                    }
+                    if (content != null) {
+                        ContentProviderDelegate.update(content, (String) auth);
+                        return content;
+                    }
+                }
+                {
                     
 
                     ProviderInfo providerInfo = CloneSpaceCore.getBPackageManager()

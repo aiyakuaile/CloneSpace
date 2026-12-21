@@ -38,6 +38,7 @@ import com.aiyakuaile.clonespace.engine.fake.service.IJobServiceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ILauncherAppsProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ILocationManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ILocaleManagerProxy;
+import com.aiyakuaile.clonespace.engine.fake.service.ISafetyCenterManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IMediaRouterServiceProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IMediaSessionManagerProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.IAudioServiceProxy;
@@ -179,6 +180,11 @@ public class HookManager {
                 } catch (Throwable t) {
                     Slog.e(TAG, "ILocaleManagerProxy unavailable, skipping", t);
                 }
+            }
+            try {
+                addInjector(new ISafetyCenterManagerProxy());
+            } catch (Throwable t) {
+                Slog.e(TAG, "ISafetyCenterManagerProxy unavailable, skipping", t);
             }
             addInjector(new IPowerManagerProxy());
             addInjector(new IContextHubServiceProxy());
