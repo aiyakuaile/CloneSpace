@@ -20,25 +20,25 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
--keep class top.niunaijun.blackbox.** {*; }
--keep class top.niunaijun.jnihook.** {*; }
+-keep class com.aiyakuaile.clonespace.engine.** {*; }
+-keep class com.aiyakuaile.clonespace.engine.jnihook.** {*; }
 -keep class mirror.** {*; }
 -keep class android.** {*; }
 -keep class com.android.** {*; }
 
--keep class top.niunaijun.blackreflection.** {*; }
--keep @top.niunaijun.blackreflection.annotation.BClass class * {*;}
--keep @top.niunaijun.blackreflection.annotation.BClassName class * {*;}
--keep @top.niunaijun.blackreflection.annotation.BClassNameNotProcess class * {*;}
+-keep class com.aiyakuaile.clonespace.reflection.** {*; }
+-keep @com.aiyakuaile.clonespace.reflection.annotation.BClass class * {*;}
+-keep @com.aiyakuaile.clonespace.reflection.annotation.BClassName class * {*;}
+-keep @com.aiyakuaile.clonespace.reflection.annotation.BClassNameNotProcess class * {*;}
 -keepclasseswithmembernames class * {
-    @top.niunaijun.blackreflection.annotation.BField.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BFieldNotProcess.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BFieldSetNotProcess.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BFieldCheckNotProcess.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BMethod.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BStaticField.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BStaticMethod.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BMethodCheckNotProcess.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BConstructor.* <methods>;
-    @top.niunaijun.blackreflection.annotation.BConstructorNotProcess.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BField.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BFieldNotProcess.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BFieldSetNotProcess.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BFieldCheckNotProcess.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BMethod.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BStaticField.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BStaticMethod.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BMethodCheckNotProcess.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BConstructor.* <methods>;
+    @com.aiyakuaile.clonespace.reflection.annotation.BConstructorNotProcess.* <methods>;
 }

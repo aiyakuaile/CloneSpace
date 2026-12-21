@@ -26,6 +26,6 @@ dependencyResolutionManagement {
 rootProject.name = "CloneSpace"
 
 include ':app'
-include(":black-reflection")
+include(":reflection")
 include(":compiler")
-include ':Bcore'
+include ':engine'

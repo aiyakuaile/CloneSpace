@@ -10,9 +10,9 @@ before redistribution beyond this repository.
 ## Vendored / linked native code
 
 - Dobby (inline-hook library, prebuilt static lib
-  `Bcore/src/main/cpp/Dobby/arm64-v8a/libdobby.a`) — Apache-2.0 (per audit;
+  `engine/src/main/cpp/Dobby/arm64-v8a/libdobby.a`) — Apache-2.0 (per audit;
   to be replaced by a from-source build, see README roadmap).
-- xDL (vendored source under `Bcore/src/main/cpp/xdl/`) — MIT (per audit).
+- xDL (vendored source under `engine/src/main/cpp/xdl/`) — MIT (per audit).
 
 ## Gradle dependencies
 

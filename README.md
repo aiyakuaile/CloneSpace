@@ -49,7 +49,6 @@
 
 [Apache License 2.0](LICENSE)。
 
-CloneSpace 基于开源项目 BlackBox / NewBlackbox（Apache-2.0）开发，引擎内部包名
-`top.niunaijun.blackbox` 按上游保留。相对于上游的主要修改：移除日志上传与外部链接、
-最低版本抬至 Android 13、仅 arm64、改名与新 applicationId、新的构建流水线。
+CloneSpace 基于开源项目 BlackBox / NewBlackbox（Apache-2.0）开发。相对于上游的主要修改：移除日志上传与外部链接、
+最低版本抬至 Android 13、仅 arm64、全面改名（包名/模块/原生库）与新 applicationId、新的构建流水线。
 第三方组件见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES)，归属声明见 [NOTICE](NOTICE)。

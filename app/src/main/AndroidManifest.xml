@@ -25,7 +25,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BlackBox"
+        android:theme="@style/Theme.CloneSpace"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="n">
         <activity
@@ -63,7 +63,7 @@
         </activity>
 
         <!-- Exposes files copied out of a clone space for external
-             sharing (see ExternalIntentForwarder in Bcore). -->
+             sharing (see ExternalIntentForwarder in engine). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
