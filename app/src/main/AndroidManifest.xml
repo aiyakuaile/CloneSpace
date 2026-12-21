@@ -48,10 +48,15 @@
             android:exported="false"
             android:launchMode="singleTop" />
         <activity android:name=".view.gms.GmsManagerActivity" />
+        <!-- Host gets its own recents card, separate from every clone
+             document task (stub affinity is engine.task_affinity). -->
         <activity
             android:name=".view.main.WelcomeActivity"
+            android:documentLaunchMode="never"
+            android:excludeFromRecents="false"
             android:exported="true"
             android:launchMode="singleTop"
+            android:taskAffinity="com.aiyakuaile.clonespace.host"
             android:theme="@style/WelcomeTheme">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -71,7 +76,10 @@
             android:exported="false" />
 
         <activity android:name=".view.main.MainActivity"
-            android:exported="true">
+            android:documentLaunchMode="never"
+            android:excludeFromRecents="false"
+            android:exported="true"
+            android:taskAffinity="com.aiyakuaile.clonespace.host">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>

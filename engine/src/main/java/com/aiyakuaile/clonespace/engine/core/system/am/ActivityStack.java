@@ -141,8 +141,20 @@ public class ActivityStack {
         }
 
         
+        // Root launch (home tap / desktop shortcut / notification): the
+        // found task must belong to THIS clone. Task lookup is by guest
+        // taskAffinity only, and affinities collide across apps (empty or
+        // shared strings), which used to drop clone B into clone A's task
+        // so recents collapsed to a single card.
+        boolean rootLaunch = newTask && resultTo == null && sourceRecord == null;
+        if (rootLaunch && taskRecord != null && taskRecord.rootIntent != null
+                && taskRecord.rootIntent.getComponent() != null
+                && !activityInfo.packageName.equals(taskRecord.rootIntent.getComponent().getPackageName())) {
+            taskRecord = null;
+        }
+
         if (taskRecord == null || taskRecord.needNewTask()) {
-            return startActivityInNewTaskLocked(userId, intent, activityInfo, resultTo, launchModeFlags);
+            return startActivityInNewTaskLocked(userId, intent, activityInfo, resultTo, launchModeFlags, rootLaunch);
         }
         
         mAms.moveTaskToFront(taskRecord.id, 0);
@@ -287,20 +299,53 @@ public class ActivityStack {
         return getStartStubActivityIntentInner(intent, targetApp.bpid, userId, stubRecord, info);
     }
 
+    /** Document identity of one clone: one recents card per space+package. */
+    static android.net.Uri cloneTaskUri(int userId, String packageName) {
+        return android.net.Uri.parse("clonespace://clone/" + userId + "/" + packageName);
+    }
+
+    /**
+     * Bring this clone's existing recents task to front, if the system
+     * still has it. Covers relaunch after our in-memory task bookkeeping
+     * lost sync (server restart, synchronizeTasks pruning); without this,
+     * MULTIPLE_TASK below would stack a duplicate card for the same clone.
+     */
+    private boolean moveExistingCloneTaskToFront(int userId, String packageName) {
+        try {
+            android.net.Uri uri = cloneTaskUri(userId, packageName);
+            for (ActivityManager.AppTask task : mAms.getAppTasks()) {
+                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                if (info != null && info.baseIntent != null && uri.equals(info.baseIntent.getData())) {
+                    task.moveToFront();
+                    return true;
+                }
+            }
+        } catch (Throwable e) {
+            Log.w(TAG, "moveExistingCloneTaskToFront failed", e);
+        }
+        return false;
+    }
+
     private int startActivityInNewTaskLocked(int userId, Intent intent, ActivityInfo
-            activityInfo, IBinder resultTo, int launchMode) {
+            activityInfo, IBinder resultTo, int launchMode, boolean rootLaunch) {
+        // Relaunch of an already-open clone resumes its card/page instead
+        // of creating a second document for the same clone.
+        if (rootLaunch && moveExistingCloneTaskToFront(userId, activityInfo.packageName)) {
+            return 0;
+        }
         ActivityRecord record = newActivityRecord(intent, activityInfo, resultTo, userId);
         Intent shadow = startActivityProcess(userId, intent, activityInfo, record);
 
-        // One recents document per clone (space + package + root activity):
-        // unique data URI is the document identity so different clones get
-        // separate tasks. Relaunch resume is handled above via
-        // moveTaskToFront, so a fresh document here means a genuinely new
-        // task; MULTIPLE_TASK prevents the system delivering this stub
-        // shadow intent to an existing guest root activity.
+        // One recents document per clone (space + package): the stub
+        // activities declare documentLaunchMode="intoExisting", and the
+        // unique data URI is the document identity, so host + each clone
+        // get separate recents cards. MULTIPLE_TASK prevents the system
+        // delivering this stub shadow intent into an existing task that
+        // merely shares the stub taskAffinity; same-clone relaunch is
+        // deduped above via getAppTasks/moveToFront.
         shadow.setAction(Intent.ACTION_MAIN);
-        shadow.setData(android.net.Uri.parse("clonespace://task/"
-                + userId + "/" + activityInfo.packageName + "/" + activityInfo.name));
+        shadow.addCategory(Intent.CATEGORY_LAUNCHER);
+        shadow.setData(cloneTaskUri(userId, activityInfo.packageName));
         shadow.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

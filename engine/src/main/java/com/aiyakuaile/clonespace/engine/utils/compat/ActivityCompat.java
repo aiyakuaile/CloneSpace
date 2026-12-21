@@ -50,24 +50,20 @@ public class ActivityCompat {
             Intent intent = activity.getIntent();
             ApplicationInfo applicationInfo = baseContext.getApplicationInfo();
             PackageManager pm = activity.getPackageManager();
-            if (intent != null && activity.isTaskRoot()) {
+            if (intent != null) {
                 try {
-                    // Guest app label (base context info may be the host's).
+                    // Every guest activity (not only task root) stamps the
+                    // clone's own label+icon, so the clone's recents card
+                    // never shows the host shell name/icon. Icon is filled
+                    // from guest ApplicationInfo by TaskDescriptionCompat;
+                    // resolving it here could yield the host icon.
                     String label = TaskDescriptionCompat.getTaskDescriptionLabel(
                             CloneSpaceCore.getUserId(), null);
                     if (label == null || label.isEmpty()) {
                         label = String.valueOf(applicationInfo.loadLabel(pm));
                     }
-
-                    Bitmap icon = null;
-                    Drawable drawable = getActivityIcon(activity);
-                    if (drawable != null) {
-                        ActivityManager am = (ActivityManager) baseContext.getSystemService(Context.ACTIVITY_SERVICE);
-                        int iconSize = am.getLauncherLargeIconSize();
-                        icon = DrawableUtils.drawableToBitmap(drawable, iconSize, iconSize);
-                    }
-
-                    activity.setTaskDescription(new ActivityManager.TaskDescription(label, icon));
+                    activity.setTaskDescription(TaskDescriptionCompat.fix(
+                            new ActivityManager.TaskDescription(label, (Bitmap) null)));
                 } catch (Throwable e) {
                     e.printStackTrace();
                 }
