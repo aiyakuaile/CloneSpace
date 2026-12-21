@@ -17,10 +17,17 @@ class GmsRepository {
 
         CloneSpaceCore.get().users.forEach {
             val userId = it.id
-            val userName =
-                AppManager.mRemarkSharedPreferences.getString("Remark$userId", "User $userId") ?: ""
+            // Same naming as home: Space N (userId+1), custom remark appended.
+            val remark = AppManager.mRemarkSharedPreferences.getString("Remark$userId", null)
+            val spaceName = getString(R.string.space_name, userId + 1)
+            val userName = if (remark.isNullOrBlank() || remark == "User $userId") {
+                spaceName
+            } else {
+                "$spaceName · $remark"
+            }
             val isInstalled = CloneSpaceCore.get().isInstallGms(userId)
-            val bean = GmsBean(userId, userName, isInstalled)
+            val version = if (isInstalled) CloneSpaceCore.get().getGmsVersion(userId) else null
+            val bean = GmsBean(userId, userName, isInstalled, version)
             userList.add(bean)
         }
 
@@ -32,9 +39,12 @@ class GmsRepository {
         mUpdateInstalledLiveData: MutableLiveData<GmsInstallBean>
     ) {
         val installResult = CloneSpaceCore.get().installGms(userID)
+        if (installResult.success) {
+            stopClonesInSpace(userID)
+        }
 
         val result = if (installResult.success) {
-            getString(R.string.install_success)
+            getString(R.string.gms_install_done_restart)
         } else {
             getString(R.string.install_fail, installResult.msg)
         }
@@ -50,6 +60,9 @@ class GmsRepository {
         var isSuccess = false
         if (CloneSpaceCore.get().isInstallGms(userID)) {
             isSuccess = CloneSpaceCore.get().uninstallGms(userID)
+            if (isSuccess) {
+                stopClonesInSpace(userID)
+            }
         }
 
         val result = if (isSuccess) {
@@ -61,5 +74,15 @@ class GmsRepository {
         val bean = GmsInstallBean(userID,isSuccess,result)
 
         mUpdateInstalledLiveData.postValue(bean)
+    }
+
+    // Running clones cache "no Play services"; stop them so reopening re-checks.
+    private fun stopClonesInSpace(userID: Int) {
+        try {
+            CloneSpaceCore.get().getInstalledPackages(0, userID).forEach { pi ->
+                CloneSpaceCore.get().stopPackage(pi.packageName, userID)
+            }
+        } catch (ignored: Throwable) {
+        }
     }
 }

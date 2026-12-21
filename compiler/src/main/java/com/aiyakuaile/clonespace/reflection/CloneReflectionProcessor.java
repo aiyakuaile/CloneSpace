@@ -1,6 +1,5 @@
 package com.aiyakuaile.clonespace.reflection;
 
-import com.google.auto.service.AutoService;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -35,7 +34,7 @@ import com.aiyakuaile.clonespace.reflection.proxy.CloneReflectionInterfaceProxy;
 import com.aiyakuaile.clonespace.reflection.proxy.CloneReflectionProxy;
 
 
-@AutoService(Processor.class)
+// Registered manually in META-INF/services (AutoService generation proved unreliable in CI cache).
 public class CloneReflectionProcessor extends AbstractProcessor {
 
     private Map<String, CloneReflectionProxy> mCloneReflectionProxies;

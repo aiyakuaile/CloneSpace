@@ -53,7 +53,6 @@ import com.aiyakuaile.clonespace.engine.fake.service.MediaRecorderClassProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.SQLiteDatabaseProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.ClassLoaderProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.FileSystemProxy;
-import com.aiyakuaile.clonespace.engine.fake.service.GmsProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.LevelDbProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.DeviceIdProxy;
 import com.aiyakuaile.clonespace.engine.fake.service.GoogleAccountManagerProxy;
@@ -142,7 +141,7 @@ public class HookManager {
             addInjector(new SQLiteDatabaseProxy());
             addInjector(new ClassLoaderProxy());
             addInjector(new FileSystemProxy());
-            addInjector(new GmsProxy());
+            // GmsProxy removed: there is no "gms" system service; injecting a dead binder broke GMS lookups.
             addInjector(new LevelDbProxy());
             addInjector(new DeviceIdProxy());
             addInjector(new GoogleAccountManagerProxy());

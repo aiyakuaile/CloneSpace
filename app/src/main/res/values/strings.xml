@@ -200,4 +200,7 @@
     <string name="log_error_count">%d errors</string>
     <string name="log_error_position">Error %d / %d</string>
     <string name="log_no_errors">No errors</string>
+    <string name="gms_status_installed">Google Play services %s installed</string>
+    <string name="gms_status_not_installed">Google Play services not installed</string>
+    <string name="gms_install_done_restart">Google services enabled. Clones in this space were stopped; reopen them to apply.</string>
 </resources>

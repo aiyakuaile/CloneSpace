@@ -307,6 +307,10 @@ public class PackageManagerCompat {
         ai.splitSourceDirs = p.splitCodePaths;
         ai.splitPublicSourceDirs = p.splitCodePaths;
         ai.uid = p.mExtras.appId;
+        // GoogleApiAvailability returns SERVICE_DISABLED when GMS looks disabled.
+        if (com.aiyakuaile.clonespace.engine.core.GmsCore.isGoogleAppOrService(p.packageName)) {
+            ai.enabled = true;
+        }
 
 
         if (BuildCompat.isL()) {

@@ -1243,6 +1243,10 @@ public class CloneSpaceCore extends ClientConfiguration {
         return GmsCore.isSupportGms();
     }
 
+    public String getGmsVersion(int userId) {
+        return GmsCore.getGmsVersion(userId);
+    }
+
     public boolean isInstallGms(int userId) {
         return GmsCore.isInstalledGoogleService(userId);
     }

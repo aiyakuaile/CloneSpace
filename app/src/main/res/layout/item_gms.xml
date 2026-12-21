@@ -11,15 +11,30 @@
         android:orientation="horizontal"
         android:padding="18dp">
 
-    <TextView
-            android:id="@+id/tvTitle"
+    <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="@color/primary_text"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            tools:text="User1" />
+            android:orientation="vertical">
+
+        <TextView
+                android:id="@+id/tvTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/primary_text"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="Space 1" />
+
+        <TextView
+                android:id="@+id/tvSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/secondary_text"
+                android:textSize="13sp"
+                tools:text="Google Play services not installed" />
+    </LinearLayout>
 
     <Switch
             android:id="@+id/checkbox"

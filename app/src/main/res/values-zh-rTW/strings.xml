@@ -200,4 +200,7 @@
     <string name="log_error_count">%d 處報錯</string>
     <string name="log_error_position">報錯 %d / %d</string>
     <string name="log_no_errors">無報錯</string>
+    <string name="gms_status_installed">已安裝 Google Play 服務 %s</string>
+    <string name="gms_status_not_installed">未安裝 Google Play 服務</string>
+    <string name="gms_install_done_restart">Google 服務已開啟，該空間分身已停止，重新開啟即可生效</string>
 </resources>

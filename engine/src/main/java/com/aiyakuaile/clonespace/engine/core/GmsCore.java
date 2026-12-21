@@ -1,5 +1,7 @@
 package com.aiyakuaile.clonespace.engine.core;
 
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
 import java.util.HashSet;
@@ -47,16 +49,26 @@ public class GmsCore {
         return GOOGLE_APP.contains(str) || GOOGLE_SERVICE.contains(str);
     }
 
+    // Core packages YouTube/GoogleApiAvailability actually checks. Optional
+    // packages failing must not roll back the whole GMS environment.
+    private static final String[] CORE_PACKAGES = {GMS_PKG, GSF_PKG, VENDING_PKG};
+
+    private static boolean hostHas(String packageName) {
+        try {
+            CloneSpaceCore.getContext().getPackageManager().getApplicationInfo(packageName, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
     private static InstallResult installPackages(Set<String> list, int userId) {
         CloneSpaceCore cloneSpaceCore = CloneSpaceCore.get();
         for (String packageName : list) {
             if (cloneSpaceCore.isInstalled(packageName, userId)) {
                 continue;
             }
-            try {
-                CloneSpaceCore.getContext().getPackageManager().getApplicationInfo(packageName, 0);
-            } catch (PackageManager.NameNotFoundException e) {
-                
+            if (!hostHas(packageName)) {
                 continue;
             }
             InstallResult installResult = cloneSpaceCore.installPackageAsUser(packageName, userId);
@@ -75,17 +87,45 @@ public class GmsCore {
     }
 
     public static InstallResult installGApps(int userId) {
-        Set<String> googleApps = new HashSet<>();
-
-        googleApps.addAll(GOOGLE_SERVICE);
-        googleApps.addAll(GOOGLE_APP);
-
-        InstallResult installResult = installPackages(googleApps, userId);
-        if (!installResult.success) {
-            uninstallGApps(userId);
-            return installResult;
+        // 1) Core first: gms + gsf + vending. Missing on host = cannot enable.
+        for (String core : CORE_PACKAGES) {
+            if (!hostHas(core)) {
+                InstallResult r = new InstallResult();
+                return r.installError(core, "Host device has no " + core);
+            }
         }
-        return installResult;
+        Set<String> coreSet = new HashSet<>();
+        java.util.Collections.addAll(coreSet, CORE_PACKAGES);
+        InstallResult coreResult = installPackages(coreSet, userId);
+        if (!coreResult.success) {
+            return coreResult;
+        }
+        // 2) Optional Google packages: best effort, failures are tolerated
+        //    (previously one optional failure uninstalled everything).
+        Set<String> optional = new HashSet<>();
+        optional.addAll(GOOGLE_SERVICE);
+        optional.addAll(GOOGLE_APP);
+        optional.removeAll(coreSet);
+        installPackages(optional, userId);
+        // 3) Verify the guest-visible result: installed in this space and
+        //    resolvable through the virtual package manager.
+        if (!isInstalledGoogleService(userId)
+                || CloneSpaceCore.getBPackageManager().getPackageInfo(GMS_PKG, 0, userId) == null) {
+            InstallResult r = new InstallResult();
+            return r.installError(GMS_PKG, "GMS installed but not visible in space " + (userId + 1));
+        }
+        return new InstallResult();
+    }
+
+    /** Installed GMS versionName in a space, or null if not installed. */
+    public static String getGmsVersion(int userId) {
+        try {
+            PackageInfo pi = CloneSpaceCore.getBPackageManager()
+                    .getPackageInfo(GMS_PKG, 0, userId);
+            return pi == null ? null : pi.versionName;
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     public static void uninstallGApps(int userId) {
@@ -101,8 +141,10 @@ public class GmsCore {
 
     public static boolean isSupportGms() {
         try {
-            CloneSpaceCore.getPackageManager().getPackageInfo(GMS_PKG, 0);
-            return true;
+            ApplicationInfo ai = CloneSpaceCore.getPackageManager()
+                    .getApplicationInfo(GMS_PKG, 0);
+            // Present but disabled on host (common on CN ROMs) cannot be cloned usefully.
+            return ai.enabled;
         } catch (PackageManager.NameNotFoundException ignored) {
         }
         return false;

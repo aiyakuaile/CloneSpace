@@ -21,6 +21,11 @@ class GmsAdapter : RVHolderFactory() {
         private val binding = ItemGmsBinding.bind(itemView)
         override fun setContent(item: GmsBean, isSelected: Boolean, payload: Any?) {
             binding.tvTitle.text = item.userName
+            binding.tvSubtitle.text = if (item.isInstalledGms) {
+                itemView.context.getString(R.string.gms_status_installed, item.gmsVersion ?: "")
+            } else {
+                itemView.context.getString(R.string.gms_status_not_installed)
+            }
             binding.checkbox.isChecked = item.isInstalledGms
             binding.checkbox.setOnCheckedChangeListener  { buttonView, _ ->
                 if(buttonView.isPressed){
