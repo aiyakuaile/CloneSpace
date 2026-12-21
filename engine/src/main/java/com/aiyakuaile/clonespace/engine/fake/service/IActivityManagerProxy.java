@@ -31,6 +31,7 @@ import black.android.util.BRSingleton;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.app.BActivityThread;
 import com.aiyakuaile.clonespace.engine.core.env.AppSystemEnv;
+import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
 import com.aiyakuaile.clonespace.engine.entity.AppConfig;
 import com.aiyakuaile.clonespace.engine.entity.am.RunningAppProcessInfo;
 import com.aiyakuaile.clonespace.engine.entity.am.RunningServiceInfo;
