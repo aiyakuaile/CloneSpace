@@ -215,13 +215,4 @@
     <string name="fake_location_search_no_result">沒有找到這個地點</string>
     <string name="fake_location_search_failed">搜尋失敗，請檢查網路</string>
     <string name="fake_location_searching">搜尋中…</string>
-    <string name="slot_test_title">多任務卡片測試</string>
-    <string name="slot_test_summary">打開兩個預置槽位，看多任務是否獨立卡片</string>
-    <string name="slot_test_slot_1">槽位1</string>
-    <string name="slot_test_slot_2">槽位2</string>
-    <string name="slot_test_slot">槽位%1$d</string>
-    <string name="slot_test_hint">這是槽位%1$d。打開多任務：宿主、槽位1、槽位2 應是三張獨立卡片。</string>
-    <string name="slot_test_open_other">打開槽位%1$d</string>
-    <string name="slot_test_back_host">返回分身空間</string>
-    <string name="slot_test_open_slot">打開槽位%1$d</string>
 </resources>

@@ -268,28 +268,6 @@ class SettingFragment : PreferenceFragmentCompat() {
             UpdateChecker.check(requireActivity(), manual = true)
             true
         }
-        val slotTestPreference: Preference = findPreference("slot_test")!!
-        slotTestPreference.setOnPreferenceClickListener {
-            val items = arrayOf(
-                getString(R.string.slot_test_open_slot, 1),
-                getString(R.string.slot_test_open_slot, 2)
-            )
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.slot_test_title)
-                .setItems(items) { _, which ->
-                    val target = if (which == 0) {
-                        com.aiyakuaile.clonespace.view.slot.SlotTestActivity1::class.java
-                    } else {
-                        com.aiyakuaile.clonespace.view.slot.SlotTestActivity2::class.java
-                    }
-                    startActivity(
-                        Intent(requireContext(), target)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }
-                .show()
-            true
-        }
     }
 
     private fun initDeviceProfile() {

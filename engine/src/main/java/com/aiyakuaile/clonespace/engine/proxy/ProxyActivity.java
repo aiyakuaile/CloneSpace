@@ -28,15 +28,6 @@ public class ProxyActivity extends Activity {
         }
         super.onCreate(savedInstanceState);
         Log.d(TAG, "onCreate");
-        // Stub activity actually instantiated means the HCallback swap
-        // did not replace it with the guest activity; this fallback
-        // finish()+startActivity path is where tasks end up empty.
-        try {
-            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
-                    "stub activity onCreate (swap missed): "
-                            + getClass().getName() + " taskId=" + getTaskId());
-        } catch (Throwable ignored) {
-        }
         finish();
 
         HookManager.get().checkEnv(HCallbackProxy.class);

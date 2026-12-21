@@ -30,7 +30,6 @@ import black.android.app.BRActivityManagerNative;
 import black.android.app.BRIActivityManager;
 import black.com.android.internal.BRRstyleable;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
-import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
 import com.aiyakuaile.clonespace.engine.core.system.BProcessManagerService;
 import com.aiyakuaile.clonespace.engine.core.system.ProcessRecord;
 import com.aiyakuaile.clonespace.engine.core.system.pm.BPackageManagerService;
@@ -322,34 +321,12 @@ public class ActivityStack {
         try {
             android.net.Uri uri = cloneTaskUri(userId, packageName);
             java.util.List<ActivityManager.AppTask> appTasks = mAms.getAppTasks();
-            StringBuilder taskDump = new StringBuilder();
-            for (ActivityManager.AppTask t : appTasks) {
-                ActivityManager.RecentTaskInfo ti = t.getTaskInfo();
-                taskDump.append('[');
-                if (ti == null) {
-                    taskDump.append('?');
-                } else {
-                    taskDump.append("id=").append(ti.id)
-                            .append(" base=").append(ti.baseIntent == null
-                                    ? null : ti.baseIntent.getComponent())
-                            .append(" data=").append(ti.baseIntent == null
-                                    ? null : ti.baseIntent.getData())
-                            .append(" top=").append(ti.topActivity)
-                            .append(" n=").append(ti.numActivities)
-                            .append(" label=").append(ti.taskDescription == null
-                                    ? null : ti.taskDescription.getLabel());
-                }
-                taskDump.append(']');
-            }
-            CloneLog.serverBreadcrumb(userId, packageName,
-                    "recents tasks=" + appTasks.size() + " " + taskDump);
             // Zombie sweep: retained empty clone tasks accumulate
             // (autoRemoveFromRecents was false + MULTIPLE_TASK forced a
             // new document per launch; device log showed 12 tasks, clone
             // tasks n=0). Remove every empty task that is ours (clone
             // document URI or stub base component), not just this
             // clone's, so recents shows live cards only.
-            int removedZombies = 0;
             for (ActivityManager.AppTask task : appTasks) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
                 if (info == null || info.baseIntent == null) {
@@ -371,27 +348,14 @@ public class ActivityStack {
                 if (empty && ours) {
                     try {
                         task.finishAndRemoveTask();
-                        removedZombies++;
                     } catch (Throwable ignored) {
                     }
                 }
-            }
-            if (removedZombies > 0) {
-                int remaining = -1;
-                try {
-                    remaining = mAms.getAppTasks().size();
-                } catch (Throwable ignored) {
-                }
-                CloneLog.serverBreadcrumb(userId, packageName,
-                        "recents zombie cleanup removed=" + removedZombies
-                                + " tasksAfter=" + remaining);
             }
             for (ActivityManager.AppTask task : appTasks) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
                 if (info != null && info.baseIntent != null && uri.equals(info.baseIntent.getData())) {
                     if (info.topActivity == null || info.numActivities <= 0) {
-                        CloneLog.serverBreadcrumb(userId, packageName,
-                                "dedupe: empty retained task removed, relaunching");
                         task.finishAndRemoveTask();
                         continue;
                     }
@@ -404,13 +368,9 @@ public class ActivityStack {
                     boolean guestAlive = proc != null && proc.bActivityThread != null
                             && proc.bActivityThread.asBinder().isBinderAlive();
                     if (!guestAlive) {
-                        CloneLog.serverBreadcrumb(userId, packageName,
-                                "dedupe: task exists but guest process dead, removing task and relaunching");
                         task.finishAndRemoveTask();
                         continue;
                     }
-                    CloneLog.serverBreadcrumb(userId, packageName,
-                            "dedupe: existing live task moved to front");
                     task.moveToFront();
                     return true;
                 }
@@ -431,33 +391,9 @@ public class ActivityStack {
         ActivityRecord record = newActivityRecord(intent, activityInfo, resultTo, userId);
         Intent shadow = startActivityProcess(userId, intent, activityInfo, record);
 
-        // One recents card per clone, WeChat AppBrandUI style: a
-        // REGULAR affinity task per slot, not a document task.
-        // WeChat mini programs each occupy a pre-declared
-        // AppBrandUI<N> activity with its own process and
-        // taskAffinity (".AppBrandUI<N>"), launched into its own
-        // task, with TaskDescription set dynamically -- and vivo
-        // shows each as a separate recents card. Our earlier
-        // document model (documentLaunchMode="always" +
-        // NEW_DOCUMENT | MULTIPLE_TASK) created real tasks too
-        // (log: tasks=2/12) but vivo's recents UI folded them into
-        // one card, consistent with document tasks being grouped
-        // as documents of one app. So stubs now declare
-        // documentLaunchMode="never" and root launch is plain
-        // NEW_TASK: the per-slot taskAffinity (p0..p49) + distinct
-        // stub component make the system create/find that slot's
-        // own task, exactly like AppBrandUI<N>. We cannot copy
-        // WeChat's launchMode="singleTask" though: a mini program
-        // is one activity, while every guest activity in a clone
-        // maps to the same stub component, so singleTask would
-        // clear the clone's back stack on each navigation.
-        // Duplicate cards for the same clone are prevented by the
-        // getAppTasks dedupe above (baseIntent data URI match).
-        // No CATEGORY_LAUNCHER: that would mark the stub task as a
-        // root launcher task and invite OEM recents grouping.
-        // Non-root new tasks (guest singleInstance/singleTask
-        // internals) get a distinct data identity so they never
-        // alias the clone root card or get resumed by the dedupe.
+        // Plain NEW_TASK affinity task per slot (no document mode);
+        // data URI is the dedupe identity, non-root tasks get a
+        // distinct URI so they never alias the clone root task.
         shadow.setAction(Intent.ACTION_MAIN);
         android.net.Uri documentUri = cloneTaskUri(userId, activityInfo.packageName);
         if (!rootLaunch) {
@@ -468,41 +404,7 @@ public class ActivityStack {
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         shadow.addFlags(launchMode);
 
-        CloneLog.serverBreadcrumb(userId, activityInfo.packageName,
-                "root launch shadow=" + shadow.getComponent()
-                        + " uri=" + documentUri + " root=" + rootLaunch);
         CloneSpaceCore.getContext().startActivity(shadow);
-        if (rootLaunch) {
-            // Snapshot tasks after the launch settles: expected final
-            // state is host 1 + one document task per clone, each with
-            // distinct base component/data/label. The pre-launch dump
-            // alone cannot show whether the clone task was created or
-            // the Launcher trampoline task lingered.
-            final int fUserId = userId;
-            final String fPkg = activityInfo.packageName;
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                try {
-                    StringBuilder sb = new StringBuilder();
-                    java.util.List<ActivityManager.AppTask> tasks = mAms.getAppTasks();
-                    for (ActivityManager.AppTask task : tasks) {
-                        ActivityManager.RecentTaskInfo ti = task.getTaskInfo();
-                        sb.append('[');
-                        if (ti != null) {
-                            sb.append("id=").append(ti.id)
-                              .append(" base=").append(ti.baseIntent == null ? null : ti.baseIntent.getComponent())
-                              .append(" data=").append(ti.baseIntent == null ? null : ti.baseIntent.getData())
-                              .append(" top=").append(ti.topActivity)
-                              .append(" n=").append(ti.numActivities)
-                              .append(" label=").append(ti.taskDescription == null ? null : ti.taskDescription.getLabel());
-                        }
-                        sb.append(']');
-                    }
-                    CloneLog.serverBreadcrumb(fUserId, fPkg,
-                            "recents after launch tasks=" + tasks.size() + " " + sb);
-                } catch (Throwable ignored) {
-                }
-            }, 1500);
-        }
         return 0;
     }
 
