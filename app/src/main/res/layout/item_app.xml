@@ -2,34 +2,33 @@
 <!-- Clone card: icon (tap = more menu), name, Open button. Nothing else. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
-        android:layout_height="126dp"
+        android:layout_height="142dp"
         android:background="@drawable/bg_clone_card"
         android:elevation="2dp"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp">
 
-    <!-- 48dp touch target around the 44dp icon; tap opens the more menu. -->
+    <!-- 60dp touch target around the 56dp icon; tap opens the more menu.
+         Icon shown as-is: no backdrop, no rounding clip. -->
     <FrameLayout
             android:id="@+id/iconFrame"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackgroundBorderless">
 
         <ImageView
                 android:id="@+id/icon"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_icon_clip"
-                android:clipToOutline="true"
                 android:contentDescription="@null"
-                android:scaleType="centerCrop" />
+                android:scaleType="fitCenter" />
     </FrameLayout>
 
     <TextView
@@ -41,7 +40,7 @@
             android:gravity="center"
             android:maxLines="1"
             android:textColor="@color/primary_text"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
     <TextView

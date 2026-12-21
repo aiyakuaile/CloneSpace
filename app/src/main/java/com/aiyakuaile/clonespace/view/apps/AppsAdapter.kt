@@ -63,7 +63,7 @@ class AppsAdapter(
         init {
             try {
                 
-                binding.icon.scaleType = ImageView.ScaleType.CENTER_CROP
+                binding.icon.scaleType = ImageView.ScaleType.FIT_CENTER
                 
                 
                 itemView.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -90,7 +90,7 @@ class AppsAdapter(
                     // Group tile: GMS glyph; icon and button both open the
                     // services list (no more menu for the group).
                     binding.icon.setImageResource(R.drawable.ic_set_gms)
-                    val pad = (10 * itemView.resources.displayMetrics.density).toInt()
+                    val pad = (12 * itemView.resources.displayMetrics.density).toInt()
                     binding.icon.setPadding(pad, pad, pad, pad)
                     binding.openBtn.setText(R.string.clone_view)
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
