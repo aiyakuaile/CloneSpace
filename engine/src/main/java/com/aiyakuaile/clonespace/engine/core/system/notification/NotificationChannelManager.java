@@ -31,7 +31,7 @@ public class NotificationChannelManager {
     private void registerAppChannel() {
         NotificationManager nm = (NotificationManager) CloneSpaceCore.getContext().getSystemService(Context.NOTIFICATION_SERVICE);
         String CHANNEL_ONE_ID = CloneSpaceCore.getContext().getPackageName();
-        String CHANNEL_ONE_NAME = "black-box-app";
+        String CHANNEL_ONE_NAME = CloneSpaceCore.getContext().getString(com.aiyakuaile.clonespace.engine.R.string.app_channel_name);
         APP_CHANNEL = new NotificationChannel(CHANNEL_ONE_ID,
                 CHANNEL_ONE_NAME, NotificationManager.IMPORTANCE_HIGH);
         APP_CHANNEL.enableLights(true);

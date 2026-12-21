@@ -13,6 +13,7 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.R;
 import com.aiyakuaile.clonespace.engine.utils.compat.BuildCompat;
 
 
@@ -20,8 +21,6 @@ public class DaemonService extends Service {
     public static final String TAG = "DaemonService";
     private static final int NOTIFY_ID = CloneSpaceCore.getHostPkg().hashCode();
     private static final String CHANNEL_ID = "clonespace_daemon_channel";
-    private static final String CHANNEL_NAME = "CloneSpace Daemon Service";
-    private static final String CHANNEL_DESCRIPTION = "Keeps CloneSpace core services running";
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -78,10 +77,10 @@ public class DaemonService extends Service {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
-                    CHANNEL_NAME,
+                    getString(R.string.daemon_channel_name),
                     NotificationManager.IMPORTANCE_LOW
                 );
-                channel.setDescription(CHANNEL_DESCRIPTION);
+                channel.setDescription(getString(R.string.daemon_channel_description));
                 channel.setShowBadge(false);
                 channel.setSound(null, null);
                 channel.enableVibration(false);
@@ -119,8 +118,8 @@ public class DaemonService extends Service {
     private Notification createNotification() {
         try {
             NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("CloneSpace Core")
-                .setContentText("Core services are running")
+                .setContentTitle(getString(R.string.daemon_notification_title))
+                .setContentText(getString(R.string.daemon_notification_text))
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setOngoing(true)

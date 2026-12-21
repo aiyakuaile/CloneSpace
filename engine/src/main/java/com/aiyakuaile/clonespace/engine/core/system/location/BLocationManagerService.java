@@ -61,10 +61,22 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
         }
     }
 
+    private BLocationConfig spaceConfig(int userId) {
+        return getOrCreateConfig(userId, BLocationManager.SPACE_PKG);
+    }
+
+    private boolean isSpaceEnabled(int userId) {
+        BLocationConfig space = spaceConfig(userId);
+        return space.pattern != BLocationManager.CLOSE_MODE && space.location != null;
+    }
+
     public int getPattern(int userId, String pkg) {
         synchronized (mLocationConfigs) {
-            BLocationConfig config = getOrCreateConfig(userId, pkg);
-            return config.pattern;
+            // Per-space virtual location applies to every app in the space.
+            if (!BLocationManager.SPACE_PKG.equals(pkg) && isSpaceEnabled(userId)) {
+                return BLocationManager.OWN_MODE;
+            }
+            return getOrCreateConfig(userId, pkg).pattern;
         }
     }
 
@@ -140,6 +152,9 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
 
     @Override
     public BCell getCell(int userId, String pkg) {
+        synchronized (mLocationConfigs) {
+            if (isSpaceEnabled(userId)) return null;
+        }
         BLocationConfig config = getOrCreateConfig(userId, pkg);
         switch (config.pattern) {
             case BLocationManager.OWN_MODE:
@@ -154,6 +169,9 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
 
     @Override
     public List<BCell> getAllCell(int userId, String pkg) {
+        synchronized (mLocationConfigs) {
+            if (isSpaceEnabled(userId)) return new java.util.ArrayList<>();
+        }
         BLocationConfig config = getOrCreateConfig(userId, pkg);
         switch (config.pattern) {
             case BLocationManager.OWN_MODE:
@@ -176,6 +194,11 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
 
     @Override
     public BLocation getLocation(int userId, String pkg) {
+        synchronized (mLocationConfigs) {
+            if (!BLocationManager.SPACE_PKG.equals(pkg) && isSpaceEnabled(userId)) {
+                return spaceConfig(userId).location;
+            }
+        }
         BLocationConfig config = getOrCreateConfig(userId, pkg);
         switch (config.pattern) {
             case BLocationManager.OWN_MODE:
@@ -233,26 +256,29 @@ public class BLocationManagerService extends IBLocationManagerService.Stub imple
     private void addTask(IBinder locationListener) {
         mThreadPool.execute(() -> {
             BLocation lastLocation = null;
-            long l = System.currentTimeMillis();
-            while (locationListener.pingBinder()) {
-                IInterface iInterface = BRILocationListenerStub.get().asInterface(locationListener);
+            long lastSent = 0;
+            while (locationListener.pingBinder()
+                    && mLocationListeners.containsKey(locationListener)) {
                 LocationRecord locationRecord = mLocationListeners.get(locationListener);
-                if (locationRecord == null)
-                    continue;
+                if (locationRecord == null) break;
                 BLocation location = getLocation(locationRecord.userId, locationRecord.packageName);
-                if (location == null)
-                    continue;
-                if (location.equals(lastLocation) && (System.currentTimeMillis() - l) < 3000) {
-                    try {
-                        Thread.sleep(1000);
-                    } catch (InterruptedException ignored) {
-                    }
-                    continue;
+                long now = System.currentTimeMillis();
+                if (location != null
+                        && (!location.equals(lastLocation) || now - lastSent >= 3000)) {
+                    lastLocation = location;
+                    lastSent = now;
+                    IInterface iInterface = BRILocationListenerStub.get().asInterface(locationListener);
+                    CloneSpaceCore.get().getHandler().post(
+                            () -> BRILocationListener.get(iInterface)
+                                    .onLocationChanged(location.convert2SystemLocation()));
                 }
-                lastLocation = location;
-                l = System.currentTimeMillis();
-                CloneSpaceCore.get().getHandler().post(() -> BRILocationListener.get(iInterface).onLocationChanged(location.convert2SystemLocation()));
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException ignored) {
+                    break;
+                }
             }
+            mLocationListeners.remove(locationListener);
         });
     }
 

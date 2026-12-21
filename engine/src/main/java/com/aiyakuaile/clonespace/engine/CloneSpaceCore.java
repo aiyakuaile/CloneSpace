@@ -1346,7 +1346,7 @@ public class CloneSpaceCore extends ClientConfiguration {
     private void initNotificationManager() {
         NotificationManager nm = (NotificationManager) CloneSpaceCore.getContext().getSystemService(Context.NOTIFICATION_SERVICE);
         String CHANNEL_ONE_ID = CloneSpaceCore.getContext().getPackageName() + ".clonespace_core";
-        String CHANNEL_ONE_NAME = "clonespace_core";
+        String CHANNEL_ONE_NAME = getContext().getString(R.string.core_channel_name);
         if (BuildCompat.isOreo()) {
             NotificationChannel notificationChannel = new NotificationChannel(CHANNEL_ONE_ID,
                     CHANNEL_ONE_NAME, NotificationManager.IMPORTANCE_HIGH);

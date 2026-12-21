@@ -243,10 +243,10 @@ public class XiaomiPermissionManager {
             
             android.app.NotificationChannel mainChannel = new android.app.NotificationChannel(
                 "clonespace_main",
-                "CloneSpace Core",
+                context.getString(com.aiyakuaile.clonespace.engine.R.string.main_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             );
-            mainChannel.setDescription("Core CloneSpace functionality notifications");
+            mainChannel.setDescription(context.getString(com.aiyakuaile.clonespace.engine.R.string.main_channel_description));
             mainChannel.enableLights(true);
             mainChannel.enableVibration(true);
             mainChannel.setShowBadge(true);
@@ -257,10 +257,10 @@ public class XiaomiPermissionManager {
             
             android.app.NotificationChannel backgroundChannel = new android.app.NotificationChannel(
                 "clonespace_background",
-                "CloneSpace Background",
+                context.getString(com.aiyakuaile.clonespace.engine.R.string.background_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             );
-            backgroundChannel.setDescription("Background service notifications");
+            backgroundChannel.setDescription(context.getString(com.aiyakuaile.clonespace.engine.R.string.background_channel_description));
             backgroundChannel.enableLights(false);
             backgroundChannel.enableVibration(false);
             backgroundChannel.setShowBadge(false);

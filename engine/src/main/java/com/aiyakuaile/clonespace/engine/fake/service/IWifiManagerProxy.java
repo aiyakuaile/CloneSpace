@@ -15,6 +15,7 @@ import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
+import com.aiyakuaile.clonespace.engine.fake.frameworks.BLocationManager;
 
 
 public class IWifiManagerProxy extends BinderInvocationStub {
@@ -37,6 +38,18 @@ public class IWifiManagerProxy extends BinderInvocationStub {
     @Override
     public boolean isBadEnv() {
         return false;
+    }
+
+    @ProxyMethod("getScanResults")
+    public static class GetScanResults extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            if (BLocationManager.isFakeLocationEnable()) {
+                // Nearby APs would reveal the real location.
+                return new java.util.ArrayList<>();
+            }
+            return method.invoke(who, args);
+        }
     }
 
     @ProxyMethod("getConnectionInfo")

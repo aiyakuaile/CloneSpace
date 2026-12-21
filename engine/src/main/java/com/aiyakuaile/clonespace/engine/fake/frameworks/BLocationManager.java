@@ -33,6 +33,25 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
         return get().getPattern(BActivityThread.getUserId(), BActivityThread.getAppPackageName()) != CLOSE_MODE;
     }
 
+    /** Sentinel package key holding the per-space virtual location config. */
+    public static final String SPACE_PKG = "__clonespace_space__";
+
+    public static void setSpaceLocation(int userId, boolean enabled, BLocation location) {
+        if (location != null) {
+            get().setLocation(userId, SPACE_PKG, location);
+        }
+        get().setPattern(userId, SPACE_PKG, enabled ? OWN_MODE : CLOSE_MODE);
+    }
+
+    public static boolean isSpaceFakeLocationEnabled(int userId) {
+        return get().getPattern(userId, SPACE_PKG) != CLOSE_MODE
+                && get().getLocation(userId, SPACE_PKG) != null;
+    }
+
+    public static BLocation getSpaceLocation(int userId) {
+        return get().getLocation(userId, SPACE_PKG);
+    }
+
     public static void disableFakeLocation(int userId,String pkg){
         get().setPattern(userId,pkg,CLOSE_MODE);
     }

@@ -33,7 +33,7 @@
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="n">
         <activity
-            android:name=".view.fake.FollowMyLocationOverlay"
+            android:name=".view.fake.FakeManagerActivity"
             android:exported="false" />
         <activity android:name=".view.setting.SettingActivity" />
         <activity
@@ -57,7 +57,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".view.list.ListActivity" />
-        <activity android:name=".view.fake.FakeManagerActivity" />
 
         <activity
             android:name=".view.main.ShortcutActivity"

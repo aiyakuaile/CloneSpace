@@ -65,13 +65,32 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         return super.invoke(proxy, method, args);
     }
 
+    static android.location.Location fakeLocation(String provider) {
+        BLocation loc = BLocationManager.get().getLocation(
+                BActivityThread.getUserId(), BActivityThread.getAppPackageName());
+        return loc == null ? null : loc.convert2SystemLocation(provider);
+    }
+
+    static String providerArg(Object[] args) {
+        if (args != null) {
+            for (Object a : args) {
+                if (a instanceof String) return (String) a;
+            }
+        }
+        return LocationManager.GPS_PROVIDER;
+    }
+
     @ProxyMethod("registerGnssStatusCallback")
     public static class RegisterGnssStatusCallback extends MethodHook {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            
-            return true;
+            if (BLocationManager.isFakeLocationEnable()) {
+                // No satellite events: consistent with a fixed virtual fix,
+                // and never leaks the real constellation/position.
+                return true;
+            }
+            return method.invoke(who, args);
         }
     }
 
@@ -81,7 +100,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (BLocationManager.isFakeLocationEnable()) {
-                return BLocationManager.get().getLocation(BActivityThread.getUserId(), BActivityThread.getAppPackageName()).convert2SystemLocation();
+                return fakeLocation(providerArg(args));
             }
             
             
@@ -103,7 +122,7 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (BLocationManager.isFakeLocationEnable()) {
-                return BLocationManager.get().getLocation(BActivityThread.getUserId(), BActivityThread.getAppPackageName()).convert2SystemLocation();
+                return fakeLocation(providerArg(args));
             }
             
             
@@ -125,11 +144,13 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             if (BLocationManager.isFakeLocationEnable()) {
-                if (args[1] instanceof IInterface) {
-                    IInterface listener = (IInterface) args[1];
-                    BLocationManager.get().requestLocationUpdates(listener.asBinder());
-                    return 0;
+                for (Object a : args) {
+                    if (a instanceof IInterface) {
+                        BLocationManager.get().requestLocationUpdates(((IInterface) a).asBinder());
+                        return 0;
+                    }
                 }
+                return 0;
             }
             
             
@@ -150,9 +171,12 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            if (args[0] instanceof IInterface) {
-                IInterface listener = (IInterface) args[0];
-                BLocationManager.get().removeUpdates(listener.asBinder());
+            for (Object a : args) {
+                if (a instanceof IInterface) {
+                    BLocationManager.get().removeUpdates(((IInterface) a).asBinder());
+                }
+            }
+            if (BLocationManager.isFakeLocationEnable()) {
                 return 0;
             }
             return method.invoke(who, args);
@@ -165,13 +189,11 @@ public class ILocationManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             Object providerProperties = method.invoke(who, args);
-            if (BLocationManager.isFakeLocationEnable()) {
+            if (providerProperties != null && BLocationManager.isFakeLocationEnable()) {
                 BRProviderProperties.get(providerProperties)._set_mHasNetworkRequirement(false);
-                if (BLocationManager.get().getCell(BActivityThread.getUserId(), BActivityThread.getAppPackageName()) == null) {
-                    BRProviderProperties.get(providerProperties)._set_mHasCellRequirement(false);
-                }
+                BRProviderProperties.get(providerProperties)._set_mHasCellRequirement(false);
             }
-            return method.invoke(who, args);
+            return providerProperties;
         }
     }
 
@@ -202,7 +224,11 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            return Arrays.asList(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER);
+            if (BLocationManager.isFakeLocationEnable()) {
+                return Arrays.asList(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER,
+                        LocationManager.FUSED_PROVIDER, LocationManager.PASSIVE_PROVIDER);
+            }
+            return method.invoke(who, args);
         }
     }
 
@@ -211,8 +237,14 @@ public class ILocationManagerProxy extends BinderInvocationStub {
 
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            String provider = (String) args[0];
-            return Objects.equals(provider, LocationManager.GPS_PROVIDER);
+            if (BLocationManager.isFakeLocationEnable()) {
+                String provider = (String) args[0];
+                return Objects.equals(provider, LocationManager.GPS_PROVIDER)
+                        || Objects.equals(provider, LocationManager.NETWORK_PROVIDER)
+                        || Objects.equals(provider, LocationManager.FUSED_PROVIDER)
+                        || Objects.equals(provider, LocationManager.PASSIVE_PROVIDER);
+            }
+            return method.invoke(who, args);
         }
     }
 

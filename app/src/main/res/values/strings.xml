@@ -10,7 +10,7 @@
     <string name="open_source_path">Open source</string>
     <string name="xp_setting">Xposed manager</string>
     <string name="tg_group">Community group</string>
-    <string name="fake_location">Fake location (preview)</string>
+    <string name="fake_location">Virtual location</string>
     <string name="real_location">Real location</string>
     <string name="set_location">Fake location set: %s-%s</string>
     <string name="close_fake_location">Turn off fake location</string>
@@ -163,4 +163,13 @@
     <string name="log_clear">Clear</string>
     <string name="log_cleared">Logs cleared</string>
     <string name="log_privacy_note">Logs stay on this device and are only shared when you tap Share.</string>
+    <string name="fake_location_space_title">%s virtual location</string>
+    <string name="fake_location_space_hint">Applies to every clone in this space</string>
+    <string name="fake_location_tap_hint">Tap the map or drag the pin to choose a location</string>
+    <string name="fake_location_save">Save</string>
+    <string name="fake_location_clear">Clear</string>
+    <string name="fake_location_saved">Virtual location saved</string>
+    <string name="fake_location_cleared">Virtual location cleared</string>
+    <string name="fake_location_enabled">Virtual location on for %s</string>
+    <string name="fake_location_disabled">Virtual location off for %s</string>
 </resources>

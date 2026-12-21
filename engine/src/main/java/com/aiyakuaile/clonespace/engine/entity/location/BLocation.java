@@ -56,9 +56,9 @@ public class BLocation implements Parcelable {
         this.mLatitude = in.readDouble();
         this.mLongitude = in.readDouble();
         this.mAltitude = in.readDouble();
-        this.mAccuracy = in.readFloat();
         this.mSpeed = in.readFloat();
         this.mBearing = in.readFloat();
+        this.mAccuracy = in.readFloat();
     }
 
     public boolean isEmpty() {
@@ -90,19 +90,43 @@ public class BLocation implements Parcelable {
     }
 
     public Location convert2SystemLocation() {
-        Location location = new Location(LocationManager.GPS_PROVIDER);
+        return convert2SystemLocation(LocationManager.GPS_PROVIDER);
+    }
+
+    public Location convert2SystemLocation(String provider) {
+        Location location = new Location(provider == null ? LocationManager.GPS_PROVIDER : provider);
         location.setLatitude(mLatitude);
         location.setLongitude(mLongitude);
+        location.setAltitude(mAltitude);
         location.setSpeed(mSpeed);
         location.setBearing(mBearing);
-        location.setAccuracy(40f);
-        location.setTime(System.currentTimeMillis());
+        // Realistic horizontal accuracy; stored 0 means "unset".
+        location.setAccuracy(mAccuracy > 0 ? mAccuracy : 15f);
+        location.setVerticalAccuracyMeters(20f);
+        location.setSpeedAccuracyMetersPerSecond(0.5f);
+        location.setBearingAccuracyDegrees(15f);
+        long now = System.currentTimeMillis();
+        location.setTime(now);
+        location.setElapsedRealtimeNanos(android.os.SystemClock.elapsedRealtimeNanos());
         Bundle extraBundle = new Bundle();
-        
         int satelliteCount = 10;
         extraBundle.putInt("satellites", satelliteCount);
         extraBundle.putInt("satellitesvalue", satelliteCount);
         location.setExtras(extraBundle);
         return location;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof BLocation)) return false;
+        BLocation other = (BLocation) o;
+        return Double.compare(mLatitude, other.mLatitude) == 0
+                && Double.compare(mLongitude, other.mLongitude) == 0;
+    }
+
+    @Override
+    public int hashCode() {
+        return java.util.Objects.hash(mLatitude, mLongitude);
     }
 }
