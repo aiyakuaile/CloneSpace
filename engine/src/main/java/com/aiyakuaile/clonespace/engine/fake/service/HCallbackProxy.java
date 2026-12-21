@@ -192,6 +192,8 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
                     "launch activity: " + activityInfo.name);
 
             int taskId = BRIActivityManager.get(BRActivityManagerNative.get().getDefault()).getTaskForActivity(token, false);
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "swap stub->guest " + activityInfo.name + " taskId=" + taskId);
             CloneSpaceCore.getBActivityManager().onActivityCreated(taskId, token, stubRecord.mActivityRecord);
 
             if(BuildCompat.isTiramisu()){

@@ -17,6 +17,7 @@ import com.aiyakuaile.clonespace.engine.app.BActivityThread;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
+import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethods;
 import com.aiyakuaile.clonespace.engine.utils.Slog;
 import com.aiyakuaile.clonespace.engine.utils.UIDSpoofingHelper;
 
@@ -39,7 +40,7 @@ public class IJobServiceProxy extends BinderInvocationStub {
         replaceSystemService(Context.JOB_SCHEDULER_SERVICE);
     }
 
-    @ProxyMethod("schedule")
+    @ProxyMethods({"schedule", "scheduleAsPackage"})
     public static class Schedule extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
@@ -70,6 +71,7 @@ public class IJobServiceProxy extends BinderInvocationStub {
                     if (proxyJobInfo != null) {
                         ensureHostService(proxyJobInfo);
                         args[0] = proxyJobInfo;
+                        rewriteJobArgs(args);
                         Slog.d(TAG, "Schedule: Successfully created proxy JobInfo");
                         return method.invoke(who, args);
                     }
@@ -90,36 +92,28 @@ public class IJobServiceProxy extends BinderInvocationStub {
                 }
                 
                 
-                try {
-                    return method.invoke(who, args);
-                } catch (Exception fallbackException) {
-                    Slog.e(TAG, "Schedule: Fallback also failed", fallbackException);
-                    return 0; 
-                }
+                Slog.w(TAG, "Schedule: returning RESULT_FAILURE instead of raw fallback");
+                return 0;
             }
         }
         
         
         private Object handleNonJobInfoSchedule(Object who, Method method, Object[] args) throws Throwable {
+            // Variants whose first arg is not the JobInfo (package-first
+            // or AsPackage forms) used to be forwarded untouched, and the
+            // system rejected them: "uid cannot schedule job in
+            // com.google.android.youtube". Rewrite every JobInfo and
+            // guest-package argument wherever it sits; if there is no
+            // JobInfo at all, fail soft instead of forwarding raw.
             try {
-                
-                if (args[0] instanceof String) {
-                    String workId = (String) args[0];
-                    Slog.d(TAG, "Schedule: Handling WorkManager string ID: " + workId);
-                    
-                    
-                    JobInfo minimalJobInfo = createMinimalJobInfo(workId);
-                    if (minimalJobInfo != null) {
-                        args[0] = minimalJobInfo;
-                        return method.invoke(who, args);
-                    }
+                if (!rewriteJobArgs(args)) {
+                    Slog.w(TAG, "Schedule: no JobInfo in args, returning RESULT_FAILURE");
+                    return 0;
                 }
-                
-                
                 return method.invoke(who, args);
             } catch (Exception e) {
                 Slog.w(TAG, "Schedule: Failed to handle non-JobInfo schedule", e);
-                return 0; 
+                return 0;
             }
         }
         
@@ -142,7 +136,8 @@ public class IJobServiceProxy extends BinderInvocationStub {
                     ensureHostService(jobInfo);
                     return method.invoke(who, args);
                 } else {
-                    Slog.d(TAG, "Schedule: No UID spoofing needed, proceeding normally");
+                    ensureHostService(jobInfo);
+                    rewriteJobArgs(args);
                     return method.invoke(who, args);
                 }
                 
@@ -217,7 +212,7 @@ public class IJobServiceProxy extends BinderInvocationStub {
         }
     }
 
-    @ProxyMethod("enqueue")
+    @ProxyMethods({"enqueue", "enqueueAsPackage"})
     public static class Enqueue extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
@@ -248,6 +243,7 @@ public class IJobServiceProxy extends BinderInvocationStub {
                     if (proxyJobInfo != null) {
                         ensureHostService(proxyJobInfo);
                         args[0] = proxyJobInfo;
+                        rewriteJobArgs(args);
                         Slog.d(TAG, "Enqueue: Successfully created proxy JobInfo");
                         return method.invoke(who, args);
                     }
@@ -268,36 +264,28 @@ public class IJobServiceProxy extends BinderInvocationStub {
                 }
                 
                 
-                try {
-                    return method.invoke(who, args);
-                } catch (Exception fallbackException) {
-                    Slog.e(TAG, "Enqueue: Fallback also failed", fallbackException);
-                    return 0; 
-                }
+                Slog.w(TAG, "Enqueue: returning RESULT_FAILURE instead of raw fallback");
+                return 0;
             }
         }
         
         
         private Object handleNonJobInfoEnqueue(Object who, Method method, Object[] args) throws Throwable {
+            // Variants whose first arg is not the JobInfo (package-first
+            // or AsPackage forms) used to be forwarded untouched, and the
+            // system rejected them: "uid cannot schedule job in
+            // com.google.android.youtube". Rewrite every JobInfo and
+            // guest-package argument wherever it sits; if there is no
+            // JobInfo at all, fail soft instead of forwarding raw.
             try {
-                
-                if (args[0] instanceof String) {
-                    String workId = (String) args[0];
-                    Slog.d(TAG, "Enqueue: Handling WorkManager string ID: " + workId);
-                    
-                    
-                    JobInfo minimalJobInfo = createMinimalJobInfo(workId);
-                    if (minimalJobInfo != null) {
-                        args[0] = minimalJobInfo;
-                        return method.invoke(who, args);
-                    }
+                if (!rewriteJobArgs(args)) {
+                    Slog.w(TAG, "Enqueue: no JobInfo in args, returning RESULT_FAILURE");
+                    return 0;
                 }
-                
-                
                 return method.invoke(who, args);
             } catch (Exception e) {
                 Slog.w(TAG, "Enqueue: Failed to handle non-JobInfo enqueue", e);
-                return 0; 
+                return 0;
             }
         }
         
@@ -320,7 +308,8 @@ public class IJobServiceProxy extends BinderInvocationStub {
                     ensureHostService(jobInfo);
                     return method.invoke(who, args);
                 } else {
-                    Slog.d(TAG, "Enqueue: No UID spoofing needed, proceeding normally");
+                    ensureHostService(jobInfo);
+                    rewriteJobArgs(args);
                     return method.invoke(who, args);
                 }
                 
@@ -394,6 +383,31 @@ public class IJobServiceProxy extends BinderInvocationStub {
      * guest service does not resolve in the space — rewrite here as the
      * last line so the job is at least accepted under the host package.
      */
+    /**
+     * Rewrite every JobInfo service and guest-package string in args to
+     * the host. Returns true if a JobInfo was present.
+     */
+    static boolean rewriteJobArgs(Object[] args) {
+        boolean found = false;
+        if (args == null) {
+            return false;
+        }
+        String guestPkg = null;
+        try {
+            guestPkg = CloneSpaceCore.getAppPackageName();
+        } catch (Throwable ignored) {
+        }
+        for (int i = 0; i < args.length; i++) {
+            if (args[i] instanceof JobInfo) {
+                ensureHostService((JobInfo) args[i]);
+                found = true;
+            } else if (guestPkg != null && guestPkg.equals(args[i])) {
+                args[i] = CloneSpaceCore.getHostPkg();
+            }
+        }
+        return found;
+    }
+
     static void ensureHostService(JobInfo jobInfo) {
         try {
             ComponentName service = jobInfo.getService();

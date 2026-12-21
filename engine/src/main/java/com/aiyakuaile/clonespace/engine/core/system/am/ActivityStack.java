@@ -331,6 +331,44 @@ public class ActivityStack {
             }
             CloneLog.serverBreadcrumb(userId, packageName,
                     "recents tasks=" + appTasks.size() + " " + taskDump);
+            // Zombie sweep: retained empty clone tasks accumulate
+            // (autoRemoveFromRecents was false + MULTIPLE_TASK forced a
+            // new document per launch; device log showed 12 tasks, clone
+            // tasks n=0). Remove every empty task that is ours (clone
+            // document URI or stub base component), not just this
+            // clone's, so recents shows live cards only.
+            int removedZombies = 0;
+            for (ActivityManager.AppTask task : appTasks) {
+                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                if (info == null || info.baseIntent == null) {
+                    continue;
+                }
+                boolean empty = info.topActivity == null || info.numActivities <= 0;
+                android.net.Uri data = info.baseIntent.getData();
+                boolean ours = data != null && "clonespace".equals(data.getScheme());
+                if (!ours && info.baseIntent.getComponent() != null) {
+                    String cls = info.baseIntent.getComponent().getClassName();
+                    ours = cls != null && (cls.contains("ProxyActivity")
+                            || cls.contains("TransparentProxyActivity"));
+                }
+                if (empty && ours) {
+                    try {
+                        task.finishAndRemoveTask();
+                        removedZombies++;
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            if (removedZombies > 0) {
+                int remaining = -1;
+                try {
+                    remaining = mAms.getAppTasks().size();
+                } catch (Throwable ignored) {
+                }
+                CloneLog.serverBreadcrumb(userId, packageName,
+                        "recents zombie cleanup removed=" + removedZombies
+                                + " tasksAfter=" + remaining);
+            }
             for (ActivityManager.AppTask task : appTasks) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
                 if (info != null && info.baseIntent != null && uri.equals(info.baseIntent.getData())) {
@@ -403,6 +441,9 @@ public class ActivityStack {
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         shadow.addFlags(launchMode);
 
+        CloneLog.serverBreadcrumb(userId, activityInfo.packageName,
+                "root launch shadow=" + shadow.getComponent()
+                        + " uri=" + documentUri + " root=" + rootLaunch);
         CloneSpaceCore.getContext().startActivity(shadow);
         return 0;
     }

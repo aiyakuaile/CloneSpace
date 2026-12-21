@@ -19,6 +19,8 @@ import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
 import com.aiyakuaile.clonespace.engine.core.device.DeviceProfile;
 import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
+import com.aiyakuaile.clonespace.engine.utils.MethodParameterUtils;
+import com.aiyakuaile.clonespace.engine.utils.Slog;
 
 
 public class ITelephonyManagerProxy extends BinderInvocationStub {
@@ -42,6 +44,54 @@ public class ITelephonyManagerProxy extends BinderInvocationStub {
     @Override
     public boolean isBadEnv() {
         return false;
+    }
+
+    // Cellular5gDetector (GMS) probes telephony methods we do not hook
+    // individually; those fell through invokeBaseRaw with the guest
+    // package name and real telephony rejected them (package/uid
+    // mismatch), spamming E/Cellular5gDetector. Rewrite guest-package
+    // args to host for every method, and fail soft on denial with a
+    // type-appropriate default instead of throwing into the guest.
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        MethodParameterUtils.replaceGuestPkg(args);
+        try {
+            return super.invoke(proxy, method, args);
+        } catch (Throwable t) {
+            Throwable cause = t;
+            while (cause instanceof InvocationTargetException && cause.getCause() != null) {
+                cause = cause.getCause();
+            }
+            if (cause instanceof SecurityException
+                    || cause instanceof IllegalArgumentException) {
+                Slog.w(TAG, method.getName() + " denied by system, returning default");
+                return defaultValue(method);
+            }
+            throw cause;
+        }
+    }
+
+    private static Object defaultValue(Method method) {
+        Class<?> type = method.getReturnType();
+        if (type == void.class || type == Void.class) {
+            return null;
+        }
+        if (type == boolean.class) {
+            return false;
+        }
+        if (type == int.class) {
+            return 0;
+        }
+        if (type == long.class) {
+            return 0L;
+        }
+        if (List.class.isAssignableFrom(type)) {
+            return new java.util.ArrayList<>();
+        }
+        if (type == android.telephony.ServiceState.class) {
+            return new android.telephony.ServiceState();
+        }
+        return null;
     }
 
     @ProxyMethod("getDeviceId")

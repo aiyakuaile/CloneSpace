@@ -150,10 +150,36 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
 
     @Override
     public void callActivityOnResume(Activity activity) {
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                "activity onResume: " + activity.getClass().getName()
+                        + " taskId=" + activity.getTaskId());
         super.callActivityOnResume(activity);
         // Desktop-name rename while the clone was backgrounded: refresh
         // the recents card label when switching back to it.
         ActivityCompat.refreshTaskDescription(activity);
+    }
+
+    @Override
+    public void callActivityOnPause(Activity activity) {
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                "activity onPause: " + activity.getClass().getName()
+                        + " finishing=" + activity.isFinishing());
+        super.callActivityOnPause(activity);
+    }
+
+    @Override
+    public void callActivityOnStop(Activity activity) {
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                "activity onStop: " + activity.getClass().getName()
+                        + " finishing=" + activity.isFinishing());
+        super.callActivityOnStop(activity);
+    }
+
+    @Override
+    public void callActivityOnDestroy(Activity activity) {
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                "activity onDestroy: " + activity.getClass().getName());
+        super.callActivityOnDestroy(activity);
     }
 
     @Override
