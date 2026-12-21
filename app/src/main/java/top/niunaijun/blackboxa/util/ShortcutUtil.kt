@@ -11,6 +11,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.input.input
@@ -20,6 +22,8 @@ import top.niunaijun.blackboxa.app.AppManager
 import top.niunaijun.blackboxa.bean.AppInfo
 import top.niunaijun.blackboxa.util.ContextUtil.openAppSystemSettings
 import top.niunaijun.blackboxa.view.main.ShortcutActivity
+import top.niunaijun.blackboxa.view.main.WelcomeActivity
+import java.lang.ref.WeakReference
 
 /** Receives the system callback once a pinned shortcut is actually placed. */
 class ShortcutResultReceiver : BroadcastReceiver() {
@@ -32,6 +36,7 @@ object ShortcutUtil {
 
     private const val TAG = "ShortcutUtil"
     private const val ICON_SIZE = 192
+    private const val VERIFY_DELAY_MS = 4000L
 
     fun createShortcut(context: Context, userID: Int, info: AppInfo) {
         val labelName = info.name + userID
@@ -59,11 +64,16 @@ object ShortcutUtil {
         val iconBitmap = renderIcon(context, info.icon)
 
         val shortcutManager = context.getSystemService(ShortcutManager::class.java)
+        val shortcutId = info.packageName + "_" + userID
         var requested = false
         try {
             if (shortcutManager != null && shortcutManager.isRequestPinShortcutSupported) {
-                val shortcut = ShortcutInfo.Builder(context, info.packageName + "_" + userID)
-                    .setActivity(ComponentName(context, ShortcutActivity::class.java))
+                // Associate the shortcut with the launcher activity
+                // (MAIN/LAUNCHER); some OEM launchers silently drop pinned
+                // shortcuts bound to a non-launcher activity. The intent
+                // still targets ShortcutActivity with pkg/userId extras.
+                val shortcut = ShortcutInfo.Builder(context, shortcutId)
+                    .setActivity(ComponentName(context, WelcomeActivity::class.java))
                     .setIntent(launchIntent)
                     .setShortLabel(label)
                     .setLongLabel(label)
@@ -91,7 +101,34 @@ object ShortcutUtil {
             // where to grant the permission instead of failing silently.
             sendLegacyShortcutBroadcast(context, launchIntent, label, iconBitmap)
             showAllowPermissionDialog(context)
+        } else {
+            // OEM launchers may return true yet silently drop the shortcut
+            // when their "create desktop shortcut" permission is off.
+            // Verify placement shortly after and guide the user if absent.
+            verifyPinnedOrGuide(context, shortcutId)
         }
+    }
+
+    private fun verifyPinnedOrGuide(context: Context, shortcutId: String) {
+        val appContext = context.applicationContext
+        val activityRef = WeakReference(context)
+        Handler(Looper.getMainLooper()).postDelayed({
+            val pinned = try {
+                appContext.getSystemService(ShortcutManager::class.java)
+                    ?.pinnedShortcuts
+                    ?.any { it.id == shortcutId } == true
+            } catch (e: Exception) {
+                Log.e(TAG, "pinnedShortcuts query failed", e)
+                true // unknown: do not nag
+            }
+            if (pinned) return@postDelayed
+            val ctx = activityRef.get() ?: return@postDelayed
+            if (ctx is android.app.Activity && (ctx.isFinishing || ctx.isDestroyed)) {
+                return@postDelayed
+            }
+            Log.w(TAG, "Shortcut $shortcutId not pinned after request; guiding to permission")
+            showAllowPermissionDialog(ctx)
+        }, VERIFY_DELAY_MS)
     }
 
     private fun sendLegacyShortcutBroadcast(
