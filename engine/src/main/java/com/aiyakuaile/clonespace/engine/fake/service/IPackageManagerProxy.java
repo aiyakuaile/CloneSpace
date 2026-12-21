@@ -348,8 +348,28 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class GetInstallerPackageName extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            
+
             return "com.android.vending";
+        }
+    }
+
+    @ProxyMethod("getInstallSourceInfo")
+    public static class GetInstallSourceInfo extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // Unhooked, this hit the real PM with the guest package and
+            // reported the host-side installer (OEM store / null), which
+            // Google apps treat as not Play-installed. Report Play Store
+            // consistently with getInstallerPackageName.
+            try {
+                Class<?> clazz = Class.forName("android.content.pm.InstallSourceInfo");
+                java.lang.reflect.Constructor<?> ctor = clazz.getDeclaredConstructor(
+                        String.class, String.class, String.class);
+                ctor.setAccessible(true);
+                return ctor.newInstance("com.android.vending", "com.android.vending", null);
+            } catch (Throwable t) {
+                return method.invoke(who, args);
+            }
         }
     }
 

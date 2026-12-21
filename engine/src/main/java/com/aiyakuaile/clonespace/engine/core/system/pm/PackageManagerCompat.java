@@ -61,6 +61,10 @@ public class PackageManagerCompat {
         PackageInfo pi = new PackageInfo();
         pi.packageName = p.packageName;
         pi.versionCode = p.mVersionCode;
+        // getLongVersionCode() reads this field; leaving it 0 makes
+        // GoogleApiAvailability see GMS version 0 and report
+        // SERVICE_VERSION_UPDATE_REQUIRED.
+        pi.longVersionCode = p.mVersionCode & 0xffffffffL;
         pi.versionName = p.mVersionName;
         pi.sharedUserId = p.mSharedUserId;
         pi.sharedUserLabel = p.mSharedUserLabel;
@@ -194,6 +198,13 @@ public class PackageManagerCompat {
         try {
             base = CloneSpaceCore.getContext().getPackageManager().getPackageInfo(p.packageName, flags);
         } catch (PackageManager.NameNotFoundException ignored) {
+        }
+        if (base != null) {
+            // Virtual install times were passed as 0; zero timestamps
+            // look like a broken/sideloaded install to integrity checks.
+            if (pi.firstInstallTime == 0) pi.firstInstallTime = base.firstInstallTime;
+            if (pi.lastUpdateTime == 0) pi.lastUpdateTime = base.lastUpdateTime;
+            if (base.longVersionCode != 0) pi.longVersionCode = base.longVersionCode;
         }
         if ((flags & PackageManager.GET_SIGNATURES) != 0) {
             if (base == null) {

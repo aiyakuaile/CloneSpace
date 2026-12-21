@@ -148,8 +148,40 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
                 "activity onCreate done: " + activity.getClass().getName());
     }
 
+    private static volatile boolean sGmsStateLogged;
+
+    private static void logGmsStateOnce() {
+        if (sGmsStateLogged) return;
+        sGmsStateLogged = true;
+        try {
+            for (String pkg : new String[]{"com.google.android.gms", "com.android.vending",
+                    "com.google.android.gsf"}) {
+                android.content.pm.PackageInfo pi = CloneSpaceCore.getBPackageManager()
+                        .getPackageInfo(pkg,
+                                android.content.pm.PackageManager.GET_SIGNATURES
+                                        | android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES,
+                                CloneSpaceCore.getUserId());
+                if (pi == null) {
+                    com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                            "gms-state " + pkg + " NOT INSTALLED in space");
+                } else {
+                    com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                            "gms-state " + pkg + " version=" + pi.versionName
+                                    + " code=" + pi.versionCode
+                                    + " longCode=" + pi.getLongVersionCode()
+                                    + " enabled=" + (pi.applicationInfo != null && pi.applicationInfo.enabled)
+                                    + " sigs=" + (pi.signatures == null ? 0 : pi.signatures.length)
+                                    + " signingInfo=" + (pi.signingInfo != null));
+                }
+            }
+        } catch (Throwable t) {
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("gms-state failed", t);
+        }
+    }
+
     @Override
     public void callActivityOnResume(Activity activity) {
+        logGmsStateOnce();
         com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
                 "activity onResume: " + activity.getClass().getName()
                         + " taskId=" + activity.getTaskId());

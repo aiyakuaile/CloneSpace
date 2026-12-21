@@ -188,7 +188,31 @@ public class ActivityManagerCommonProxy {
     public static class FinishActivity extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // Who finishes the guest activity (e.g. YouTube self-finish
+            // ~200ms after resume) is invisible without the call stack.
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "finishActivity called", new Throwable("finishActivity stack"));
             CloneSpaceCore.getBActivityManager().onFinishActivity((IBinder) args[0]);
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("finishActivityAffinity")
+    public static class FinishActivityAffinity extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "finishAffinity called", new Throwable("finishAffinity stack"));
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("finishAndRemoveTask")
+    public static class FinishAndRemoveTask extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "finishAndRemoveTask called", new Throwable("finishAndRemoveTask stack"));
             return method.invoke(who, args);
         }
     }
