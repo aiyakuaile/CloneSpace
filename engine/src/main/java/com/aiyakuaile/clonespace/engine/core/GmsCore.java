@@ -28,6 +28,9 @@ public class GmsCore {
 
         
         GOOGLE_SERVICE.add(GMS_PKG);
+        // GMS probes this during init for optional chimera modules; if the
+        // host has it, the space must too (was returning null in-space).
+        GOOGLE_SERVICE.add("com.google.android.gms.all_optional_modules");
         GOOGLE_SERVICE.add(GSF_PKG);
         GOOGLE_SERVICE.add("com.google.android.gsf.login");
         GOOGLE_SERVICE.add("com.google.android.backuptransport");

@@ -1601,32 +1601,20 @@ public class CloneSpaceCore extends ClientConfiguration {
 
     
     public static boolean isRunningApplication(String packageName, int userId) {
-        
         try {
-            
-            android.app.ActivityManager am = (android.app.ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
-            if (am == null) return false;
-            
-            
-            
-            ServiceManager.get();
-            com.aiyakuaile.clonespace.engine.core.system.am.ActivityStack stack =
-                (com.aiyakuaile.clonespace.engine.core.system.am.ActivityStack) ServiceManager.getService(ServiceManager.ACTIVITY_MANAGER);
-            if (stack == null) return false;
-            java.util.Map<Integer, com.aiyakuaile.clonespace.engine.core.system.am.TaskRecord> tasks =
-                    com.aiyakuaile.clonespace.engine.utils.Reflector.with(stack).field("mTasks").get();
-            if (tasks == null) return false;
-            for (com.aiyakuaile.clonespace.engine.core.system.am.TaskRecord task : tasks.values()) {
-                if (task.userId == userId && task.taskAffinity != null && task.taskAffinity.contains(packageName)) {
-                    
-                    for (com.aiyakuaile.clonespace.engine.core.system.am.ActivityRecord activity : task.activities) {
-                        if (!activity.finished) {
-                            return true;
-                        }
-                    }
+            // ServiceManager ACTIVITY_MANAGER is BActivityManagerService, not
+            // ActivityStack; the old cast always failed and this always
+            // returned false (GMS list running marker never showed).
+            java.util.List<com.aiyakuaile.clonespace.engine.core.system.ProcessRecord> processes =
+                    com.aiyakuaile.clonespace.engine.core.system.BProcessManagerService.get()
+                            .getPackageProcessAsUser(packageName, userId);
+            for (com.aiyakuaile.clonespace.engine.core.system.ProcessRecord process : processes) {
+                if (process.bActivityThread != null
+                        && process.bActivityThread.asBinder().isBinderAlive()) {
+                    return true;
                 }
             }
-        } catch (Exception e) {
+        } catch (Throwable e) {
             Slog.w(TAG, "isRunningApplication failed: " + e.getMessage());
         }
         return false;

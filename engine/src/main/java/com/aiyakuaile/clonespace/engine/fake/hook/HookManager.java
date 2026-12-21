@@ -131,7 +131,9 @@ public class HookManager {
             addInjector(new ContentResolverProxy());
             addInjector(new SystemLibraryProxy());
             addInjector(new ReLinkerProxy());
-            addInjector(new WorkManagerProxy());
+            // WorkManagerProxy removed: inject() was empty and getWho() only
+            // logged NoSuchMethodException in every guest process (obfuscated
+            // WorkManager has no getInstance(Context)). It hooked nothing.
             addInjector(new MediaRecorderProxy());
             addInjector(new AudioRecordProxy());
             addInjector(new IMiuiSecurityManagerProxy());

@@ -390,7 +390,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                     args[2] = proxyIntent;
                     Object r = method.invoke(who, args);
                     try { CloneLog.breadcrumb("bindService virtual " + intent.getComponent()
-                            + " action=" + intent.getAction() + " -> " + r); } catch (Throwable ignored) {}
+                            + " action=" + intent.getAction() + " -> " + r
+                            + integrityTag(intent)); } catch (Throwable ignored) {}
                     return r;
                 }
             }
@@ -402,7 +403,8 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             }
             Object r = method.invoke(who, args);
             try { CloneLog.breadcrumb("bindService REAL " + intent.getComponent()
-                    + " pkg=" + intent.getPackage() + " action=" + intent.getAction() + " -> " + r); } catch (Throwable ignored) {}
+                    + " pkg=" + intent.getPackage() + " action=" + intent.getAction() + " -> " + r
+                    + integrityTag(intent)); } catch (Throwable ignored) {}
             return r;
         } catch (Throwable e) {
             // Fail soft: re-invoking with possibly-mutated args can throw
@@ -422,6 +424,23 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
         return -1;
     }
+
+    // Play Integrity / attestation binds get an explicit tag so the
+    // next log shows whether YouTube even attempted integrity before
+    // finishAffinity (none seen in the 2026-12-22 logs).
+    private static String integrityTag(Intent intent) {
+            try {
+                String text = String.valueOf(intent.getComponent()) + " " + intent.getAction();
+                String lower = text.toLowerCase(java.util.Locale.ROOT);
+                if (lower.contains("integrity") || lower.contains("attest")
+                        || lower.contains("safetynet") || lower.contains("droidguard")) {
+                    return " [INTEGRITY]";
+                }
+            } catch (Throwable ignored) {
+            }
+            return "";
+        }
+
     @ProxyMethod("bindService")
     public static class BindService extends MethodHook {
 
