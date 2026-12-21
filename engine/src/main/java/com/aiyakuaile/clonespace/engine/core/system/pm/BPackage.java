@@ -45,6 +45,9 @@ public class BPackage implements Parcelable {
     public ApplicationInfo applicationInfo;
     public String mVersionName;
     public String baseCodePath;
+    public String[] splitNames;
+    public String[] splitCodePaths;
+    public String hostBaseCodePath;
 
     public int mSharedUserLabel;
     
@@ -134,6 +137,17 @@ public class BPackage implements Parcelable {
         this.applicationInfo = aPackage.applicationInfo;
         this.mVersionName = aPackage.mVersionName;
         this.baseCodePath = aPackage.baseCodePath;
+        this.splitNames = aPackage.splitNames;
+        this.splitCodePaths = aPackage.splitCodePaths;
+        if (aPackage.applicationInfo != null) {
+            if (this.splitCodePaths == null) {
+                this.splitCodePaths = aPackage.applicationInfo.splitSourceDirs;
+            }
+            if (this.splitNames == null) {
+                this.splitNames = aPackage.applicationInfo.splitNames;
+            }
+            this.hostBaseCodePath = aPackage.applicationInfo.sourceDir;
+        }
         this.mSharedUserLabel = aPackage.mSharedUserLabel;
         this.configPreferences = aPackage.configPreferences;
         this.reqFeatures = aPackage.reqFeatures;
@@ -228,6 +242,11 @@ public class BPackage implements Parcelable {
         this.configPreferences = in.createTypedArrayList(ConfigurationInfo.CREATOR);
         this.reqFeatures = in.createTypedArrayList(FeatureInfo.CREATOR);
         this.installOption = in.readParcelable(InstallOption.class.getClassLoader());
+        if (in.dataAvail() > 0) {
+            this.splitNames = in.createStringArray();
+            this.splitCodePaths = in.createStringArray();
+            this.hostBaseCodePath = in.readString();
+        }
     }
 
     public final static class Activity extends Component<ActivityIntentInfo> {
@@ -718,6 +737,9 @@ public class BPackage implements Parcelable {
         dest.writeTypedList(this.configPreferences);
         dest.writeTypedList(this.reqFeatures);
         dest.writeParcelable(this.installOption, flags);
+        dest.writeStringArray(this.splitNames);
+        dest.writeStringArray(this.splitCodePaths);
+        dest.writeString(this.hostBaseCodePath);
     }
 
     public static final Parcelable.Creator<BPackage> CREATOR = new Parcelable.Creator<BPackage>() {

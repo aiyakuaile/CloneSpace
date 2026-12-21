@@ -16,35 +16,47 @@ public class CopyExecutor implements Executor {
     @Override
     public int exec(BPackageSettings ps, InstallOption option, int userId) {
         try {
-            if (!option.isFlag(InstallOption.FLAG_SYSTEM)) {
-                NativeUtils.copyNativeLib(new File(ps.pkg.baseCodePath), BEnvironment.getAppLibDir(ps.pkg.packageName));
+            File origBase = new File(ps.pkg.baseCodePath);
+            File newBase = BEnvironment.getBaseApkDir(ps.pkg.packageName);
+            if (!origBase.getAbsolutePath().equals(newBase.getAbsolutePath())) {
+                if (option.isFlag(InstallOption.FLAG_URI_FILE)) {
+                    boolean b = FileUtils.renameTo(origBase, newBase);
+                    if (!b) {
+                        FileUtils.copyFile(origBase, newBase);
+                    }
+                } else {
+                    FileUtils.copyFile(origBase, newBase);
+                }
+                newBase.setReadOnly();
+            }
+            ps.pkg.baseCodePath = newBase.getAbsolutePath();
+
+            if (ps.pkg.splitCodePaths != null && ps.pkg.splitCodePaths.length > 0) {
+                String[] virtualSplitPaths = new String[ps.pkg.splitCodePaths.length];
+                for (int i = 0; i < ps.pkg.splitCodePaths.length; i++) {
+                    String splitName = ps.pkg.splitNames != null && i < ps.pkg.splitNames.length
+                            ? ps.pkg.splitNames[i] : "split" + i;
+                    File origSplit = new File(ps.pkg.splitCodePaths[i]);
+                    File newSplit = BEnvironment.getSplitApkDir(ps.pkg.packageName, splitName);
+                    if (!origSplit.getAbsolutePath().equals(newSplit.getAbsolutePath())) {
+                        FileUtils.copyFile(origSplit, newSplit);
+                        newSplit.setReadOnly();
+                    }
+                    virtualSplitPaths[i] = newSplit.getAbsolutePath();
+                }
+                ps.pkg.splitCodePaths = virtualSplitPaths;
+            }
+
+            File libDir = BEnvironment.getAppLibDir(ps.pkg.packageName);
+            NativeUtils.copyNativeLib(newBase, libDir);
+            if (ps.pkg.splitCodePaths != null) {
+                for (String splitPath : ps.pkg.splitCodePaths) {
+                    NativeUtils.copyNativeLib(new File(splitPath), libDir);
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
             return -1;
-        }
-        if (option.isFlag(InstallOption.FLAG_STORAGE)) {
-            
-            File origFile = new File(ps.pkg.baseCodePath);
-            File newFile = BEnvironment.getBaseApkDir(ps.pkg.packageName);
-            try {
-                if (option.isFlag(InstallOption.FLAG_URI_FILE)) {
-                    boolean b = FileUtils.renameTo(origFile, newFile);
-                    if (!b) {
-                        FileUtils.copyFile(origFile, newFile);
-                    }
-                } else {
-                    FileUtils.copyFile(origFile, newFile);
-                }
-                newFile.setReadOnly();
-                
-                ps.pkg.baseCodePath = newFile.getAbsolutePath();
-            } catch (IOException e) {
-                e.printStackTrace();
-                return -1;
-            }
-        } else if (option.isFlag(InstallOption.FLAG_SYSTEM)) {
-            
         }
         return 0;
     }

@@ -64,6 +64,7 @@ public class PackageManagerCompat {
         pi.versionName = p.mVersionName;
         pi.sharedUserId = p.mSharedUserId;
         pi.sharedUserLabel = p.mSharedUserLabel;
+        pi.splitNames = p.splitNames;
         pi.applicationInfo = generateApplicationInfo(p, flags, state, userId);
 
         pi.firstInstallTime = firstInstallTime;
@@ -298,19 +299,20 @@ public class PackageManagerCompat {
             ai.metaData = p.mAppMetaData;
         }
         ai.dataDir = BEnvironment.getDataDir(ai.packageName, userId).getAbsolutePath();
-        if (!p.installOption.isFlag(InstallOption.FLAG_SYSTEM)) {
-            ai.nativeLibraryDir = BEnvironment.getAppLibDir(ai.packageName).getAbsolutePath();
-        }
+        ai.nativeLibraryDir = BEnvironment.getAppLibDir(ai.packageName).getAbsolutePath();
         ai.processName = BPackageManagerService.fixProcessName(p.packageName, ai.packageName);
         ai.publicSourceDir = sourceDir;
         ai.sourceDir = sourceDir;
+        ai.splitNames = p.splitNames;
+        ai.splitSourceDirs = p.splitCodePaths;
+        ai.splitPublicSourceDirs = p.splitCodePaths;
         ai.uid = p.mExtras.appId;
 
 
         if (BuildCompat.isL()) {
             BRApplicationInfoL.get(ai)._set_primaryCpuAbi(Build.CPU_ABI);
-            BRApplicationInfoL.get(ai)._set_scanPublicSourceDir(BRApplicationInfoL.get(baseApplication).scanPublicSourceDir());
-            BRApplicationInfoL.get(ai)._set_scanSourceDir(BRApplicationInfoL.get(baseApplication).scanSourceDir());
+            BRApplicationInfoL.get(ai)._set_scanPublicSourceDir(sourceDir);
+            BRApplicationInfoL.get(ai)._set_scanSourceDir(sourceDir);
         }
         if (BuildCompat.isN()) {
             ai.deviceProtectedDataDir = BEnvironment.getDeDataDir(p.packageName, userId).getAbsolutePath();
@@ -369,6 +371,11 @@ public class PackageManagerCompat {
         if (ps != null) {
             AssetManager assets = BRAssetManager.get()._new();
             BRAssetManager.get(assets).addAssetPath(ps.pkg.baseCodePath);
+            if (ps.pkg.splitCodePaths != null) {
+                for (String splitPath : ps.pkg.splitCodePaths) {
+                    BRAssetManager.get(assets).addAssetPath(splitPath);
+                }
+            }
             Resources hostRes = context.getResources();
             return new Resources(assets, hostRes.getDisplayMetrics(), hostRes.getConfiguration());
         }

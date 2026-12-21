@@ -682,7 +682,15 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
                 Slog.w(TAG, "Installing potentially CloneSpace-related app: " + packageName + ". Proceed with caution.");
             }
 
-            boolean support = AbiUtils.isSupport(apkFile);
+            String[] hostSplitPaths = null;
+            if (option.isFlag(InstallOption.FLAG_SYSTEM)) {
+                try {
+                    hostSplitPaths = CloneSpaceCore.getPackageManager()
+                            .getPackageInfo(packageName, 0).applicationInfo.splitSourceDirs;
+                } catch (Exception ignored) {
+                }
+            }
+            boolean support = AbiUtils.isSupport(apkFile, hostSplitPaths);
             if (!support) {
                 String msg = packageArchiveInfo.applicationInfo.loadLabel(CloneSpaceCore.getPackageManager()) + "[" + packageArchiveInfo.packageName + "]";
                 return result.installError(packageArchiveInfo.packageName,

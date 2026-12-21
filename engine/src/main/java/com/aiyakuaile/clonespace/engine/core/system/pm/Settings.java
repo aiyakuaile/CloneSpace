@@ -208,11 +208,21 @@ import com.aiyakuaile.clonespace.engine.utils.compat.PackageParserCompat;
             if (bPackageSettings.installOption.isFlag(InstallOption.FLAG_SYSTEM)) {
                 PackageInfo packageInfo = CloneSpaceCore.getPackageManager().getPackageInfo(packageName, PackageManager.GET_META_DATA);
                 String currPackageSourcePath = packageInfo.applicationInfo.sourceDir;
-                if (!currPackageSourcePath.equals(bPackageSettings.pkg.baseCodePath)) {
-                    
+                String recordedHostPath = bPackageSettings.pkg.hostBaseCodePath != null
+                        ? bPackageSettings.pkg.hostBaseCodePath : bPackageSettings.pkg.baseCodePath;
+                boolean splitsChanged = !java.util.Arrays.equals(
+                        packageInfo.applicationInfo.splitNames, bPackageSettings.pkg.splitNames);
+                if (!currPackageSourcePath.equals(recordedHostPath) || splitsChanged) {
+
                     BProcessManagerService.get().killAllByPackageName(bPackageSettings.pkg.packageName);
                     BPackageSettings newPkg = reInstallBySystem(packageInfo, bPackageSettings.installOption);
+                    newPkg.pkg.mExtras = bPackageSettings;
+                    int updateResult = BPackageInstallerService.get().updatePackage(newPkg);
+                    if (updateResult != 0) {
+                        throw new RuntimeException("update package copy error.");
+                    }
                     bPackageSettings.pkg = newPkg.pkg;
+                    bPackageSettings.pkg.mExtras = bPackageSettings;
                 }
             } else {
                 bPackageSettings.pkg.applicationInfo = PackageManagerCompat.generateApplicationInfo(bPackageSettings.pkg, 0, BPackageUserState.create(), 0);

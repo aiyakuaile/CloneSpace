@@ -16,6 +16,20 @@ public class AbiUtils {
     private final Set<String> mLibs = new HashSet<>();
     private static final Map<File, AbiUtils> sAbiUtilsMap = new HashMap<>();
 
+    public static boolean isSupport(File apkFile, String[] splitPaths) {
+        if (isSupport(apkFile)) {
+            return true;
+        }
+        if (splitPaths != null) {
+            for (String splitPath : splitPaths) {
+                if (splitPath != null && isSupport(new File(splitPath))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static boolean isSupport(File apkFile) {
         AbiUtils abiUtils = sAbiUtilsMap.get(apkFile);
         if (abiUtils == null) {

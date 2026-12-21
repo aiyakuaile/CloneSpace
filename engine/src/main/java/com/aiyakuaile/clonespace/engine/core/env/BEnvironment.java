@@ -141,6 +141,11 @@ public class BEnvironment {
         return new File(sVirtualRoot, "data/app/" + packageName + "/base.apk");
     }
 
+    public static File getSplitApkDir(String packageName, String splitName) {
+        String safeName = splitName == null ? "split" : splitName.replaceAll("[^A-Za-z0-9._-]", "_");
+        return new File(getAppDir(packageName), "split_" + safeName + ".apk");
+    }
+
     public static File getAppLibDir(String packageName) {
         return new File(getAppDir(packageName), "lib");
     }
