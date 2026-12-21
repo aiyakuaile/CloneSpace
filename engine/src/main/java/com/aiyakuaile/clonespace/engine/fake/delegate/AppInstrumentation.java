@@ -129,9 +129,16 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     }
 
     @Override
+    private static volatile boolean sFirstActivityCreated;
+
     public void callActivityOnCreate(Activity activity, Bundle icicle) {
         checkActivity(activity);
         super.callActivityOnCreate(activity, icicle);
+        if (!sFirstActivityCreated) {
+            sFirstActivityCreated = true;
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "first activity onCreate done: " + activity.getClass().getName());
+        }
     }
 
     @Override

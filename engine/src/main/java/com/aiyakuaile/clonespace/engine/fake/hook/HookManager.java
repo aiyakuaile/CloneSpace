@@ -261,17 +261,33 @@ public class HookManager {
     }
 
     void injectAll() {
+        boolean guest = CloneSpaceCore.get().isBlackProcess();
+        if (guest) {
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog
+                    .breadcrumb("hooks inject start count=" + mInjectors.size());
+        }
+        int ok = 0;
+        int failed = 0;
         for (IInjectHook value : mInjectors.values()) {
             try {
                 Slog.d(TAG, "hook: " + value);
                 value.injectHook();
+                ok++;
             } catch (Throwable e) {
+                failed++;
                 // Error (e.g. NoClassDefFoundError from a generated stub)
                 // must not kill guest init; skip that hook only.
                 Slog.e(TAG, "hook error: " + value, e);
-                
+                if (guest) {
+                    com.aiyakuaile.clonespace.engine.core.log.CloneLog
+                            .breadcrumb("hook FAILED " + value.getClass().getSimpleName(), e);
+                }
                 handleHookError(value, e);
             }
+        }
+        if (guest) {
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog
+                    .breadcrumb("hooks inject done ok=" + ok + " failed=" + failed);
         }
     }
 

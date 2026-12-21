@@ -327,10 +327,15 @@ public class BActivityThread extends IBActivityThread.Stub {
         if (Looper.myLooper() != Looper.getMainLooper()) {
             final ConditionVariable conditionVariable = new ConditionVariable();
             CloneSpaceCore.get().getHandler().post(() -> {
-                
-                Object bindData = createBindApplicationData(packageName, processName);
-                handleBindApplication(packageName, processName);
-                conditionVariable.open();
+                try {
+                    Object bindData = createBindApplicationData(packageName, processName);
+                    handleBindApplication(packageName, processName);
+                } finally {
+                    // Never leave the calling thread blocked forever if
+                    // bind fails: a wedged guest looks like a silent
+                    // death (watchdog kill, no crash record).
+                    conditionVariable.open();
+                }
             });
             conditionVariable.block();
         } else {
@@ -368,6 +373,35 @@ public class BActivityThread extends IBActivityThread.Stub {
     public synchronized void handleBindApplication(String packageName, String processName) {
         if (isInit())
             return;
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog
+                .breadcrumb("bindApplication start " + processName);
+        try {
+            handleBindApplicationInner(packageName, processName);
+        } catch (Throwable e) {
+            // The early part of bind (package info, package context,
+            // native init, IO redirect) used to escape unlogged and
+            // the guest just vanished back to the host.
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog
+                    .breadcrumb("bindApplication FAILED", e);
+            try {
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.appendCrash(
+                        getUserId(), packageName, processName, null,
+                        Thread.currentThread(), e);
+            } catch (Throwable ignored) {
+            }
+            if (e instanceof RuntimeException) {
+                throw (RuntimeException) e;
+            }
+            if (e instanceof Error) {
+                throw (Error) e;
+            }
+            throw new RuntimeException(e);
+        }
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog
+                .breadcrumb("bindApplication done");
+    }
+
+    private void handleBindApplicationInner(String packageName, String processName) {
         DeviceProfileManager.applyToCurrentProcess();
         try {
             CrashHandler.create();
@@ -410,7 +444,9 @@ public class BActivityThread extends IBActivityThread.Stub {
             BRCompatibility.get().setTargetSdkVersion(applicationInfo.targetSdkVersion);
         }
 
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("native init start");
         NativeCore.init(Build.VERSION.SDK_INT);
+        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("native init done");
         assert packageContext != null;
         IOCore.get().enableRedirect(packageContext);
 
@@ -483,10 +519,13 @@ public class BActivityThread extends IBActivityThread.Stub {
             BRActivityThread.get(CloneSpaceCore.mainThread())._set_mInitialApplication(mInitialApplication);
             ContextCompat.fix((Context) BRActivityThread.get(CloneSpaceCore.mainThread()).getSystemContext());
             ContextCompat.fix(mInitialApplication);
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("makeApplication done, installing providers");
             installProviders(mInitialApplication, bindData.processName, bindData.providers);
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("providers installed");
 
             onBeforeApplicationOnCreate(packageName, processName, application);
             AppInstrumentation.get().callApplicationOnCreate(application);
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("Application onCreate done");
             onAfterApplicationOnCreate(packageName, processName, application);
 
             HookManager.get().checkEnv(HCallbackProxy.class);

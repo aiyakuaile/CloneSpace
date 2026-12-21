@@ -68,7 +68,11 @@ public class IMediaRouterServiceProxy extends BinderInvocationStub {
                 Slog.w(TAG, method.getName() + " denied by system, returning default", cause);
                 return defaultValue(method);
             }
-            throw t;
+            if (cause instanceof Error) {
+                Slog.e(TAG, method.getName() + " proxy error, delegating raw", cause);
+                return invokeBaseRaw(method, args);
+            }
+            throw cause;
         }
     }
 

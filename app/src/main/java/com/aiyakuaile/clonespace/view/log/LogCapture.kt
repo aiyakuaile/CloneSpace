@@ -1,45 +1,83 @@
 package com.aiyakuaile.clonespace.view.log
 
+import com.aiyakuaile.clonespace.engine.CloneSpaceCore
 import com.aiyakuaile.clonespace.engine.core.log.CloneLog
 
 /**
  * Host-side logcat capture for a clone. Guest processes share the host
- * UID, so the host may read their logcat; filter strictly by the
- * clone's registered live pids and finalize the snapshot into the
- * clone's current log session.
+ * UID, so the host may read their logcat.
+ *
+ * Capture runs whether or not the clone is still alive: a guest that
+ * died silently (native crash, system kill, System.exit) has no live
+ * pid, and the evidence lives in lines tagged with the dead pid plus
+ * system-pid lines (ActivityManager process death, AndroidRuntime,
+ * DEBUG tombstones). So we dump the main + crash buffers without a
+ * --pid restriction and filter to lines mentioning the clone's
+ * registered pids, its package, the host package, or death markers.
  */
 object LogCapture {
 
-    /** Returns true when the clone is running (snapshot finalized). */
+    private const val MAX_LINES = 3000
+    private const val MAX_CHARS = 512 * 1024
+
+    private val DEATH_MARKERS = listOf(
+        "AndroidRuntime", "DEBUG", "tombstone", "signal ", "Fatal signal",
+        "Process ", "has died", "Killing ", "lowmemorykiller", "lmkd",
+        "am_proc_died", "am_kill", "exit-info", "WIN DEATH"
+    )
+
+    /** Returns true when the clone is running. Snapshot is finalized either way. */
     fun finalizeCurrentSession(userId: Int, packageName: String): Boolean {
-        val pids = CloneLog.getLivePids(userId, packageName)
-        if (pids.isEmpty()) return false
+        val livePids = CloneLog.getLivePids(userId, packageName)
         // User deleted/cleared the current session while the clone is
         // running: do not resurrect it on viewer refresh. The next
         // launch or crash starts a fresh session.
-        if (CloneLog.getCurrentSessionFile(userId, packageName) == null) return true
-        val captured = captureLogcat(pids)
+        if (CloneLog.getCurrentSessionFile(userId, packageName) == null) {
+            return livePids.isNotEmpty()
+        }
+        val registeredPids = CloneLog.getRegisteredPids(userId, packageName)
+        val captured = captureLogcat(registeredPids, packageName)
         if (captured.isNotBlank()) {
             CloneLog.finalizeSnapshot(userId, packageName, captured)
         }
-        return true
+        return livePids.isNotEmpty()
     }
 
-    fun captureLogcat(pids: List<Int>): String {
+    fun captureLogcat(pids: List<Int>, packageName: String): String {
+        val hostPkg = try {
+            CloneSpaceCore.getHostPkg()
+        } catch (e: Throwable) {
+            null
+        }
+        val pidTokens = pids.map { it.toString() }.toSet()
+        val lines = mutableListOf<String>()
+        // Main buffer, then crash buffer (native tombstones / FATAL).
+        lines += dumpBuffer(arrayOf("logcat", "-d", "-v", "threadtime", "-t", "8000"))
+        lines += dumpBuffer(arrayOf("logcat", "-b", "crash", "-d", "-v", "threadtime", "-t", "2000"))
+        val filtered = lines.filter { line ->
+            if (line.startsWith("--------- beginning of")) return@filter false
+            // threadtime: "MM-DD HH:MM:SS.mmm  PID  TID L TAG: msg"
+            val pidField = line.trim().split(Regex("\\s+")).getOrNull(2)
+            pidField in pidTokens ||
+                line.contains(packageName) ||
+                (hostPkg != null && line.contains(hostPkg)) ||
+                DEATH_MARKERS.any { line.contains(it) }
+        }
+        var result = filtered.takeLast(MAX_LINES).joinToString("\n")
+        if (result.length > MAX_CHARS) {
+            result = result.substring(result.length - MAX_CHARS)
+        }
+        return result
+    }
+
+    private fun dumpBuffer(command: Array<String>): List<String> {
         return try {
-            val process = Runtime.getRuntime().exec(
-                arrayOf(
-                    "logcat", "-d", "-v", "threadtime", "-t", "3000",
-                    "--pid=" + pids.joinToString(",")
-                )
-            )
+            val process = Runtime.getRuntime().exec(command)
             val text = process.inputStream.bufferedReader().readText()
             process.waitFor()
-            text.lineSequence()
-                .filterNot { it.startsWith("--------- beginning of") }
-                .joinToString("\n")
+            text.lineSequence().toList()
         } catch (e: Exception) {
-            ""
+            emptyList()
         }
     }
 

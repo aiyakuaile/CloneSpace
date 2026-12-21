@@ -36,7 +36,18 @@ public class ILocaleManagerProxy extends BinderInvocationStub {
     private static final Map<String, String> sMemoryStore = new ConcurrentHashMap<>();
 
     public ILocaleManagerProxy() {
-        super(BRServiceManager.get().getService(SERVICE_NAME));
+        super(safeGetService());
+    }
+
+    private static android.os.IBinder safeGetService() {
+        try {
+            return BRServiceManager.get().getService(SERVICE_NAME);
+        } catch (Throwable t) {
+            // Registration must never break guest startup; a null base
+            // makes injectHook() skip this proxy entirely.
+            Slog.e(TAG, "locale service lookup failed, proxy disabled", t);
+            return null;
+        }
     }
 
     @Override
@@ -101,7 +112,13 @@ public class ILocaleManagerProxy extends BinderInvocationStub {
                         Slog.w(TAG, name + " denied by system, returning default", cause);
                         return defaultValue(method);
                     }
-                    throw t;
+                    if (cause instanceof Error) {
+                        // Proxy-layer linkage error: fail open to the
+                        // real service instead of killing the guest.
+                        Slog.e(TAG, name + " proxy error, delegating raw", cause);
+                        return invokeBaseRaw(method, args);
+                    }
+                    throw cause;
                 }
             }
         }

@@ -164,10 +164,16 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
             }
             
             if (!BActivityThread.currentActivityThread().isInit()) {
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                        "launch activity received, binding application first: " + activityInfo.name);
                 BActivityThread.currentActivityThread().bindApplication(activityInfo.packageName,
                         activityInfo.processName);
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                        "bind done, launch swallowed for relaunch");
                 return true;
             }
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "launch activity: " + activityInfo.name);
 
             int taskId = BRIActivityManager.get(BRActivityManagerNative.get().getDefault()).getTaskForActivity(token, false);
             CloneSpaceCore.getBActivityManager().onActivityCreated(taskId, token, stubRecord.mActivityRecord);

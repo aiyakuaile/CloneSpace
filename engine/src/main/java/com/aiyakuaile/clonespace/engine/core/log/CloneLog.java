@@ -60,6 +60,13 @@ public class CloneLog {
     private static final String SNAPSHOT_BEGIN = "---- logcat snapshot ";
     private static final String SNAPSHOT_END = "---- end snapshot ----";
 
+    // Breadcrumb identity for the guest process this code runs in.
+    // Hooks inject before initProcess knows the clone, so early stages
+    // are buffered and flushed into the session at onProcessStart.
+    private static volatile int sCrumbUserId = -1;
+    private static volatile String sCrumbPackage;
+    private static final List<String> sPendingCrumbs = new ArrayList<>();
+
     private CloneLog() {
     }
 
@@ -199,6 +206,45 @@ public class CloneLog {
 
     // ---- guest side -----------------------------------------------------
 
+    /**
+     * Synchronous stage marker appended (and fsynced) to the current
+     * session, so a guest that dies silently — native crash, system
+     * kill, System.exit — still shows the last stage it reached.
+     * Before the clone identity is known (hook injection runs before
+     * initProcess) markers are buffered and flushed by onProcessStart.
+     */
+    public static void breadcrumb(String stage) {
+        breadcrumb(stage, null);
+    }
+
+    public static void breadcrumb(String stage, Throwable error) {
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("---- stage ").append(timestamp())
+                    .append(" pid=").append(Process.myPid())
+                    .append(' ').append(stage).append(" ----\n");
+            if (error != null) {
+                StringWriter sw = new StringWriter();
+                error.printStackTrace(new PrintWriter(sw));
+                sb.append(sw);
+            }
+            synchronized (LOCK) {
+                if (sCrumbPackage == null) {
+                    if (sPendingCrumbs.size() < 64) {
+                        sPendingCrumbs.add(sb.toString());
+                    }
+                    return;
+                }
+                File target = ensureSessionLocked(sCrumbUserId, sCrumbPackage, null);
+                if (target != null) {
+                    appendTextLocked(target, sb.toString());
+                }
+            }
+        } catch (Throwable ignored) {
+            // Breadcrumbs must never break guest startup.
+        }
+    }
+
     /** Called from BActivityThread.initProcess, earliest guest point. */
     public static void onProcessStart(AppConfig config) {
         if (config == null || config.packageName == null) {
@@ -206,6 +252,8 @@ public class CloneLog {
         }
         try {
             synchronized (LOCK) {
+                sCrumbUserId = config.userId;
+                sCrumbPackage = config.packageName;
                 boolean mainProcess = config.packageName.equals(config.processName);
                 File current = currentSessionFileLocked(config.userId, config.packageName);
                 boolean liveSession = current != null
@@ -226,6 +274,11 @@ public class CloneLog {
                             "---- process start " + timestamp()
                                     + " pid=" + Process.myPid()
                                     + " process=" + config.processName + " ----\n");
+                    // Stages reached before identity was known (hooks).
+                    for (String crumb : sPendingCrumbs) {
+                        appendTextLocked(target, crumb);
+                    }
+                    sPendingCrumbs.clear();
                 }
             }
         } catch (Throwable e) {
@@ -276,6 +329,17 @@ public class CloneLog {
     }
 
     // ---- host side ------------------------------------------------------
+
+    /**
+     * All registered pids, including dead ones (no pruning): evidence
+     * of a silent death lives in logcat lines tagged with the dead pid
+     * and in system-pid lines mentioning it.
+     */
+    public static List<Integer> getRegisteredPids(int userId, String packageName) {
+        synchronized (LOCK) {
+            return new ArrayList<>(readPidEntries(userId, packageName).keySet());
+        }
+    }
 
     /** Live pids of this clone's guest processes (prunes stale entries). */
     public static List<Integer> getLivePids(int userId, String packageName) {
@@ -714,6 +778,15 @@ public class CloneLog {
         FileUtils.mkdirs(file.getParentFile());
         try (FileOutputStream out = new FileOutputStream(file, append)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.flush();
+            if (append) {
+                // Breadcrumb/crash appends must survive an immediate
+                // silent process death.
+                try {
+                    out.getFD().sync();
+                } catch (IOException ignored) {
+                }
+            }
         } catch (IOException e) {
             Slog.w(TAG, "writeText failed: " + file, e);
         }

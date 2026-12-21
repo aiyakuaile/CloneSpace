@@ -115,11 +115,7 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
 
         MethodHook methodHook = mMethodHookMap.get(method.getName());
         if (methodHook == null || !methodHook.isEnable()) {
-            try {
-                return method.invoke(mBase, args);
-            } catch (Throwable e) {
-                throw e.getCause();
-            }
+            return invokeBaseRaw(method, args);
         }
 
         Object result = methodHook.beforeHook(mBase, method, args);
@@ -129,5 +125,19 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
         result = methodHook.hook(mBase, method, args);
         result = methodHook.afterHook(result);
         return result;
+    }
+
+    /**
+     * Delegate straight to the real service, unwrapping reflection.
+     * Fail-open path for proxies: any error in our rewrite/proxy layer
+     * must degrade to the original call, never break guest startup.
+     */
+    protected Object invokeBaseRaw(Method method, Object[] args) throws Throwable {
+        try {
+            return method.invoke(mBase, args);
+        } catch (Throwable e) {
+            Throwable cause = e.getCause();
+            throw cause != null ? cause : e;
+        }
     }
 }
