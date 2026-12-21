@@ -99,7 +99,9 @@ class SettingFragment : PreferenceFragmentCompat() {
                     ?.setBackgroundResource(iconTileBackground(pref.key))
                 holder.itemView.alpha = if (pref.isEnabled) 1f else 0.45f
                 if (pref is SwitchPreferenceCompat) {
-                    holder.itemView.findViewById<View>(R.id.widget_frame)?.visibility =
+                    // Framework id: PreferenceGroupAdapter inflates the switch
+                    // widget into android.R.id.widget_frame (see row layout).
+                    holder.itemView.findViewById<View>(android.R.id.widget_frame)?.visibility =
                         View.VISIBLE
                 }
                 if (pref.key == "about_version") {

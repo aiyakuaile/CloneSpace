@@ -4,7 +4,13 @@
      single corners + ripple) and divider visibility are set per position in
      SettingFragment's adapter. Keeps the ids AndroidX Preference binds:
      icon_frame, android:id/icon, android:id/title, android:id/summary,
-     widget_frame. -->
+     android:id/widget_frame.
+     WARNING: widget_frame MUST be the framework id @android:id/widget_frame.
+     PreferenceGroupAdapter inflates each row's widgetLayout (switch/chevron/
+     value) into view.findViewById(android.R.id.widget_frame); an app id
+     @+id/widget_frame is a different value, the lookup returns null and the
+     widget is silently never inflated (switches invisible in v0.7.1-v0.8.0).
+     icon_frame is the opposite: a library id, so @+id/icon_frame is right. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -66,7 +72,7 @@
         </LinearLayout>
 
         <LinearLayout
-                android:id="@+id/widget_frame"
+                android:id="@android:id/widget_frame"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
