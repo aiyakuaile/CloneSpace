@@ -95,4 +95,27 @@
     <string name="device_profile_regenerate_summary">Give this space a new device identity</string>
     <string name="device_profile_regenerate_title">Regenerate device profile?</string>
     <string name="device_profile_regenerate_message">This space will look like a different phone. Apps in it may ask you to sign in again. Restart running clones for the change to take effect.</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_summary">Require a PIN to open CloneSpace</string>
+    <string name="app_lock_biometric">Biometric unlock</string>
+    <string name="app_lock_biometric_summary">Unlock with fingerprint or face</string>
+    <string name="app_lock_biometric_unavailable">No biometric credential enrolled on this device</string>
+    <string name="app_lock_change">Change PIN</string>
+    <string name="app_lock_change_summary">Set a new PIN for the app lock</string>
+    <string name="app_lock_unlock_title">CloneSpace is locked</string>
+    <string name="app_lock_verify_title">Verify PIN</string>
+    <string name="app_lock_enter_pin">Enter your PIN</string>
+    <string name="app_lock_set_title">Set a PIN</string>
+    <string name="app_lock_set_subtitle">Choose a 4-6 digit PIN</string>
+    <string name="app_lock_confirm_title">Confirm PIN</string>
+    <string name="app_lock_confirm_subtitle">Enter the PIN again</string>
+    <string name="app_lock_next">Next</string>
+    <string name="app_lock_delete">Delete</string>
+    <string name="app_lock_wrong_pin">Wrong PIN, try again</string>
+    <string name="app_lock_pin_mismatch">PINs do not match, start again</string>
+    <string name="app_lock_lockout">Too many attempts, try again in %d seconds</string>
+    <string name="app_lock_forgot">Forgot your PIN? There is no way to recover it. Clearing CloneSpace app data resets the lock, but all clone spaces and their data will be deleted.</string>
+    <string name="app_lock_biometric_title">Unlock CloneSpace</string>
+    <string name="app_lock_biometric_subtitle">Verify your identity</string>
+    <string name="app_lock_use_pin">Use PIN</string>
 </resources>

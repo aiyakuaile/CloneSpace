@@ -21,6 +21,32 @@
 
     <PreferenceCategory
             app:layout="@layout/preference_category_header"
+            app:title="@string/app_lock">
+
+        <SwitchPreferenceCompat
+                android:key="app_lock_enable"
+                android:persistent="false"
+                android:summary="@string/app_lock_summary"
+                android:title="@string/app_lock"
+                app:layout="@layout/preference_item_card" />
+
+        <Preference
+                android:key="app_lock_change"
+                android:summary="@string/app_lock_change_summary"
+                android:title="@string/app_lock_change"
+                app:layout="@layout/preference_item_card" />
+
+        <SwitchPreferenceCompat
+                android:key="app_lock_biometric"
+                android:persistent="false"
+                android:summary="@string/app_lock_biometric_summary"
+                android:title="@string/app_lock_biometric"
+                app:layout="@layout/preference_item_card" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
             app:title="@string/other">
 
         <Preference

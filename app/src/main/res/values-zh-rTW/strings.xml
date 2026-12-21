@@ -95,4 +95,27 @@
     <string name="device_profile_regenerate_summary">給這個空間換一套新的裝置身分</string>
     <string name="device_profile_regenerate_title">重新產生裝置檔案？</string>
     <string name="device_profile_regenerate_message">這個空間會變成另一台手機，裡面的應用程式可能需要重新登入。正在執行的分身需要重新啟動後才生效。</string>
+    <string name="app_lock">應用程式鎖</string>
+    <string name="app_lock_summary">開啟分身空間需要輸入 PIN 碼</string>
+    <string name="app_lock_biometric">生物辨識解鎖</string>
+    <string name="app_lock_biometric_summary">使用指紋或臉部解鎖</string>
+    <string name="app_lock_biometric_unavailable">此裝置未錄入生物辨識資訊</string>
+    <string name="app_lock_change">修改 PIN 碼</string>
+    <string name="app_lock_change_summary">為應用程式鎖設定新的 PIN 碼</string>
+    <string name="app_lock_unlock_title">分身空間已鎖定</string>
+    <string name="app_lock_verify_title">驗證 PIN 碼</string>
+    <string name="app_lock_enter_pin">請輸入 PIN 碼</string>
+    <string name="app_lock_set_title">設定 PIN 碼</string>
+    <string name="app_lock_set_subtitle">設定 4-6 位數字 PIN 碼</string>
+    <string name="app_lock_confirm_title">確認 PIN 碼</string>
+    <string name="app_lock_confirm_subtitle">請再次輸入 PIN 碼</string>
+    <string name="app_lock_next">下一步</string>
+    <string name="app_lock_delete">刪除</string>
+    <string name="app_lock_wrong_pin">PIN 碼錯誤，請重試</string>
+    <string name="app_lock_pin_mismatch">兩次 PIN 碼不一致，請重新設定</string>
+    <string name="app_lock_lockout">嘗試次數過多，請在 %d 秒後重試</string>
+    <string name="app_lock_forgot">忘記 PIN 碼？PIN 碼無法找回。清除分身空間的應用程式資料可以重置應用程式鎖，但所有空間和分身資料都會被刪除。</string>
+    <string name="app_lock_biometric_title">解鎖分身空間</string>
+    <string name="app_lock_biometric_subtitle">請驗證身分</string>
+    <string name="app_lock_use_pin">使用 PIN 碼</string>
 </resources>

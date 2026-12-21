@@ -5,7 +5,9 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore
+import com.aiyakuaile.clonespace.util.AppLockManager
 import com.aiyakuaile.clonespace.util.InjectionUtil
+import com.aiyakuaile.clonespace.view.lock.LockActivity
 import com.aiyakuaile.clonespace.view.list.ListViewModel
 
 class WelcomeActivity : AppCompatActivity() {
@@ -22,7 +24,14 @@ class WelcomeActivity : AppCompatActivity() {
     }
 
     private fun jump() {
-        MainActivity.start(this)
+        if (AppLockManager.shouldLock(this)) {
+            startActivity(
+                LockActivity.unlockIntent(this)
+                    .putExtra(LockActivity.EXTRA_NEXT_MAIN, true)
+            )
+        } else {
+            MainActivity.start(this)
+        }
         finish()
     }
 
