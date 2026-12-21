@@ -106,6 +106,11 @@ public class HookManager {
     }
 
     public void init() {
+        // Earliest guest-process point: capture crashes from hook setup on.
+        try {
+            com.aiyakuaile.clonespace.engine.core.CrashHandler.create();
+        } catch (Throwable ignored) {
+        }
         if (CloneSpaceCore.get().isBlackProcess() || CloneSpaceCore.get().isServerProcess()) {
             addInjector(new IDisplayManagerProxy());
             addInjector(new OsStub());
@@ -168,7 +173,11 @@ public class HookManager {
             addInjector(new IMediaRouterServiceProxy());
             if (BuildCompat.isU()) {
                 // ILocaleManager exists on API 33+ (isU() == SDK >= 33 here).
-                addInjector(new ILocaleManagerProxy());
+                try {
+                    addInjector(new ILocaleManagerProxy());
+                } catch (Throwable t) {
+                    Slog.e(TAG, "ILocaleManagerProxy unavailable, skipping", t);
+                }
             }
             addInjector(new IPowerManagerProxy());
             addInjector(new IContextHubServiceProxy());
@@ -256,8 +265,10 @@ public class HookManager {
             try {
                 Slog.d(TAG, "hook: " + value);
                 value.injectHook();
-            } catch (Exception e) {
-                Slog.d(TAG, "hook error: " + value);
+            } catch (Throwable e) {
+                // Error (e.g. NoClassDefFoundError from a generated stub)
+                // must not kill guest init; skip that hook only.
+                Slog.e(TAG, "hook error: " + value, e);
                 
                 handleHookError(value, e);
             }
@@ -265,7 +276,7 @@ public class HookManager {
     }
 
     
-    private void handleHookError(IInjectHook hook, Exception e) {
+    private void handleHookError(IInjectHook hook, Throwable e) {
         String hookName = hook.getClass().getSimpleName();
         
         

@@ -152,9 +152,17 @@ public class ActivityStack {
             notStartToFront = true;
         }
 
-        boolean startTaskToFront = !notStartToFront
+        // Relaunching a clone (home tap / desktop shortcut) resumes its
+        // existing task and page instead of restarting the root activity:
+        // same root component + NEW_TASK and no explicit clear request.
+        boolean resumeExistingTask = newTask && !clearTop && !clearTask
+                && taskRecord.rootIntent != null
+                && intent.getComponent() != null
+                && intent.getComponent().equals(taskRecord.rootIntent.getComponent());
+        boolean startTaskToFront = resumeExistingTask
+                || (!notStartToFront
                 && ComponentUtils.intentFilterEquals(taskRecord.rootIntent, intent)
-                && taskRecord.rootIntent.getFlags() == intent.getFlags();
+                && taskRecord.rootIntent.getFlags() == intent.getFlags());
 
         if (startTaskToFront)
             return 0;
@@ -284,6 +292,15 @@ public class ActivityStack {
         ActivityRecord record = newActivityRecord(intent, activityInfo, resultTo, userId);
         Intent shadow = startActivityProcess(userId, intent, activityInfo, record);
 
+        // One recents document per clone (space + package + root activity):
+        // unique data URI is the document identity so different clones get
+        // separate tasks. Relaunch resume is handled above via
+        // moveTaskToFront, so a fresh document here means a genuinely new
+        // task; MULTIPLE_TASK prevents the system delivering this stub
+        // shadow intent to an existing guest root activity.
+        shadow.setAction(Intent.ACTION_MAIN);
+        shadow.setData(android.net.Uri.parse("clonespace://task/"
+                + userId + "/" + activityInfo.packageName + "/" + activityInfo.name));
         shadow.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -541,7 +558,8 @@ public class ActivityStack {
 
     @SuppressWarnings("deprecation")
     private void synchronizeTasks() {
-        List<ActivityManager.RecentTaskInfo> recentTasks = mAms.getRecentTasks(100, 0);
+        List<ActivityManager.RecentTaskInfo> recentTasks = mAms.getRecentTasks(100,
+                ActivityManager.RECENT_WITH_EXCLUDED | ActivityManager.RECENT_IGNORE_UNAVAILABLE);
         Map<Integer, TaskRecord> newTacks = new LinkedHashMap<>();
         for (int i = recentTasks.size() - 1; i >= 0; i--) {
             ActivityManager.RecentTaskInfo next = recentTasks.get(i);

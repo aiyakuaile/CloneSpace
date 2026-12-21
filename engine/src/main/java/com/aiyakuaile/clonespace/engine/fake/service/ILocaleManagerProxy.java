@@ -41,7 +41,16 @@ public class ILocaleManagerProxy extends BinderInvocationStub {
 
     @Override
     protected Object getWho() {
-        return BRILocaleManagerStub.get().asInterface(BRServiceManager.get().getService(SERVICE_NAME));
+        try {
+            android.os.IBinder binder = BRServiceManager.get().getService(SERVICE_NAME);
+            if (binder == null) {
+                return null;
+            }
+            return BRILocaleManagerStub.get().asInterface(binder);
+        } catch (Throwable t) {
+            Slog.e(TAG, "locale service unavailable, proxy disabled", t);
+            return null;
+        }
     }
 
     @Override
@@ -60,14 +69,21 @@ public class ILocaleManagerProxy extends BinderInvocationStub {
         switch (name) {
             case "setApplicationLocales": {
                 // (String appPackageName, int userId, LocaleList locales)
-                String pkg = firstStringArg(args);
-                LocaleList locales = firstLocaleListArg(args);
-                storeLocales(pkg, locales);
+                try {
+                    storeLocales(firstStringArg(args), firstLocaleListArg(args));
+                } catch (Throwable t) {
+                    Slog.w(TAG, "storeLocales failed", t);
+                }
                 return null;
             }
             case "getApplicationLocales": {
                 // (String appPackageName, int userId) -> LocaleList
-                return loadLocales(firstStringArg(args));
+                try {
+                    return loadLocales(firstStringArg(args));
+                } catch (Throwable t) {
+                    Slog.w(TAG, "loadLocales failed", t);
+                    return LocaleList.getEmptyLocaleList();
+                }
             }
             case "setOverrideLocaleConfig": {
                 // Test-only override, requires a privileged permission; no-op.

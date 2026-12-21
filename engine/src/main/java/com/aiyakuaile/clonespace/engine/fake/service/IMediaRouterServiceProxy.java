@@ -9,7 +9,6 @@ import java.util.List;
 
 import black.android.media.BRIMediaRouterServiceStub;
 import black.android.os.BRServiceManager;
-import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
@@ -77,22 +76,9 @@ public class IMediaRouterServiceProxy extends BinderInvocationStub {
         if (args == null) {
             return;
         }
-        // Any string arg naming an app installed in this space is a caller
-        // package (or a router id derived from it) and must become the host.
-        MethodParameterUtils.replaceAllAppPkg(args);
-        // Belt and braces: the current guest package itself, in case the
-        // installed-check above misses (e.g. package record not yet loaded).
-        try {
-            String guestPkg = CloneSpaceCore.getAppPackageName();
-            if (guestPkg != null && !guestPkg.equals(CloneSpaceCore.getHostPkg())) {
-                for (int i = 0; i < args.length; i++) {
-                    if (guestPkg.equals(args[i])) {
-                        args[i] = CloneSpaceCore.getHostPkg();
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
+        // Caller package args name the current guest; rewrite to host.
+        // Guest-equality only: no cross-process isInstalled check per call.
+        MethodParameterUtils.replaceGuestPkg(args);
     }
 
     private static Throwable unwrap(Throwable t) {

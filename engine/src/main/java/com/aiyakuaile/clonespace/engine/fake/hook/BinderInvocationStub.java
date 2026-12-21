@@ -28,17 +28,17 @@ public abstract class BinderInvocationStub extends ClassInvocationStub implement
     @Nullable
     @Override
     public String getInterfaceDescriptor() throws RemoteException {
-        return mBaseBinder.getInterfaceDescriptor();
+        return mBaseBinder == null ? null : mBaseBinder.getInterfaceDescriptor();
     }
 
     @Override
     public boolean pingBinder() {
-        return mBaseBinder.pingBinder();
+        return mBaseBinder != null && mBaseBinder.pingBinder();
     }
 
     @Override
     public boolean isBinderAlive() {
-        return mBaseBinder.isBinderAlive();
+        return mBaseBinder != null && mBaseBinder.isBinderAlive();
     }
 
     @Nullable
@@ -59,7 +59,7 @@ public abstract class BinderInvocationStub extends ClassInvocationStub implement
 
     @Override
     public boolean transact(int code, @NonNull Parcel data, @Nullable Parcel reply, int flags) throws RemoteException {
-        return mBaseBinder.transact(code, data, reply, flags);
+        return mBaseBinder != null && mBaseBinder.transact(code, data, reply, flags);
     }
 
     @Override

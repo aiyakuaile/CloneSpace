@@ -64,7 +64,8 @@
         <activity
             android:name=".view.main.ShortcutActivity"
             android:excludeFromRecents="true"
-            android:exported="true" />
+            android:exported="true"
+            android:launchMode="singleTop" />
         <receiver
             android:name=".util.ShortcutResultReceiver"
             android:exported="false" />

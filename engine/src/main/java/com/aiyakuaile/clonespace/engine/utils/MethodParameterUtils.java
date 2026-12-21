@@ -39,15 +39,45 @@ public class MethodParameterUtils {
         if (args == null) {
             return;
         }
-        for (int i = 0; i < args.length; i++) {
-            if (args[i] == null)
-                continue;
-            if (args[i] instanceof String) {
-                String value = (String) args[i];
-                if (CloneSpaceCore.get().isInstalled(value, CloneSpaceCore.getUserId())) {
-                    args[i] = CloneSpaceCore.getHostPkg();
+        try {
+            for (int i = 0; i < args.length; i++) {
+                if (args[i] == null)
+                    continue;
+                if (args[i] instanceof String) {
+                    String value = (String) args[i];
+                    if (CloneSpaceCore.get().isInstalled(value, CloneSpaceCore.getUserId())) {
+                        args[i] = CloneSpaceCore.getHostPkg();
+                    }
                 }
             }
+        } catch (Throwable ignored) {
+            // Fail open: a failed rewrite must never break the guest call.
+        }
+    }
+
+    /**
+     * Rewrite only string args equal to the current guest package.
+     * No IPC (isInstalled is a cross-process call) and no guessing: safe to
+     * run on every call of hot services (audio/connectivity/media router)
+     * during guest startup.
+     */
+    public static void replaceGuestPkg(Object[] args) {
+        if (args == null) {
+            return;
+        }
+        try {
+            String guestPkg = CloneSpaceCore.getAppPackageName();
+            String hostPkg = CloneSpaceCore.getHostPkg();
+            if (guestPkg == null || hostPkg == null || guestPkg.equals(hostPkg)) {
+                return;
+            }
+            for (int i = 0; i < args.length; i++) {
+                if (guestPkg.equals(args[i])) {
+                    args[i] = hostPkg;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fail open.
         }
     }
 

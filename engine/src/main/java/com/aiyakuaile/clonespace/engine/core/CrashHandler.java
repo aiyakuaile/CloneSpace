@@ -11,42 +11,58 @@ import com.aiyakuaile.clonespace.engine.entity.AppConfig;
  * the previous handler so crash behavior is unchanged.
  */
 public class CrashHandler implements Thread.UncaughtExceptionHandler {
-    private static volatile boolean sInstalled;
+    private static volatile CrashHandler sInstance;
 
     private final Thread.UncaughtExceptionHandler mDefaultHandler;
-    private final int mUserId;
-    private final String mPackageName;
-    private final String mProcessName;
+    private volatile int mUserId;
+    private volatile String mPackageName;
+    private volatile String mProcessName;
 
-    /** Idempotent; safe to call from initProcess and handleBindApplication. */
+    /**
+     * Idempotent; call as early as possible in the guest process (hook
+     * setup, stub activity) and again from initProcess/handleBindApplication
+     * to refresh the clone identity once appConfig is known. An early
+     * install with unknown identity must not block later identification,
+     * otherwise early crashes would be silently unlogged.
+     */
     public static void create() {
-        if (sInstalled) {
-            return;
-        }
-        synchronized (CrashHandler.class) {
-            if (sInstalled) {
-                return;
+        CrashHandler instance = sInstance;
+        if (instance == null) {
+            synchronized (CrashHandler.class) {
+                if (sInstance == null) {
+                    sInstance = new CrashHandler();
+                }
+                instance = sInstance;
             }
-            sInstalled = true;
-            new CrashHandler();
+        }
+        instance.refreshIdentity();
+    }
+
+    private void refreshIdentity() {
+        try {
+            AppConfig config = BActivityThread.getAppConfig();
+            if (config != null) {
+                mUserId = config.userId;
+                mPackageName = config.packageName;
+                mProcessName = config.processName;
+            } else if (mPackageName == null) {
+                mUserId = BActivityThread.getUserId();
+                mPackageName = BActivityThread.getAppPackageName();
+                mProcessName = BActivityThread.getAppProcessName();
+            }
+        } catch (Throwable ignored) {
         }
     }
 
     public CrashHandler() {
-        AppConfig config = null;
-        try {
-            config = BActivityThread.getAppConfig();
-        } catch (Throwable ignored) {
-        }
-        mUserId = config != null ? config.userId : BActivityThread.getUserId();
-        mPackageName = config != null ? config.packageName : BActivityThread.getAppPackageName();
-        mProcessName = config != null ? config.processName : BActivityThread.getAppProcessName();
+        refreshIdentity();
         mDefaultHandler = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(this);
     }
 
     @Override
     public void uncaughtException(Thread t, Throwable e) {
+        refreshIdentity();
         try {
             if (mPackageName != null) {
                 String appVersion = null;

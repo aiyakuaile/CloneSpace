@@ -52,8 +52,12 @@ public class ActivityCompat {
             PackageManager pm = activity.getPackageManager();
             if (intent != null && activity.isTaskRoot()) {
                 try {
+                    // Guest app label (base context info may be the host's).
                     String label = TaskDescriptionCompat.getTaskDescriptionLabel(
-                            CloneSpaceCore.getUserId(), applicationInfo.loadLabel(pm));
+                            CloneSpaceCore.getUserId(), null);
+                    if (label == null || label.isEmpty()) {
+                        label = String.valueOf(applicationInfo.loadLabel(pm));
+                    }
 
                     Bitmap icon = null;
                     Drawable drawable = getActivityIcon(activity);

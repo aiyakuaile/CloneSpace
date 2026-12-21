@@ -58,7 +58,7 @@ object ShortcutUtil {
         val launchIntent = Intent(context, ShortcutActivity::class.java)
             .setAction(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_DEFAULT)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
             .putExtra("pkg", info.packageName)
             .putExtra("userId", userID)
         val iconBitmap = renderIcon(context, info.icon)

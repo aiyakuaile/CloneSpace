@@ -490,8 +490,14 @@ public class BActivityThread extends IBActivityThread.Stub {
             onAfterApplicationOnCreate(packageName, processName, application);
 
             HookManager.get().checkEnv(HCallbackProxy.class);
-        } catch (Exception e) {
+        } catch (Throwable e) {
             Slog.e(TAG, "Critical error in handleBindApplication", e);
+            try {
+                com.aiyakuaile.clonespace.engine.core.log.CloneLog.appendCrash(
+                        getUserId(), packageName, processName, null,
+                        Thread.currentThread(), e);
+            } catch (Throwable ignored) {
+            }
             throw new RuntimeException("Unable to makeApplication", e);
         }
     }

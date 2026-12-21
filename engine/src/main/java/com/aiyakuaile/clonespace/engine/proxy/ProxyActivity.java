@@ -22,6 +22,10 @@ public class ProxyActivity extends Activity {
     
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        try {
+            com.aiyakuaile.clonespace.engine.core.CrashHandler.create();
+        } catch (Throwable ignored) {
+        }
         super.onCreate(savedInstanceState);
         Log.d(TAG, "onCreate");
         finish();
