@@ -125,6 +125,14 @@ class GmsServicesActivity : LoadingActivity() {
                 } else {
                     binding.addState.visibility = View.GONE
                 }
+                // Same log entry as a clone's more menu: per-space,
+                // per-package sessions in LogSessionsActivity.
+                binding.logButton.visibility = View.VISIBLE
+                binding.logButton.setOnClickListener {
+                    com.aiyakuaile.clonespace.view.log.LogSessionsActivity.start(
+                        itemView.context, userId, item.packageName, item.name
+                    )
+                }
             }
         }
     }
