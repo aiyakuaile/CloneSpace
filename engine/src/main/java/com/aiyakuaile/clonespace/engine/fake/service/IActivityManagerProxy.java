@@ -404,9 +404,11 @@ public class IActivityManagerProxy extends ClassInvocationStub {
             try { CloneLog.breadcrumb("bindService REAL " + intent.getComponent()
                     + " pkg=" + intent.getPackage() + " action=" + intent.getAction() + " -> " + r); } catch (Throwable ignored) {}
             return r;
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            // Fail soft: re-invoking with possibly-mutated args can throw
+            // straight into the guest. 0 = bind failed, guest handles it.
             Slog.e(TAG, "BindServiceCommon: Unexpected error", e);
-            return method.invoke(who, args);
+            return 0;
         }
     }
 

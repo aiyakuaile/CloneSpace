@@ -71,7 +71,9 @@
             android:name=".view.main.ShortcutActivity"
             android:excludeFromRecents="true"
             android:exported="true"
-            android:launchMode="singleTop" />
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
         <receiver
             android:name=".util.ShortcutResultReceiver"
             android:exported="false" />

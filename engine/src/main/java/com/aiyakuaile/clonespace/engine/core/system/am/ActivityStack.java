@@ -360,8 +360,13 @@ public class ActivityStack {
                 boolean ours = data != null && "clonespace".equals(data.getScheme());
                 if (!ours && info.baseIntent.getComponent() != null) {
                     String cls = info.baseIntent.getComponent().getClassName();
+                    // Shortcut/Launcher trampolines are excludeFromRecents
+                    // yet retained as id=-1 empty tasks in getAppTasks;
+                    // sweep them too so they never linger as a card.
                     ours = cls != null && (cls.contains("ProxyActivity")
-                            || cls.contains("TransparentProxyActivity"));
+                            || cls.contains("TransparentProxyActivity")
+                            || cls.endsWith(".ShortcutActivity")
+                            || cls.endsWith(".LauncherActivity"));
                 }
                 if (empty && ours) {
                     try {

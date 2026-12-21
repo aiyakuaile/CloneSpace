@@ -71,6 +71,12 @@ public class ActivityCompat {
                 label = String.valueOf(applicationInfo.loadLabel(
                         activity.getPackageManager()));
             }
+            if (label == null || label.isEmpty() || "null".equals(label)) {
+                // Recents label must never be null/empty (log showed
+                // label=null clone task): desktop name -> guest label
+                // -> package name as last resort.
+                label = CloneSpaceCore.getAppPackageName();
+            }
             activity.setTaskDescription(TaskDescriptionCompat.fix(
                     new ActivityManager.TaskDescription(label, (Bitmap) null)));
         } catch (Throwable e) {

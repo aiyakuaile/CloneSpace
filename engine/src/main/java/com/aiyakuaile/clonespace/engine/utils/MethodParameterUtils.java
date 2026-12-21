@@ -174,10 +174,19 @@ public class MethodParameterUtils {
         }
     }
 
-    public static int toInt(Object obj){
-        if(obj instanceof Long){
-            return ((Long) obj).intValue();
+    public static int toInt(Object obj) {
+        // Null-safe: hook args include nullable slots (e.g. resolvedType);
+        // a wrong index or null must never crash the guest.
+        if (obj instanceof Number) {
+            return ((Number) obj).intValue();
         }
-        return (int)obj;
+        return 0;
+    }
+
+    public static long toLong(Object obj) {
+        if (obj instanceof Number) {
+            return ((Number) obj).longValue();
+        }
+        return 0L;
     }
 }

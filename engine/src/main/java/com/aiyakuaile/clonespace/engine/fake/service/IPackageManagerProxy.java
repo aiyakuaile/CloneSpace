@@ -100,29 +100,52 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     }
     private static void crumb(String s) { try { CloneLog.breadcrumb(s); } catch (Throwable ignored) {} }
 
+    // IPackageManager AIDL signatures (all Android versions incl. 16):
+    // queryIntentServices(Intent, String resolvedType, int flags, int userId)
+    // queryIntentActivities(Intent, String resolvedType, int flags, int userId)
+    // resolveIntent(Intent, String resolvedType, int flags, int userId)
+    // resolveService(Intent, String resolvedType, int flags, int userId)
+    // resolvedType is usually null -- reading flags from args[1] NPE'd
+    // in toInt and crash-looped Quark (HMS check on a background thread).
+    // All four hooks fail soft: any exception returns empty/null,
+    // never propagates into the guest.
     @ProxyMethod("queryIntentServices")
     public static class QueryIntentServices extends MethodHook {
         @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Intent intent = (Intent) args[0];
-            int flags = MethodParameterUtils.toInt(args[1]);
-            List<ResolveInfo> r = CloneSpaceCore.getBPackageManager()
-                    .queryIntentServices(intent, flags, CloneSpaceCore.getUserId());
-            if (isInSpaceOrGoogle(intent)) crumb("queryIntentServices " + intent + " -> " + r.size());
-            if (!r.isEmpty() || isInSpaceOrGoogle(intent)) return ParceledListSliceCompat.create(r);
-            return method.invoke(who, args);
+            try {
+                Intent intent = args != null && args.length > 0 ? (Intent) args[0] : null;
+                int flags = args != null && args.length > 2
+                        ? MethodParameterUtils.toInt(args[2]) : 0;
+                List<ResolveInfo> r = CloneSpaceCore.getBPackageManager()
+                        .queryIntentServices(intent, flags, CloneSpaceCore.getUserId());
+                if (r == null) r = java.util.Collections.emptyList();
+                if (isInSpaceOrGoogle(intent)) crumb("queryIntentServices " + intent + " -> " + r.size());
+                if (!r.isEmpty() || isInSpaceOrGoogle(intent)) return ParceledListSliceCompat.create(r);
+                return method.invoke(who, args);
+            } catch (Throwable t) {
+                crumb("queryIntentServices fail-soft empty: " + t);
+                return ParceledListSliceCompat.create(java.util.Collections.emptyList());
+            }
         }
     }
 
     @ProxyMethod("queryIntentActivities")
     public static class QueryIntentActivities extends MethodHook {
         @Override protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Intent intent = (Intent) args[0];
-            String type = (String) args[1];
-            int flags = MethodParameterUtils.toInt(args[2]);
-            List<ResolveInfo> r = CloneSpaceCore.getBPackageManager()
-                    .queryIntentActivities(intent, flags, type, CloneSpaceCore.getUserId());
-            if (!r.isEmpty() || isInSpaceOrGoogle(intent)) return ParceledListSliceCompat.create(r);
-            return method.invoke(who, args);
+            try {
+                Intent intent = args != null && args.length > 0 ? (Intent) args[0] : null;
+                String type = args != null && args.length > 1 ? (String) args[1] : null;
+                int flags = args != null && args.length > 2
+                        ? MethodParameterUtils.toInt(args[2]) : 0;
+                List<ResolveInfo> r = CloneSpaceCore.getBPackageManager()
+                        .queryIntentActivities(intent, flags, type, CloneSpaceCore.getUserId());
+                if (r == null) r = java.util.Collections.emptyList();
+                if (!r.isEmpty() || isInSpaceOrGoogle(intent)) return ParceledListSliceCompat.create(r);
+                return method.invoke(who, args);
+            } catch (Throwable t) {
+                crumb("queryIntentActivities fail-soft empty: " + t);
+                return ParceledListSliceCompat.create(java.util.Collections.emptyList());
+            }
         }
     }
 
@@ -130,13 +153,19 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class ResolveIntent extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Intent intent = (Intent) args[0];
-            String resolvedType = (String) args[1];
-            int flags = MethodParameterUtils.toInt(args[2]);
-            ResolveInfo resolveInfo = CloneSpaceCore.getBPackageManager().resolveIntent(intent, resolvedType, flags, CloneSpaceCore.getUserId());
-            if (isInSpaceOrGoogle(intent)) crumb("resolveIntent " + intent + " -> " + resolveInfo);
-            if (resolveInfo != null || isInSpaceOrGoogle(intent)) return resolveInfo;
-            return method.invoke(who, args);
+            try {
+                Intent intent = args != null && args.length > 0 ? (Intent) args[0] : null;
+                String resolvedType = args != null && args.length > 1 ? (String) args[1] : null;
+                int flags = args != null && args.length > 2
+                        ? MethodParameterUtils.toInt(args[2]) : 0;
+                ResolveInfo resolveInfo = CloneSpaceCore.getBPackageManager().resolveIntent(intent, resolvedType, flags, CloneSpaceCore.getUserId());
+                if (isInSpaceOrGoogle(intent)) crumb("resolveIntent " + intent + " -> " + resolveInfo);
+                if (resolveInfo != null || isInSpaceOrGoogle(intent)) return resolveInfo;
+                return method.invoke(who, args);
+            } catch (Throwable t) {
+                crumb("resolveIntent fail-soft null: " + t);
+                return null;
+            }
         }
     }
 
@@ -144,17 +173,23 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class ResolveService extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            Intent intent = (Intent) args[0];
-            String resolvedType = (String) args[1];
-            int flags = MethodParameterUtils.toInt(args[2]);
-            ResolveInfo resolveInfo = CloneSpaceCore.getBPackageManager().resolveService(intent, flags, resolvedType, CloneSpaceCore.getUserId());
-            // Never fall back to the real PM for in-space/Google services:
-            // it returns the REAL GMS service, bind then hits real GMS with
-            // a guest calling package and fails / leaks out of the space.
-            if (isInSpaceOrGoogle(intent)) crumb("resolveService " + intent + " -> "
-                    + (resolveInfo == null ? "null" : resolveInfo.serviceInfo.packageName + "/" + resolveInfo.serviceInfo.name));
-            if (resolveInfo != null || isInSpaceOrGoogle(intent)) return resolveInfo;
-            return method.invoke(who, args);
+            try {
+                Intent intent = args != null && args.length > 0 ? (Intent) args[0] : null;
+                String resolvedType = args != null && args.length > 1 ? (String) args[1] : null;
+                int flags = args != null && args.length > 2
+                        ? MethodParameterUtils.toInt(args[2]) : 0;
+                ResolveInfo resolveInfo = CloneSpaceCore.getBPackageManager().resolveService(intent, flags, resolvedType, CloneSpaceCore.getUserId());
+                // Never fall back to the real PM for in-space/Google services:
+                // it returns the REAL GMS service, bind then hits real GMS with
+                // a guest calling package and fails / leaks out of the space.
+                if (isInSpaceOrGoogle(intent)) crumb("resolveService " + intent + " -> "
+                        + (resolveInfo == null ? "null" : resolveInfo.serviceInfo.packageName + "/" + resolveInfo.serviceInfo.name));
+                if (resolveInfo != null || isInSpaceOrGoogle(intent)) return resolveInfo;
+                return method.invoke(who, args);
+            } catch (Throwable t) {
+                crumb("resolveService fail-soft null: " + t);
+                return null;
+            }
         }
     }
 
