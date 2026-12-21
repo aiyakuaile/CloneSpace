@@ -148,8 +148,8 @@ public class ActivityStack {
         // shared strings), which used to drop clone B into clone A's task
         // so recents collapsed to a single card.
         // Root launch = no source activity and a launcher-style intent.
-        // Must go through the recents dedupe or MULTIPLE_TASK would
-        // stack a duplicate card on every relaunch.
+        // Must go through the recents dedupe or a relaunch would
+        // stack a duplicate root page on the clone's task.
         boolean rootLaunch = resultTo == null && sourceRecord == null
                 && (newTask || Intent.ACTION_MAIN.equals(intent.getAction()));
         if (rootLaunch && taskRecord != null && taskRecord.rootIntent != null
@@ -426,21 +426,33 @@ public class ActivityStack {
         ActivityRecord record = newActivityRecord(intent, activityInfo, resultTo, userId);
         Intent shadow = startActivityProcess(userId, intent, activityInfo, record);
 
-        // One recents document per clone (space + package). Stubs
-        // declare documentLaunchMode="always" and we set
-        // NEW_DOCUMENT | MULTIPLE_TASK: every root launch forces a
-        // NEW real task. intoExisting proved unreliable on device
-        // (all stubs share one taskAffinity, and the system/OEM
-        // reused the existing affinity task, collapsing host + clones
-        // into a single recents card). Duplicate cards for the same
-        // clone are prevented by the getAppTasks dedupe above
-        // (moveExistingCloneTaskToFront matches baseIntent data URI),
-        // which runs before we ever get here on relaunch.
+        // One recents card per clone, WeChat AppBrandUI style: a
+        // REGULAR affinity task per slot, not a document task.
+        // WeChat mini programs each occupy a pre-declared
+        // AppBrandUI<N> activity with its own process and
+        // taskAffinity (".AppBrandUI<N>"), launched into its own
+        // task, with TaskDescription set dynamically -- and vivo
+        // shows each as a separate recents card. Our earlier
+        // document model (documentLaunchMode="always" +
+        // NEW_DOCUMENT | MULTIPLE_TASK) created real tasks too
+        // (log: tasks=2/12) but vivo's recents UI folded them into
+        // one card, consistent with document tasks being grouped
+        // as documents of one app. So stubs now declare
+        // documentLaunchMode="never" and root launch is plain
+        // NEW_TASK: the per-slot taskAffinity (p0..p49) + distinct
+        // stub component make the system create/find that slot's
+        // own task, exactly like AppBrandUI<N>. We cannot copy
+        // WeChat's launchMode="singleTask" though: a mini program
+        // is one activity, while every guest activity in a clone
+        // maps to the same stub component, so singleTask would
+        // clear the clone's back stack on each navigation.
+        // Duplicate cards for the same clone are prevented by the
+        // getAppTasks dedupe above (baseIntent data URI match).
         // No CATEGORY_LAUNCHER: that would mark the stub task as a
         // root launcher task and invite OEM recents grouping.
-        // Non-root new tasks (guest singleInstance/singleTask internals)
-        // get a distinct document identity so they never alias the
-        // clone root card or get resumed by the root dedupe above.
+        // Non-root new tasks (guest singleInstance/singleTask
+        // internals) get a distinct data identity so they never
+        // alias the clone root card or get resumed by the dedupe.
         shadow.setAction(Intent.ACTION_MAIN);
         android.net.Uri documentUri = cloneTaskUri(userId, activityInfo.packageName);
         if (!rootLaunch) {
@@ -448,9 +460,6 @@ public class ActivityStack {
                     .appendPath(activityInfo.name).build();
         }
         shadow.setData(documentUri);
-        shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT);
-        shadow.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
-        shadow.addFlags(Intent.FLAG_ACTIVITY_RETAIN_IN_RECENTS);
         shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         shadow.addFlags(launchMode);
 
