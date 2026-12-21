@@ -47,7 +47,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleTop" />
-        <activity android:name=".view.gms.GmsManagerActivity" />
+        <activity android:name=".view.gms.GmsServicesActivity" android:exported="false" />
         <!-- Host gets its own recents card, separate from every clone
              document task (stub affinity is engine.task_affinity). -->
         <activity

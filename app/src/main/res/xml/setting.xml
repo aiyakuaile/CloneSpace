@@ -21,6 +21,14 @@
                 app:layout="@layout/preference_item_group"
                 app:widgetLayout="@layout/preference_widget_chevron" />
 
+        <SwitchPreferenceCompat
+                android:key="gms_enable"
+                android:persistent="false"
+                android:title="@string/gms_group_title"
+                app:icon="@drawable/ic_set_gms"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
+
     </PreferenceCategory>
 
     <PreferenceCategory
@@ -59,13 +67,6 @@
             app:layout="@layout/preference_category_header"
             app:title="@string/setting_group_clone">
 
-        <Preference
-                android:key="gms_manager"
-                android:summary="@string/jump_gms"
-                android:title="@string/gms_manager"
-                app:icon="@drawable/ic_set_gms"
-                app:layout="@layout/preference_item_group"
-                app:widgetLayout="@layout/preference_widget_chevron" />
 
         <SwitchPreferenceCompat
                 app:icon="@drawable/ic_set_shield"

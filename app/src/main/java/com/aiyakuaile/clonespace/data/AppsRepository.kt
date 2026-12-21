@@ -295,6 +295,15 @@ class AppsRepository {
                     }
 
                     
+                    // GMS environment packages live behind the single
+                    // "GMS services" group tile at the end of the grid;
+                    // listing ~16 Google packages here buried the add
+                    // entry and every real clone.
+                    if (com.aiyakuaile.clonespace.engine.core.GmsCore
+                            .isGoogleAppOrService(applicationInfo.packageName)) {
+                        return@forEachIndexed
+                    }
+
                     if (applicationInfo.packageName.isNullOrBlank()) {
                         Log.w(
                                 TAG,

@@ -203,4 +203,12 @@
     <string name="gms_status_installed">Google Play services %s installed</string>
     <string name="gms_status_not_installed">Google Play services not installed</string>
     <string name="gms_install_done_restart">Google services enabled. Clones in this space were stopped; reopen them to apply.</string>
+    <string name="gms_group_title">GMS services</string>
+    <string name="gms_group_count">%d services</string>
+    <string name="gms_services_title">GMS services</string>
+    <string name="gms_service_running">Running</string>
+    <string name="fake_location_search_hint">Search places, e.g. West Lake, Hangzhou</string>
+    <string name="fake_location_search_no_result">No places found</string>
+    <string name="fake_location_search_failed">Search failed. Check your connection.</string>
+    <string name="fake_location_searching">Searching…</string>
 </resources>

@@ -23,7 +23,6 @@ import com.aiyakuaile.clonespace.util.toast
 import com.afollestad.materialdialogs.MaterialDialog
 import com.aiyakuaile.clonespace.util.AppLockManager
 import com.aiyakuaile.clonespace.util.UpdateChecker
-import com.aiyakuaile.clonespace.view.gms.GmsManagerActivity
 import com.aiyakuaile.clonespace.view.lock.LockActivity
 import com.aiyakuaile.clonespace.engine.core.log.CloneLog
 import com.aiyakuaile.clonespace.view.log.LogCapture
@@ -133,7 +132,7 @@ class SettingFragment : PreferenceFragmentCompat() {
     private fun iconTileBackground(key: String?): Int = when (key) {
         "device_profile_regenerate", "app_lock_change", "check_update", "log_clear_all_spaces" ->
             R.drawable.bg_set_icon_violet
-        "app_lock_biometric", "gms_manager", "disable_flag_secure" ->
+        "app_lock_biometric", "gms_enable", "disable_flag_secure" ->
             R.drawable.bg_set_icon_blue
         "root_hide" -> R.drawable.bg_set_icon_green
         "daemon_enable" -> R.drawable.bg_set_icon_orange
@@ -386,18 +385,79 @@ class SettingFragment : PreferenceFragmentCompat() {
         )
     }
 
+    /**
+     * GMS is a per-space setting, so its switch lives in the current-space
+     * group (no separate GMS page). Toggling installs/removes the Google
+     * services environment in this space only; running clones are stopped
+     * so they re-check Play services availability on reopen.
+     */
     private fun initGms() {
-        val gmsManagerPreference: Preference = (findPreference("gms_manager")!!)
+        val userId = arguments?.getInt(SettingActivity.EXTRA_USER_ID, 0) ?: 0
+        val pref: SwitchPreferenceCompat = findPreference("gms_enable") ?: return
 
-        if (CloneSpaceCore.get().isSupportGms) {
-
-            gmsManagerPreference.setOnPreferenceClickListener {
-                GmsManagerActivity.start(requireContext())
-                true
+        fun refresh() {
+            if (!CloneSpaceCore.get().isSupportGms) {
+                pref.isChecked = false
+                pref.summary = getString(R.string.no_gms)
+                pref.isEnabled = false
+                return
             }
-        } else {
-            gmsManagerPreference.summary = getString(R.string.no_gms)
-            gmsManagerPreference.isEnabled = false
+            val installed = CloneSpaceCore.get().isInstallGms(userId)
+            pref.isChecked = installed
+            pref.summary = if (installed) {
+                getString(
+                    R.string.gms_status_installed,
+                    CloneSpaceCore.get().getGmsVersion(userId) ?: ""
+                )
+            } else {
+                getString(R.string.gms_status_not_installed)
+            }
+        }
+        refresh()
+
+        pref.setOnPreferenceChangeListener { _, newValue ->
+            val enable = newValue == true
+            MaterialDialog(requireContext()).show {
+                title(if (enable) R.string.enable_gms else R.string.disable_gms)
+                message(if (enable) R.string.enable_gms_hint else R.string.disable_gms_hint)
+                positiveButton(R.string.done) {
+                    pref.isEnabled = false
+                    thread {
+                        val core = CloneSpaceCore.get()
+                        val result = if (enable) {
+                            val r = core.installGms(userId)
+                            if (r.success) stopClonesInSpace(userId)
+                            if (r.success) getString(R.string.gms_install_done_restart)
+                            else getString(R.string.install_fail, r.msg)
+                        } else {
+                            val ok = core.uninstallGms(userId)
+                            if (ok) stopClonesInSpace(userId)
+                            getString(
+                                if (ok) R.string.uninstall_success
+                                else R.string.uninstall_fail
+                            )
+                        }
+                        activity?.runOnUiThread {
+                            if (!isAdded) return@runOnUiThread
+                            pref.isEnabled = true
+                            refresh()
+                            toast(result)
+                        }
+                    }
+                }
+                negativeButton(R.string.cancel)
+            }
+            // Switch state only changes after install/uninstall finishes.
+            false
+        }
+    }
+
+    private fun stopClonesInSpace(userId: Int) {
+        try {
+            CloneSpaceCore.get().getInstalledPackages(0, userId).forEach { pi ->
+                CloneSpaceCore.get().stopPackage(pi.packageName, userId)
+            }
+        } catch (ignored: Throwable) {
         }
     }
 

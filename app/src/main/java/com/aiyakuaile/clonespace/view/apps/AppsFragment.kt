@@ -173,6 +173,11 @@ class AppsFragment : Fragment() {
                         (requireActivity() as? MainActivity)?.openAddApp(spaceId)
                         return@setItemClickListener
                     }
+                    if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
+                        com.aiyakuaile.clonespace.view.gms.GmsServicesActivity
+                            .start(requireContext(), spaceId)
+                        return@setItemClickListener
+                    }
                     showLoading()
                     viewModel.launchApk(data.packageName, userID)
                 } catch (e: Exception) {
@@ -227,7 +232,9 @@ class AppsFragment : Fragment() {
             if (fromPosition < 0 || toPosition < 0 ||
                 fromPosition >= items.size || toPosition >= items.size ||
                 items[fromPosition].packageName == AppsAdapter.ADD_PACKAGE ||
-                items[toPosition].packageName == AppsAdapter.ADD_PACKAGE) {
+                items[toPosition].packageName == AppsAdapter.ADD_PACKAGE ||
+                items[fromPosition].packageName == AppsAdapter.GMS_GROUP_PACKAGE ||
+                items[toPosition].packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
                 Log.w(TAG, "Invalid positions for move: from=$fromPosition, to=$toPosition, size=${items.size}")
                 return
             }
@@ -305,6 +312,26 @@ class AppsFragment : Fragment() {
         sheet.show()
     }
 
+    private fun gmsGroupTile(): AppInfo? {
+        return try {
+            if (!CloneSpaceCore.get().isInstallGms(spaceId)) return null
+            val count = CloneSpaceCore.get()
+                .getInstalledApplications(0, spaceId)
+                .count {
+                    com.aiyakuaile.clonespace.engine.core.GmsCore
+                        .isGoogleAppOrService(it.packageName)
+                }
+            AppInfo(
+                getString(R.string.gms_group_title), null,
+                AppsAdapter.GMS_GROUP_PACKAGE,
+                getString(R.string.gms_group_count, count), false
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Error building GMS group tile: ${e.message}")
+            null
+        }
+    }
+
     private fun initData() {
         try {
             viewBinding.stateView.showLoading()
@@ -312,10 +339,15 @@ class AppsFragment : Fragment() {
             viewModel.appsLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (it != null) {
-                        val withAddCard = listOf(
+                        // Add tile always first; GMS group tile always
+                        // last (only when GMS is installed in this space),
+                        // so neither can be pushed out by clone count.
+                        val items = mutableListOf(
                             AppInfo("", null, AppsAdapter.ADD_PACKAGE, "", false)
-                        ) + it
-                        mAdapter.setItems(withAddCard)
+                        )
+                        items.addAll(it)
+                        gmsGroupTile()?.let { tile -> items.add(tile) }
+                        mAdapter.setItems(items)
                         (requireActivity() as? MainActivity)
                             ?.onSpaceCloneCount(spaceId, it.size)
                         // Add tile is always first, even in an empty space;
@@ -359,7 +391,8 @@ class AppsFragment : Fragment() {
                         viewModel.updateApkOrder(
                             userID,
                             mAdapter.getItems().filter {
-                                it.packageName != AppsAdapter.ADD_PACKAGE
+                                it.packageName != AppsAdapter.ADD_PACKAGE &&
+                                    it.packageName != AppsAdapter.GMS_GROUP_PACKAGE
                             }
                         )
                     }

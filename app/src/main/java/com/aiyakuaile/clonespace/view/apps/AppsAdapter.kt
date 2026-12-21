@@ -32,6 +32,8 @@ class AppsAdapter(
         /** Sentinel package name for the trailing "add clone" card. */
         const val ADD_PACKAGE = "__add_clone__"
         const val ADD_TAG = "add_clone"
+        /** Sentinel for the trailing GMS services group tile. */
+        const val GMS_GROUP_PACKAGE = "__gms_group__"
 
         /**
          * Real running state from the engine when available; otherwise the
@@ -126,10 +128,26 @@ class AppsAdapter(
                     binding.cornerLabel.visibility = View.INVISIBLE
                 }
 
-                bindStatusPill(binding, item, userId)
-                binding.moreBtn.setOnClickListener { onMoreClick?.invoke(item) }
+                if (item.packageName == GMS_GROUP_PACKAGE) {
+                    // Group tile: GMS glyph, service count pill, no menu.
+                    binding.icon.setImageResource(R.drawable.ic_set_gms)
+                    val pad = (10 * itemView.resources.displayMetrics.density).toInt()
+                    binding.icon.setPadding(pad, pad, pad, pad)
+                    binding.moreBtn.visibility = View.GONE
+                    binding.statusPill.setBackgroundResource(R.drawable.bg_status_space)
+                    binding.statusPill.setTextColor(
+                        androidx.core.content.ContextCompat.getColor(
+                            binding.root.context, R.color.primary
+                        )
+                    )
+                    binding.statusPill.text = item.sourceDir
+                } else {
+                    binding.icon.setPadding(0, 0, 0, 0)
+                    binding.moreBtn.visibility = View.VISIBLE
+                    bindStatusPill(binding, item, userId)
+                    binding.moreBtn.setOnClickListener { onMoreClick?.invoke(item) }
+                }
 
-                
                 isAttached = true
                 
             } catch (e: Exception) {

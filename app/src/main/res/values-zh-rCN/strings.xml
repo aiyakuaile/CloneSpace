@@ -203,4 +203,12 @@
     <string name="gms_status_installed">已安装 Google Play 服务 %s</string>
     <string name="gms_status_not_installed">未安装 Google Play 服务</string>
     <string name="gms_install_done_restart">Google 服务已开启，该空间分身已停止，重新打开即可生效</string>
+    <string name="gms_group_title">GMS 服务</string>
+    <string name="gms_group_count">%d 个服务</string>
+    <string name="gms_services_title">GMS 服务</string>
+    <string name="gms_service_running">运行中</string>
+    <string name="fake_location_search_hint">搜索地点，如：杭州西湖</string>
+    <string name="fake_location_search_no_result">没有找到这个地点</string>
+    <string name="fake_location_search_failed">搜索失败，请检查网络</string>
+    <string name="fake_location_searching">搜索中…</string>
 </resources>
