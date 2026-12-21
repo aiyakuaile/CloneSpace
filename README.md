@@ -2,53 +2,52 @@
 
 <img src="assets/logo.png" width="128" alt="CloneSpace logo" />
 
-无限分身 Android 应用：把任意应用克隆进多个相互隔离的「空间」，每个空间模拟一台独立设备。
+把任意应用克隆成多个分身，每个分身放在独立的「空间」里运行，数据互不干扰。微信双开、游戏小号、购物账号隔离，一个应用搞定。免 Root。
 
-> CloneSpace is an unlimited app-cloning app for Android. Each clone space simulates an
-> independent device — its own device/SIM identity, virtual location and Google services
-> state — so cloned apps behave as if running on separate phones. Android 13+, arm64 only,
-> no root required.
+> CloneSpace clones any app into isolated spaces on Android — run multiple accounts of the
+> same app side by side, no root required. Android 13+, arm64.
 
 ## 功能
 
-- **无限分身**：空间数量不设上限（同时运行的进程数受占坑进程池限制，关掉一个释放一个）。
-- **设备身份伪装**：设备/SIM 身份伪装、虚拟定位、GMS 支持、反虚拟化检测（每空间独立设备档案见路线图）。
-- **免 Root**：纯用户态虚拟引擎，不需要系统权限，不修改系统。
-- **干净**：移除了上游的日志上传、Telegram/GitHub/捐赠链接等与功能无关的联网行为。
-- **现代设备优先**：最低 Android 13（API 33），仅 arm64-v8a，不背旧设备兼容包袱。
+- **无限分身**：空间和分身数量不设上限，想开几个开几个
+- **数据隔离**：每个空间独立存储，账号、聊天记录、设置互不串号
+- **桌面快捷方式**：分身可以直接放到桌面，像普通应用一样点开
+- **虚拟定位**：每个空间可以单独设置定位
+- **GMS 支持**：空间内可管理 Google 服务，依赖 GMS 的应用也能跑
+- **隐藏 Root**：对分身应用隐藏 Root 状态
+- **守护进程**：保持分身后台运行，减少被系统杀掉
+- **禁用 Flag Secure**：允许对分身应用截图
+- **分享互通**：分身里分享文字、图片、文件和链接，可以调起空间外的应用
+- **分身管理**：改备注名、拖动排序、清除数据、停止运行、卸载，一键完成
+- **中英文界面**：跟随系统语言，支持简体中文、繁体中文和英文
 
-## 下载 / 构建
+## 下载
 
-- **GitHub Actions**：每次 push 到 `main` 自动构建 debug APK，在仓库的 Actions 页面下载
-  `CloneSpace-debug` artifact；推送 `v*` 标签会自动构建正式签名的 release APK 并附到 GitHub Release。
-- **本地构建**：Android Studio 打开本目录即可，或命令行：
+到 [Releases](https://github.com/aiyakuaile/CloneSpace/releases) 下载最新版 APK 安装即可。
 
-  ```bash
-  ./gradlew assembleDebug
-  # 产物：app/build/outputs/apk/debug/CloneSpace_<version>_arm64-v8a-debug.apk
-  ```
+要求：Android 13 或更高版本，64 位处理器（arm64）。不需要 Root。
 
-  工具链要求：JDK 21、Android SDK Platform 35、NDK 29.0.13846066。
-  `targetSdk` 故意保持 28，以保留隐藏 API 容忍度，请勿随意抬高。
+## 使用
 
-## 路线图
+1. 打开分身空间，点「添加应用」，从已安装应用里选择要克隆的应用
+2. 克隆完成后点图标即可运行，和原应用同时在线、互不影响
+3. 点分身卡片右上角的「···」可以创建桌面快捷方式、清除数据、停止或卸载
+4. 需要更多账号时，横滑到最右边的「新空间」再添加，空间之间完全隔离
 
-- [ ] 自有极简 UI（空间列表、应用选择、每空间设备档案/定位设置）
-- [ ] 每空间独立设备档案：创建时生成一套内部一致的身份（型号/指纹/Android ID/IMEI/MAC/运营商/时区/位置），同一空间每次启动保持不变
-- [ ] Split APK / APKS 安装支持
-- [ ] Android 16 兼容
-- [ ] Dobby 改为源码构建，移除预编译静态库
-- [ ] 去除 JitPack 依赖
+小提示：
 
-## 说明与限制
+- 创建桌面快捷方式时，如果桌面没出现图标，到系统设置 → 应用 → 分身空间 → 权限，打开「创建桌面快捷方式」后重试
+- 用微信/QQ 登录其他应用时，把微信/QQ 也克隆进同一个空间，在空间内完成授权
+- 32 位应用不支持克隆；银行、支付类应用可能检测到虚拟环境而拒绝运行
 
-- 这是用户态虚拟引擎，不是真机多用户：硬件级 Play Integrity 强完整性无法模拟，银行/支付类应用可能仍会拒绝运行。
-- 32 位应用不支持（arm64-only）。
+## 从源码构建
+
+```bash
+./gradlew assembleDebug
+```
+
+需要 JDK 21、Android SDK Platform 35、NDK 29.0.13846066。
 
 ## 许可证
 
-[Apache License 2.0](LICENSE)。
-
-CloneSpace 基于开源项目 BlackBox / NewBlackbox（Apache-2.0）开发。相对于上游的主要修改：移除日志上传与外部链接、
-最低版本抬至 Android 13、仅 arm64、全面改名（包名/模块/原生库）与新 applicationId、新的构建流水线。
-第三方组件见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES)，归属声明见 [NOTICE](NOTICE)。
+[Apache License 2.0](LICENSE)。基于开源项目 BlackBox / NewBlackbox 开发，归属声明见 [NOTICE](NOTICE)，第三方组件见 [THIRD-PARTY-NOTICES](THIRD-PARTY-NOTICES)。
