@@ -321,7 +321,17 @@ public class ActivityStack {
     private boolean moveExistingCloneTaskToFront(int userId, String packageName) {
         try {
             android.net.Uri uri = cloneTaskUri(userId, packageName);
-            for (ActivityManager.AppTask task : mAms.getAppTasks()) {
+            java.util.List<ActivityManager.AppTask> appTasks = mAms.getAppTasks();
+            StringBuilder taskDump = new StringBuilder();
+            for (ActivityManager.AppTask t : appTasks) {
+                ActivityManager.RecentTaskInfo ti = t.getTaskInfo();
+                taskDump.append('[').append(ti == null || ti.baseIntent == null
+                        ? "?" : String.valueOf(ti.baseIntent.getData()))
+                        .append(" n=").append(ti == null ? -1 : ti.numActivities).append(']');
+            }
+            CloneLog.serverBreadcrumb(userId, packageName,
+                    "recents tasks=" + appTasks.size() + " " + taskDump);
+            for (ActivityManager.AppTask task : appTasks) {
                 ActivityManager.RecentTaskInfo info = task.getTaskInfo();
                 if (info != null && info.baseIntent != null && uri.equals(info.baseIntent.getData())) {
                     if (info.topActivity == null || info.numActivities <= 0) {
