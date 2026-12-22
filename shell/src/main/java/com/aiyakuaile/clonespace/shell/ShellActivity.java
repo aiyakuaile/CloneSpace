@@ -108,7 +108,9 @@ public class ShellActivity extends Activity {
                 // Backed out during virtual install: do not launch.
                 return;
             }
-            ensureGmsIfNeeded(core, orig);
+            if (!ensureGmsIfNeeded(core, orig)) {
+                return;
+            }
             if (userCancelled) {
                 return;
             }
@@ -152,40 +154,127 @@ public class ShellActivity extends Activity {
      * some GMS-marked apps degrade gracefully without it, so the
      * launch still proceeds.
      */
-    private void ensureGmsIfNeeded(CloneSpaceCore core, String orig) {
+    private boolean ensureGmsIfNeeded(CloneSpaceCore core, String orig) {
+        boolean googleApp = orig != null && orig.startsWith("com.google.");
         try {
-            // Whole core, not just gms: a partial earlier install
-            // (gsf/vending missing) must heal too. installGApps
-            // skips packages already present.
-            if (!GmsCore.targetNeedsGms(orig)
-                    || (core.isInstallGms(VIRTUAL_USER_ID)
-                            && core.isInstalled(GmsCore.GSF_PKG, VIRTUAL_USER_ID)
-                            && core.isInstalled(GmsCore.VENDING_PKG, VIRTUAL_USER_ID))) {
-                return;
+            if (!GmsCore.targetNeedsGms(orig)) {
+                return true;
             }
-            if (!core.isSupportGms()) {
-                Log.w(TAG, orig + " needs GMS but host GMS missing/disabled");
-                if (!userCancelled) {
-                    runOnUiThread(() -> toast(
-                            "此应用需要 Google Play 服务，但设备未启用，"
-                                    + "请在系统设置中启用后重试"));
+            boolean corePresent = core.isInstallGms(VIRTUAL_USER_ID)
+                    && core.isInstalled(GmsCore.GSF_PKG, VIRTUAL_USER_ID)
+                    && core.isInstalled(GmsCore.VENDING_PKG, VIRTUAL_USER_ID);
+            // Version drift: host GMS upgrades never reached the shell
+            // (existence-only check), and a shell has no settings UI
+            // to heal itself. Reinstall stale core packages.
+            boolean stale = corePresent && gmsCoreStale(core);
+            if (!corePresent || stale) {
+                if (!core.isSupportGms()) {
+                    Log.w(TAG, orig + " needs GMS but host GMS missing/disabled");
+                    if (googleApp) {
+                        if (!userCancelled) {
+                            runOnUiThread(() -> {
+                                toast("此应用需要 Google Play 服务，但设备未启用，"
+                                        + "请在系统设置中启用后重试");
+                                finish();
+                            });
+                        }
+                        return false;
+                    }
+                    return true;
                 }
-                return;
-            }
-            Log.i(TAG, "installing GMS core into shell for " + orig);
-            InstallResult result = core.installGms(VIRTUAL_USER_ID);
-            if (result == null || !result.success) {
-                String msg = result != null && result.msg != null
-                        ? result.msg : "unknown";
-                Log.e(TAG, "GMS virtual install failed: " + msg);
-                if (!userCancelled) {
-                    runOnUiThread(() -> toast(
-                            "Google Play 服务初始化失败：" + msg));
+                Log.i(TAG, "installing GMS core into shell for " + orig
+                        + (stale ? " (stale core)" : ""));
+                InstallResult result = core.installGms(VIRTUAL_USER_ID);
+                if (result == null || !result.success) {
+                    String msg = result != null && result.msg != null
+                            ? result.msg : "unknown";
+                    Log.e(TAG, "GMS virtual install failed: " + msg);
+                    if (googleApp) {
+                        if (!userCancelled) {
+                            runOnUiThread(() -> {
+                                toast("Google Play 服务初始化失败：" + msg);
+                                finish();
+                            });
+                        }
+                        return false;
+                    }
+                    return true;
                 }
             }
+            prewarmGms();
+            return true;
         } catch (Exception e) {
             Log.e(TAG, "ensure GMS failed for " + orig, e);
+            return !googleApp;
         }
+    }
+
+    private boolean gmsCoreStale(CloneSpaceCore core) {
+        for (String pkg : new String[]{GmsCore.GMS_PKG, GmsCore.GSF_PKG,
+                GmsCore.VENDING_PKG}) {
+            try {
+                long host = getPackageManager().getPackageInfo(pkg, 0)
+                        .getLongVersionCode();
+                PackageInfo guest = CloneSpaceCore.getBPackageManager()
+                        .getPackageInfo(pkg, 0, VIRTUAL_USER_ID);
+                if (guest == null || host > guest.getLongVersionCode()) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Prewarm GMS before the target launches. installGApps only
+     * registers packages; chimera module staging (extract/download
+     * into app_chimera/m) otherwise starts lazily on the target's
+     * first bind and races its availability check -- YouTube saw a
+     * half-staged GMS and self-finished. Start the chimera API
+     * service inside the virtual space and, when staging is still
+     * empty, wait (bounded) for module APKs to appear. Already
+     * staged shells skip the wait. Best effort: timeout still
+     * launches, with a breadcrumb naming the staging state.
+     */
+    private void prewarmGms() {
+        try {
+            java.io.File modules = new java.io.File(
+                    com.aiyakuaile.clonespace.engine.core.env.BEnvironment
+                            .getDeDataDir(GmsCore.GMS_PKG, VIRTUAL_USER_ID),
+                    "app_chimera/m");
+            if (countApks(modules) > 0) {
+                return;
+            }
+            android.content.Intent svc = new android.content.Intent();
+            svc.setComponent(new android.content.ComponentName(GmsCore.GMS_PKG,
+                    "com.google.android.gms.chimera.PersistentApiService"));
+            CloneSpaceCore.getBActivityManager()
+                    .startService(svc, null, false, VIRTUAL_USER_ID);
+            long deadline = System.currentTimeMillis() + 20_000L;
+            while (!userCancelled && System.currentTimeMillis() < deadline) {
+                if (countApks(modules) > 0) {
+                    break;
+                }
+                Thread.sleep(500L);
+            }
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "gms prewarm staging modules=" + countApks(modules)
+                            + " dir=" + modules.getAbsolutePath());
+        } catch (Exception e) {
+            Log.w(TAG, "GMS prewarm failed", e);
+        }
+    }
+
+    private int countApks(java.io.File dir) {
+        java.io.File[] files = dir.listFiles();
+        if (files == null) return 0;
+        int count = 0;
+        for (java.io.File f : files) {
+            if (f.isDirectory()) count += countApks(f);
+            else if (f.getName().endsWith(".apk")) count++;
+        }
+        return count;
     }
 
     /**

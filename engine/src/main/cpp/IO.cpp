@@ -74,14 +74,30 @@ const char *IO::redirectPath(const char *__path) {
         return "/dev/null";
     }
 
-    list<IO::RelocateInfo>::iterator iterator;
-    for (iterator = relocate_rule.begin(); iterator != relocate_rule.end(); ++iterator) {
-        IO::RelocateInfo info = *iterator;
-        if (strstr(__path, info.targetPath) && !strstr(__path, "/clonespace/")) {
-            char *ret = replace(__path, info.targetPath, info.relocatePath);
-            
-            return ret;
-        }
+    // Longest boundary prefix match. The old strstr first-hit let the
+    // gms rule swallow gms.all_optional_modules (and gsf swallow
+    // gsf.login) into spliced nonexistent directories during GMS init.
+    if (strstr(__path, "/clonespace/")) {
+        return __path;
+    }
+    IO::RelocateInfo *best = nullptr;
+    size_t bestLen = 0;
+    size_t pathLen = strlen(__path);
+    for (auto &info : relocate_rule) {
+        size_t targetLen = strlen(info.targetPath);
+        if (targetLen <= bestLen || targetLen > pathLen) continue;
+        if (strncmp(__path, info.targetPath, targetLen) != 0) continue;
+        if (targetLen < pathLen && __path[targetLen] != '/') continue;
+        best = &info;
+        bestLen = targetLen;
+    }
+    if (best != nullptr) {
+        size_t resultLen = pathLen - bestLen + strlen(best->relocatePath) + 1;
+        char *ret = (char *) malloc(resultLen);
+        memset(ret, 0, resultLen);
+        strcat(ret, best->relocatePath);
+        strcat(ret, __path + bestLen);
+        return ret;
     }
     return __path;
 }

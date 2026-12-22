@@ -564,11 +564,11 @@ class AppsFragment : Fragment() {
             content.findViewById<View>(R.id.actionLog).visibility = View.GONE
         }
         if (isIndependent(data)) {
-            // Independent installs run outside the engine: no engine log,
-            // no virtual location, and shortcut/clear/stop would act on a
-            // virtual clone that does not exist. Uninstall applies, plus
-            // the update entry when the original app has moved ahead.
-            content.findViewById<View>(R.id.actionLog).visibility = View.GONE
+            // Independent shells run the full engine under their own
+            // uid; their clone/GMS logs are read back through the
+            // shell log provider (switch-gated like virtual clones).
+            // Virtual location/shortcut/clear/stop would act on a
+            // virtual clone that does not exist.
             content.findViewById<View>(R.id.actionLocation).visibility = View.GONE
             content.findViewById<View>(R.id.actionShortcut).visibility = View.GONE
             content.findViewById<View>(R.id.actionClear).visibility = View.GONE
@@ -621,7 +621,8 @@ class AppsFragment : Fragment() {
         content.findViewById<View>(R.id.actionLog).setOnClickListener {
             sheet.dismiss()
             com.aiyakuaile.clonespace.view.log.LogSessionsActivity.start(
-                requireContext(), userID, data.packageName, data.name
+                requireContext(), userID, data.packageName, data.name,
+                if (isIndependent(data)) independentPackageName(data) else ""
             )
         }
         content.findViewById<View>(R.id.actionLocation).setOnClickListener {

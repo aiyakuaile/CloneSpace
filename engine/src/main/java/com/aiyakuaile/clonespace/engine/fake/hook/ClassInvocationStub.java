@@ -104,21 +104,52 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
 
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-        MethodHook methodHook = mMethodHookMap.get(method.getName());
-        if (methodHook == null || !methodHook.isEnable()) {
-            return guardReturn(method, invokeBaseRaw(method, args),
-                    getClass().getSimpleName() + ".invokeBaseRaw");
-        }
-
-        Object result = methodHook.beforeHook(mBase, method, args);
-        if (result != null) {
+        try {
+            MethodHook methodHook = mMethodHookMap.get(method.getName());
+            if (methodHook == null || !methodHook.isEnable()) {
+                return guardReturn(method, invokeBaseRaw(method, args),
+                        getClass().getSimpleName() + ".invokeBaseRaw");
+            }
+            Object result = methodHook.beforeHook(mBase, method, args);
+            if (result != null) {
+                return guardReturn(method, result,
+                        getClass().getSimpleName() + ".beforeHook");
+            }
+            result = methodHook.hook(mBase, method, args);
+            result = methodHook.afterHook(result);
             return guardReturn(method, result,
-                    getClass().getSimpleName() + ".beforeHook");
+                    getClass().getSimpleName() + ".hook");
+        } catch (Throwable t) {
+            // Hooks delegate with method.invoke(who, args) in ~395
+            // places; a real-service SecurityException arrived wrapped
+            // in InvocationTargetException, slipped past every guest
+            // catch (SecurityException/RemoteException) and became
+            // UndeclaredThrowableException FATALs in GMS. Unwrap, then
+            // fail soft: a permission/uid rejection from a system
+            // service must degrade to a safe default, never kill the
+            // guest. Other throwables keep propagating unwrapped.
+            Throwable cause = t;
+            while (cause instanceof java.lang.reflect.InvocationTargetException
+                    && cause.getCause() != null) {
+                cause = cause.getCause();
+            }
+            if (cause instanceof SecurityException
+                    || cause instanceof IllegalArgumentException) {
+                breadcrumbGuard(getClass().getSimpleName() + ".failSoft",
+                        method, cause.getClass().getSimpleName()
+                                + ": " + cause.getMessage());
+                // Numeric default must be -1, not guardReturn's 0:
+                // 0 reads as success / PERMISSION_GRANTED on the
+                // int-returning system calls that get rejected here.
+                Class<?> rt = method.getReturnType();
+                Object fallback = (rt == int.class || rt == long.class
+                        || rt == short.class || rt == byte.class)
+                        ? -1 : null;
+                return guardReturn(method, fallback,
+                        getClass().getSimpleName() + ".failSoft");
+            }
+            throw cause;
         }
-        result = methodHook.hook(mBase, method, args);
-        result = methodHook.afterHook(result);
-        return guardReturn(method, result,
-                getClass().getSimpleName() + ".hook");
     }
 
     // One breadcrumb per (source, method) per process: enough to name

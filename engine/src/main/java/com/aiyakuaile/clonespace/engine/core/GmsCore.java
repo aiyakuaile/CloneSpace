@@ -44,6 +44,13 @@ public class GmsCore {
         GOOGLE_SERVICE.add("com.google.android.syncadapters.calendar");
     }
 
+    public static java.util.List<String> allGooglePackages() {
+        java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
+        all.addAll(GOOGLE_SERVICE);
+        all.addAll(GOOGLE_APP);
+        return new java.util.ArrayList<>(all);
+    }
+
     public static boolean isGoogleService(String packageName) {
         return GOOGLE_SERVICE.contains(packageName);
     }
@@ -93,8 +100,10 @@ public class GmsCore {
         }
     }
 
-    private static InstallResult installPackages(Set<String> list, int userId) {
+    private static InstallResult installPackages(java.util.Collection<String> list,
+                                                   int userId, boolean failFast) {
         CloneSpaceCore cloneSpaceCore = CloneSpaceCore.get();
+        InstallResult firstFailure = null;
         for (String packageName : list) {
             if (cloneSpaceCore.isInstalled(packageName, userId)) {
                 continue;
@@ -104,10 +113,17 @@ public class GmsCore {
             }
             InstallResult installResult = cloneSpaceCore.installPackageAsUser(packageName, userId);
             if (!installResult.success) {
-                return installResult;
+                if (failFast) {
+                    return installResult;
+                }
+                // Optional packages: one failure must not truncate the
+                // rest (HashSet order could skip all_optional_modules).
+                if (firstFailure == null) firstFailure = installResult;
+                android.util.Log.w(TAG, "optional GMS package failed: "
+                        + packageName + " " + installResult.msg);
             }
         }
-        return new InstallResult();
+        return firstFailure != null && failFast ? firstFailure : new InstallResult();
     }
 
     private static void uninstallPackages(Set<String> list, int userId) {
@@ -125,9 +141,10 @@ public class GmsCore {
                 return r.installError(core, "Host device has no " + core);
             }
         }
-        Set<String> coreSet = new HashSet<>();
-        java.util.Collections.addAll(coreSet, CORE_PACKAGES);
-        InstallResult coreResult = installPackages(coreSet, userId);
+        // Ordered core install gsf -> gms -> vending.
+        java.util.List<String> coreList = java.util.Arrays.asList(
+                GSF_PKG, GMS_PKG, VENDING_PKG);
+        InstallResult coreResult = installPackages(coreList, userId, true);
         if (!coreResult.success) {
             return coreResult;
         }
@@ -136,8 +153,8 @@ public class GmsCore {
         Set<String> optional = new HashSet<>();
         optional.addAll(GOOGLE_SERVICE);
         optional.addAll(GOOGLE_APP);
-        optional.removeAll(coreSet);
-        installPackages(optional, userId);
+        optional.removeAll(coreList);
+        installPackages(optional, userId, false);
         // 3) Verify the guest-visible result: installed in this space and
         //    resolvable through the virtual package manager.
         if (!isInstalledGoogleService(userId)
