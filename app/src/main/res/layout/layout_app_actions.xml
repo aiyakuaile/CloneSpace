@@ -47,6 +47,23 @@
                 android:textStyle="bold" />
     </LinearLayout>
 
+
+    <!-- Primary action: Open lives here now that the card has no button. -->
+    <TextView
+            android:id="@+id/actionOpen"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_btn_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/clone_open"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
     <LinearLayout
             android:id="@+id/actionShortcut"
             android:layout_width="match_parent"

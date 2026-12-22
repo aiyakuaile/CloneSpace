@@ -96,6 +96,7 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     companion object {
+        const val ARG_DEVELOPER = "developer"
         private const val TAG = "SettingFragment"
         private const val KEY_BACKUP_FILE_NAME = "clonespace-independent-key.csikb"
     }
@@ -210,14 +211,28 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        setPreferencesFromResource(R.xml.setting, rootKey)
+        // Developer options is a sub-page with its own preference
+        // resource: logs, self-check and the signing key live there
+        // instead of cluttering the main settings list.
+        val developer = arguments?.getBoolean(ARG_DEVELOPER, false) == true
+        setPreferencesFromResource(
+            if (developer) R.xml.setting_developer else R.xml.setting, rootKey
+        )
+        if (developer) {
+            initLogManagement()
+            initIndependentKey()
+            return
+        }
 
         initGms()
-        initLogManagement()
         initDeviceProfile()
         initAppLock()
-        initIndependentKey()
         initAbout()
+        findPreference<Preference>("developer_options")
+            ?.setOnPreferenceClickListener {
+                (activity as? SettingActivity)?.openDeveloperOptions()
+                true
+            }
 
         invalidHideState {
             val rootHidePreference: SwitchPreferenceCompat = (findPreference("root_hide")!!)

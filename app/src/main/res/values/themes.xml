@@ -22,6 +22,7 @@
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.CloneSpace.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.CloneSpace.Large</item>
         <item name="android:windowAnimationStyle">@style/Animation.CloneSpace.Activity</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.CloneSpace.Dialog</item>
     </style>
 
     <!-- In-app page transition: plain horizontal slide, so moving
@@ -46,6 +47,14 @@
     <style name="ShapeAppearance.CloneSpace.Large" parent="ShapeAppearance.MaterialComponents.LargeComponent">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">28dp</item>
+    </style>
+
+    <!-- Cream rounded dialogs, matching the bottom sheets. -->
+    <style name="ThemeOverlay.CloneSpace.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/primary_text</item>
+        <item name="colorPrimary">@color/brand_indigo</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.CloneSpace.Large</item>
     </style>
 
     <style name="ToolBarColorStyle" parent="ThemeOverlay.AppCompat.ActionBar">

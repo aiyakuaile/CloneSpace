@@ -132,20 +132,18 @@ class AppsAdapter(
                 binding.iconBadge.visibility =
                     if (item.packageName == GMS_GROUP_PACKAGE) View.GONE else View.VISIBLE
                 if (item.packageName == GMS_GROUP_PACKAGE) {
-                    // Group tile: GMS glyph; icon and button both open the
-                    // services list (no more menu for the group).
+                    // Group tile: GMS glyph; tapping opens the services
+                    // list directly (no action sheet for the group).
                     binding.icon.setImageResource(R.drawable.ic_set_gms)
                     val pad = (12 * itemView.resources.displayMetrics.density).toInt()
                     binding.icon.setPadding(pad, pad, pad, pad)
-                    binding.openBtn.setText(R.string.clone_view)
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
                     binding.icon.setPadding(0, 0, 0, 0)
-                    binding.openBtn.setText(R.string.clone_open)
-                    // Icon tap = more menu; Open button / card body = launch.
+                    // Whole card tap = bottom action sheet (Open lives
+                    // there as the primary action).
                     binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
                 }
-                binding.openBtn.setOnClickListener { onOpenClick?.invoke(item) }
 
                 isAttached = true
                 
@@ -235,13 +233,10 @@ class AppsAdapter(
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindIndependentBadge(binding.independentBadge, userId, item)
                 if (item.packageName == GMS_GROUP_PACKAGE) {
-                    binding.openBtn.setText(R.string.clone_view)
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
-                    binding.openBtn.setText(R.string.clone_open)
                     binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
                 }
-                binding.openBtn.setOnClickListener { onOpenClick?.invoke(item) }
             } catch (e: Exception) {
                 Log.e(TAG, "Error in fallback ViewHolder: ${e.message}")
             }

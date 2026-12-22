@@ -97,6 +97,7 @@
     <string name="clone_name_hint">Clone name</string>
     <string name="clone_name_message">Shown on the home card, desktop and recents. A name already used in this space gets a number added automatically.</string>
     <string name="clone_name_adjusted">Name already used in this space, renamed to %s</string>
+    <string name="create_clone_action">Create clone</string>
     <string name="independent_install_done">Independent clone installed</string>
     <string name="independent_install_failed">Independent install failed</string>
     <string name="independent_badge_update">Update</string>
@@ -228,6 +229,8 @@
     <string name="log_truncated">… %d earlier lines hidden, copy/download for full log</string>
     <string name="log_clear_confirm">Clear all logs of this clone? Crash records will be deleted too.</string>
     <string name="setting_group_logs">Log management</string>
+    <string name="developer_options">Developer options</string>
+    <string name="developer_options_summary">Logs, self-check and signing key</string>
     <string name="log_sessions_empty">No log sessions yet. Each launch saves a new session here.</string>
     <string name="log_sessions_empty_status">No sessions yet</string>
     <string name="log_sessions_status">%d sessions · %s total, newest first</string>

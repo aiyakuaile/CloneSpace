@@ -13,8 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import cbfg.rvadapter.RVAdapter
-import com.afollestad.materialdialogs.MaterialDialog
-import com.afollestad.materialdialogs.input.input
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.bean.InstalledAppBean
 import com.aiyakuaile.clonespace.databinding.ActivityListBinding
@@ -44,7 +43,7 @@ class ListActivity : BaseActivity() {
         mAdapter =
                 RVAdapter<InstalledAppBean>(this, ListAdapter())
                         .bind(viewBinding.recyclerView)
-                        .setItemClickListener { _, item, _ -> showModeDialog(item) }
+                        .setItemClickListener { _, item, _ -> showCreateCloneDialog(item.packageName, item.name, item.icon, allowIndependent = true) }
 
         viewBinding.recyclerView.layoutManager = LinearLayoutManager(this)
 
@@ -109,50 +108,89 @@ class ListActivity : BaseActivity() {
                 // Picking an APK file has no original package to repackage,
                 // so it always stays on the virtualized path. Its label is
                 // unknown here, so the name field starts empty (optional).
-                it?.run { showNameDialog(it.toString(), MODE_VIRTUAL, "") }
+                it?.run { showCreateCloneDialog(it.toString(), "", null, allowIndependent = false) }
             }
 
     /**
-     * Clone mode choice: virtualized is the default (positive button),
-     * independent install is the fallback for apps that fail virtualized.
-     * Both modes are explained in the message before the user commits.
+     * Create-clone sheet: custom name and mode choice in one place.
+     * Tapping an app goes straight here — no intermediate prompt.
+     * Virtualized is preselected; independent is the fallback for
+     * apps that need a real shell install. APK files have no
+     * original package to shell, so independent is disabled there.
+     * Name uniqueness inside the space is enforced by the caller
+     * (same name gets an automatic number suffix).
      */
-    private fun showModeDialog(item: InstalledAppBean) {
-        MaterialDialog(this).show {
-            title(text = getString(R.string.clone_mode_title, item.name))
-            message(
-                text = getString(R.string.clone_mode_virtual_desc) +
-                    "\n\n" + getString(R.string.clone_mode_independent_desc)
+    private fun showCreateCloneDialog(
+        source: String,
+        defaultName: String,
+        icon: android.graphics.drawable.Drawable?,
+        allowIndependent: Boolean
+    ) {
+        val sheet = BottomSheetDialog(this)
+        val content = layoutInflater.inflate(R.layout.dialog_create_clone, null)
+        content.findViewById<android.widget.ImageView>(R.id.createIcon)
+            .setImageDrawable(icon)
+        content.findViewById<android.widget.TextView>(R.id.createTitle).text =
+            if (defaultName.isNotEmpty()) {
+                getString(R.string.clone_mode_title, defaultName)
+            } else {
+                getString(R.string.clone_name_title)
+            }
+        val nameInput =
+            content.findViewById<android.widget.EditText>(R.id.createNameInput)
+        nameInput.setText(defaultName)
+        nameInput.setSelection(nameInput.text.length)
+
+        var mode = MODE_VIRTUAL
+        val virtualCard = content.findViewById<android.view.View>(R.id.modeVirtualCard)
+        val independentCard =
+            content.findViewById<android.view.View>(R.id.modeIndependentCard)
+        val virtualCheck =
+            content.findViewById<android.view.View>(R.id.modeVirtualCheck)
+        val independentCheck =
+            content.findViewById<android.view.View>(R.id.modeIndependentCheck)
+        fun renderMode() {
+            val virtual = mode == MODE_VIRTUAL
+            virtualCard.setBackgroundResource(
+                if (virtual) R.drawable.bg_mode_card_selected
+                else R.drawable.bg_mode_card
             )
-            positiveButton(res = R.string.clone_mode_virtual) {
-                showNameDialog(item.packageName, MODE_VIRTUAL, item.name)
-            }
-            neutralButton(res = R.string.clone_mode_independent) {
-                showNameDialog(item.packageName, MODE_INDEPENDENT, item.name)
-            }
-            negativeButton(res = R.string.cancel)
+            independentCard.setBackgroundResource(
+                if (virtual) R.drawable.bg_mode_card
+                else R.drawable.bg_mode_card_selected
+            )
+            virtualCheck.visibility =
+                if (virtual) android.view.View.VISIBLE else android.view.View.INVISIBLE
+            independentCheck.visibility =
+                if (virtual) android.view.View.INVISIBLE else android.view.View.VISIBLE
         }
-    }
+        virtualCard.setOnClickListener { mode = MODE_VIRTUAL; renderMode() }
+        if (allowIndependent) {
+            independentCard.setOnClickListener {
+                mode = MODE_INDEPENDENT; renderMode()
+            }
+        } else {
+            independentCard.alpha = 0.45f
+            independentCard.isClickable = false
+            independentCard.isFocusable = false
+        }
+        renderMode()
 
-    /**
-     * Clone name: prefilled with the original app name, editable.
-     * Uniqueness inside the space is enforced by the caller (same name
-     * gets an automatic number suffix), so the field never blocks.
-     */
-    private fun showNameDialog(source: String, mode: String, defaultName: String) {
-        MaterialDialog(this).show {
-            title(res = R.string.clone_name_title)
-            message(res = R.string.clone_name_message)
-            input(
-                hintRes = R.string.clone_name_hint,
-                prefill = defaultName
-            ) { _, input ->
-                val name = input.toString().trim().ifEmpty { defaultName }
+        content.findViewById<android.view.View>(R.id.createCancel)
+            .setOnClickListener { sheet.dismiss() }
+        content.findViewById<android.view.View>(R.id.createConfirm)
+            .setOnClickListener {
+                val name = nameInput.text.toString().trim()
+                    .ifEmpty { defaultName }
+                sheet.dismiss()
                 finishWithResult(source, mode, name)
             }
-            positiveButton(res = R.string.done)
-            negativeButton(res = R.string.cancel)
+        sheet.setContentView(content)
+        sheet.setOnShowListener {
+            (content.parent as? android.view.View)
+                ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
+        sheet.show()
     }
 
     private fun finishWithResult(source: String, mode: String, cloneName: String) {

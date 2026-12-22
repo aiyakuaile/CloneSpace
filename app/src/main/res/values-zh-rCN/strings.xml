@@ -97,6 +97,7 @@
     <string name="clone_name_hint">分身名称</string>
     <string name="clone_name_message">显示在首页卡片、桌面和任务卡上。同空间已有同名时自动加序号。</string>
     <string name="clone_name_adjusted">同空间已有同名，已自动改为 %s</string>
+    <string name="create_clone_action">创建分身</string>
     <string name="independent_install_done">独立分身已安装</string>
     <string name="independent_install_failed">独立安装失败</string>
     <string name="independent_badge_update">可更新</string>
@@ -228,6 +229,8 @@
     <string name="log_truncated">… 已隐藏前 %d 行，复制/下载可获取完整日志</string>
     <string name="log_clear_confirm">清空这个分身的全部日志？闪退记录也会一起删除。</string>
     <string name="setting_group_logs">日志管理</string>
+    <string name="developer_options">开发者选项</string>
+    <string name="developer_options_summary">日志、自检与签名密钥</string>
     <string name="log_sessions_empty">暂无日志会话，每次打开分身都会在这里保存一次新的日志</string>
     <string name="log_sessions_empty_status">暂无会话</string>
     <string name="log_sessions_status">共 %d 次会话 · %s，按时间倒序</string>

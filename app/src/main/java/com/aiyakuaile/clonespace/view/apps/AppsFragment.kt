@@ -207,9 +207,16 @@ class AppsFragment : Fragment() {
             val itemTouchHelper = ItemTouchHelper(touchCallBack)
             itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
 
-            // Card body tap opens too (icon = more menu, button = open;
-            // child clicks consume, so no double trigger).
-            mAdapter.setItemClickListener { _, data, _ -> openCloneCard(data) }
+            // Card tap opens the bottom action sheet (Open is its
+            // primary action); the GMS group tile goes straight to
+            // the services list. Icon clicks consume, no double sheet.
+            mAdapter.setItemClickListener { _, data, _ ->
+                if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) {
+                    openCloneCard(data)
+                } else {
+                    showActionSheet(data)
+                }
+            }
 
             return viewBinding.root
         } catch (e: Exception) {
@@ -560,6 +567,10 @@ class AppsFragment : Fragment() {
                         )
                     )
             }
+        }
+        content.findViewById<View>(R.id.actionOpen).setOnClickListener {
+            sheet.dismiss()
+            openCloneCard(data)
         }
         content.findViewById<View>(R.id.actionUpdateIndependent).setOnClickListener {
             sheet.dismiss()

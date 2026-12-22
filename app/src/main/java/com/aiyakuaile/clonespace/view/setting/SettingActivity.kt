@@ -16,13 +16,42 @@ class SettingActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
         initToolbar(viewBinding.toolbarLayout.toolbar, R.string.setting, true)
-        val fragment = SettingFragment().apply {
-            arguments = Bundle().apply {
-                putInt(EXTRA_USER_ID, intent.getIntExtra(EXTRA_USER_ID, 0))
+        // Toolbar back pops the developer-options sub-page first.
+        viewBinding.toolbarLayout.toolbar.setNavigationOnClickListener {
+            if (supportFragmentManager.backStackEntryCount > 0) {
+                supportFragmentManager.popBackStack()
+            } else {
+                finish()
             }
         }
+        supportFragmentManager.addOnBackStackChangedListener {
+            viewBinding.toolbarLayout.toolbar.setTitle(
+                if (supportFragmentManager.backStackEntryCount > 0) {
+                    R.string.developer_options
+                } else {
+                    R.string.setting
+                }
+            )
+        }
+        if (savedInstanceState == null) {
+            supportFragmentManager.beginTransaction()
+                    .replace(R.id.fragment, newFragment(developer = false))
+                    .commit()
+        }
+    }
+
+    private fun newFragment(developer: Boolean): SettingFragment =
+        SettingFragment().apply {
+            arguments = Bundle().apply {
+                putInt(EXTRA_USER_ID, intent.getIntExtra(EXTRA_USER_ID, 0))
+                putBoolean(SettingFragment.ARG_DEVELOPER, developer)
+            }
+        }
+
+    fun openDeveloperOptions() {
         supportFragmentManager.beginTransaction()
-                .replace(R.id.fragment, fragment)
+                .replace(R.id.fragment, newFragment(developer = true))
+                .addToBackStack(null)
                 .commit()
     }
 
