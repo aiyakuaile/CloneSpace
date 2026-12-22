@@ -425,26 +425,39 @@ class AppsFragment : Fragment() {
 
     private fun updateIndependent(data: AppInfo) {
         val ctx = context ?: return
+        if (IndependentInstaller.isRunning()) {
+            toast(R.string.independent_install_in_progress)
+            return
+        }
+        val appContext = ctx.applicationContext
         showShellProgress(
             5, IndependentInstaller.Stage.PREPARE
         )
-        IndependentInstaller.install(
+        val started = IndependentInstaller.install(
             ctx, spaceId, data.packageName, data.independentInstance,
+            successMessageRes = R.string.independent_update_done,
             onProgress = { percent, stage ->
                 showShellProgress(percent, stage)
             }
         ) { ok, msg ->
+            // Do not drop the result if this fragment was recreated
+            // (rotation): MainActivity rebinds via attach() in
+            // onResume, and this fallback still toasts through the
+            // application context. Failure msg carries the reason.
             hideLoading()
-            if (!isAdded) return@install
-            toast(
-                if (ok) getString(R.string.independent_update_done)
+            appContext.toast(
+                if (ok) appContext.getString(R.string.independent_update_done)
                 else msg.takeIf { it.isNotBlank() }
-                    ?: getString(R.string.independent_install_failed)
+                    ?: appContext.getString(R.string.independent_install_failed)
             )
-            if (ok) {
+            if (ok && isAdded) {
                 refreshApps()
                 scanUser()
             }
+        }
+        if (!started) {
+            hideLoading()
+            toast(R.string.independent_install_in_progress)
         }
     }
 
@@ -534,6 +547,7 @@ class AppsFragment : Fragment() {
     }
 
     private fun showActionSheet(data: AppInfo) {
+        if (actionSheet?.isShowing == true) return
         val sheet = BottomSheetDialog(requireContext())
         val content = layoutInflater.inflate(R.layout.layout_app_actions, null)
         content.findViewById<android.widget.ImageView>(R.id.sheetIcon)

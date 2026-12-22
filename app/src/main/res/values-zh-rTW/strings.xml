@@ -296,4 +296,8 @@
     <string name="shell_progress_sign">正在簽名…</string>
     <string name="shell_progress_install">正在安裝…</string>
     <string name="shell_progress_wait">等待系統確認…</string>
+    <string name="shell_progress_cancel_wait">取消等待</string>
+    <string name="shell_progress_wait_cancelled">已取消等待；若安裝隨後完成，分身會自動出現在這裡</string>
+    <string name="independent_install_in_progress">已有獨立安裝正在進行，請等它完成後再試</string>
+    <string name="clone_mode_independent_apk_unavailable">獨立安裝需要已安裝的原應用，選擇 APK 檔案時不可用</string>
 </resources>

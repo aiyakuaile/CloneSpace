@@ -296,4 +296,8 @@
     <string name="shell_progress_sign">Signing…</string>
     <string name="shell_progress_install">Installing…</string>
     <string name="shell_progress_wait">Waiting for confirmation…</string>
+    <string name="shell_progress_cancel_wait">Cancel waiting</string>
+    <string name="shell_progress_wait_cancelled">Stopped waiting. If the install finishes, the clone will appear here.</string>
+    <string name="independent_install_in_progress">An independent install is already in progress. Please wait for it to finish.</string>
+    <string name="clone_mode_independent_apk_unavailable">Independent install needs an installed original app, so it is unavailable for APK files</string>
 </resources>
