@@ -330,12 +330,7 @@ class AppsFragment : Fragment() {
                 sourceDir = info?.sourceDir ?: "",
                 isXpModule = false,
                 isIndependentInstall = true,
-                independentInstance = instance.instance,
-                // Original app gone: the icon comes from the shell
-                // package, whose launcher icon already has the
-                // CloneSpace badge baked in. Flag it so the card
-                // does not overlay a second host badge.
-                iconAlreadyBadged = origInfo == null && info != null
+                independentInstance = instance.instance
             )
         }
     }

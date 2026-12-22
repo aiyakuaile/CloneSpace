@@ -36,18 +36,6 @@ class AppsAdapter(
         const val GMS_TAG = "gms_group"
 
         /**
-         * The one small CloneSpace badge at the icon's bottom-right.
-         * Hidden for the GMS group tile (not a clone), when there is
-         * no app icon to badge, and when the icon already carries a
-         * baked-in badge (independent shell icon) so a card never
-         * shows two host icons.
-         */
-        fun showIconBadge(item: AppInfo): Boolean =
-            item.packageName != GMS_GROUP_PACKAGE &&
-                item.icon != null &&
-                !item.iconAlreadyBadged
-
-        /**
          * Binds the mode pill at the icon's top-end corner so every
          * home entry says which kind of clone it is: shell
          * (independent) clones get a solid indigo "shell" pill,
@@ -154,11 +142,6 @@ class AppsAdapter(
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindModeBadge(binding.independentBadge, userId, item)
 
-                // Single small CloneSpace badge inside the icon's
-                // bottom-right corner; see showIconBadge for the
-                // GMS-tile / baked-in-badge exclusions.
-                binding.iconBadge.visibility =
-                    if (showIconBadge(item)) View.VISIBLE else View.GONE
                 if (item.packageName == GMS_GROUP_PACKAGE) {
                     // Group tile: GMS glyph; tapping opens the services
                     // list directly (no action sheet for the group).
@@ -237,9 +220,6 @@ class AppsAdapter(
                 binding.icon.setImageDrawable(createDefaultIcon())
                 binding.name.text = binding.root.context.getString(R.string.unknown_app)
                 binding.independentBadge.visibility = View.GONE
-                // Recycled holder: never leave a stale host badge
-                // showing under the placeholder icon.
-                binding.iconBadge.visibility = View.GONE
             } catch (e: Exception) {
                 Log.e(TAG, "Error setting safe defaults: ${e.message}")
             }
@@ -259,8 +239,6 @@ class AppsAdapter(
             try {
 
                 binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
-                // Placeholder icon: no host badge floating over it.
-                binding.iconBadge.visibility = View.GONE
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindModeBadge(binding.independentBadge, userId, item)
                 if (item.packageName == GMS_GROUP_PACKAGE) {
