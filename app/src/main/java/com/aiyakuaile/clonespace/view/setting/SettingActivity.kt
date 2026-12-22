@@ -31,7 +31,6 @@ class SettingActivity : BaseActivity() {
 
         fun start(context: Context, userId: Int = 0){
             val intent = Intent(context,SettingActivity::class.java)
-            intent.action = Intent.ACTION_OPEN_DOCUMENT
             intent.putExtra(EXTRA_USER_ID, userId)
             context.startActivity(intent)
         }

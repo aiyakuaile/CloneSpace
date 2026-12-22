@@ -30,6 +30,7 @@ class ShortcutActivity:AppCompatActivity() {
         lifecycleScope.launch {
             CloneSpaceCore.get().launchApk(pkg,userID)
             finish()
+            overridePendingTransition(0, 0)
         }
     }
 }

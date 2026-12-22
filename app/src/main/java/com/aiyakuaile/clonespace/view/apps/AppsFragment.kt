@@ -228,7 +228,9 @@ class AppsFragment : Fragment() {
                 launchIndependent(data)
                 return
             }
-            showLoading()
+            // No loading dialog: it flashed for a frame before the
+            // clone task came forward, adding to the jump. The clone
+            // window itself is the feedback, like other clone apps.
             viewModel.launchApk(data.packageName, userID)
         } catch (e: Exception) {
             Log.e(TAG, "Error launching app: ${e.message}")

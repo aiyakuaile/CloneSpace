@@ -409,11 +409,17 @@ public class ActivityStack {
         shadow.addFlags(launchMode);
 
         if (rootLaunch) {
+            // No window animation on either hop (host -> bridge ->
+            // clone task): the trampoline must not read as a page
+            // transition. Guest-internal navigation keeps its own
+            // animations; only the clone entry switch is direct.
+            shadow.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
             Intent bridge = new Intent();
             bridge.setComponent(new ComponentName(CloneSpaceCore.getHostPkg(),
                     "com.aiyakuaile.clonespace.engine.proxy.ProxyBridgeActivity"));
             bridge.putExtra("clonespace.bridge.shadow", shadow);
-            bridge.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            bridge.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_NO_ANIMATION);
             CloneSpaceCore.getContext().startActivity(bridge);
         } else {
             shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK

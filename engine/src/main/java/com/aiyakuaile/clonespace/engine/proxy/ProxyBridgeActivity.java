@@ -24,11 +24,13 @@ public class ProxyBridgeActivity extends Activity {
                     ? (Intent) getIntent().getParcelableExtra(EXTRA_SHADOW) : null;
             if (shadow != null) {
                 shadow.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+                        | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                        | Intent.FLAG_ACTIVITY_NO_ANIMATION);
                 startActivity(shadow);
             }
         } catch (Throwable ignored) {
         }
         finish();
+        overridePendingTransition(0, 0);
     }
 }

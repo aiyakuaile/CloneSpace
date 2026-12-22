@@ -20,7 +20,7 @@
         android:icon="@mipmap/ic_launcher"
         android:label="CloneSpace Shell"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/ShellTheme"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="n">
         <activity
