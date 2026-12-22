@@ -535,9 +535,25 @@ public class BActivityThread extends IBActivityThread.Stub {
                 try {
                     Thread.sleep(2500);
                     if (!onCreateDone.get()) {
-                        StringBuilder sb = new StringBuilder("Application onCreate still running after 2.5s, main stack:");
-                        for (StackTraceElement el : Looper.getMainLooper().getThread().getStackTrace()) {
-                            sb.append("\n\tat ").append(el);
+                        // Dump every thread, not just main: iQIYI main waits
+                        // in HandlerThread.getLooper(), so the culprit is the
+                        // HandlerThread itself (never scheduled, blocked on a
+                        // class-init lock, or stuck in native prepare). Only
+                        // its stack/state distinguishes those.
+                        StringBuilder sb = new StringBuilder("Application onCreate still running after 2.5s, thread dump:");
+                        java.util.Map<Thread, StackTraceElement[]> all = Thread.getAllStackTraces();
+                        java.util.List<Thread> threads = new java.util.ArrayList<>(all.keySet());
+                        threads.sort((a, b) -> Boolean.compare(
+                                b == Looper.getMainLooper().getThread(),
+                                a == Looper.getMainLooper().getThread()));
+                        int shown = 0;
+                        for (Thread t : threads) {
+                            if (shown++ >= 40) { sb.append("\n... truncated"); break; }
+                            sb.append("\n\"").append(t.getName()).append("\" state=")
+                                    .append(t.getState()).append(" prio=").append(t.getPriority());
+                            for (StackTraceElement el : all.get(t)) {
+                                sb.append("\n\tat ").append(el);
+                            }
                         }
                         com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(sb.toString());
                     }

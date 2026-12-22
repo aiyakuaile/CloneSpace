@@ -193,6 +193,24 @@ public class BProcessManagerService implements ISystemService {
                     CloneLog.serverBreadcrumb(app.userId, app.getPackageName(),
                             "guest process died " + app.processName + " pid=" + app.pid
                                     + " exitReason=" + queryExitReason(app.pid));
+                    // The exit record is often not written yet at binderDied
+                    // time (iQIYI self-kill showed none-recorded every round).
+                    // Re-query shortly after so the log distinguishes
+                    // self-kill / signal / crash.
+                    final int deadPid = app.pid;
+                    Thread exitProbe = new Thread(() -> {
+                        try {
+                            Thread.sleep(1500);
+                            String reason = queryExitReason(deadPid);
+                            if (!"none-recorded".equals(reason)) {
+                                CloneLog.serverBreadcrumb(app.userId, app.getPackageName(),
+                                        "guest exit reason (delayed) pid=" + deadPid + " " + reason);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }, "clonespace-exit-probe");
+                    exitProbe.setDaemon(true);
+                    exitProbe.start();
                     appThread.unlinkToDeath(this, 0);
                     onProcessDie(app);
                 }
