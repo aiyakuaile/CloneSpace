@@ -89,6 +89,8 @@
     <string name="clone_mode_virtual_desc">Virtualized (default): runs inside CloneSpace — instant install, isolated data, device profile and virtual location supported.</string>
     <string name="clone_mode_independent">Independent</string>
     <string name="clone_mode_independent_desc">Independent install: repackaged and installed as a real system app, for apps that fail virtualized (e.g. YouTube). Note: the original signature changes (some apps may refuse sign-in), it uses real storage, is visible in the system app list, and device profile / virtual location do not apply.</string>
+    <string name="clone_mode_conflict_virtual">This app already has a virtualized clone in this space. Uninstall it first to add an independent copy.</string>
+    <string name="clone_mode_conflict_independent">This app already has an independent copy in this space. Uninstall it first to add a virtualized clone.</string>
     <string name="independent_badge">Independent</string>
     <string name="independent_install_done">Independent clone installed</string>
     <string name="independent_install_failed">Independent install failed</string>

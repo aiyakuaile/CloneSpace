@@ -517,10 +517,27 @@ class MainActivity : LoadingActivity() {
                                     ?: fragmentList.getOrNull(
                                         viewBinding.viewPager.currentItem
                                     )
-                                if (mode == ListActivity.MODE_INDEPENDENT) {
-                                    installIndependent(userId, source, target)
-                                } else {
-                                    target?.installApk(source)
+                                // One mode per app per space: adding the
+                                // other mode while one exists would leave
+                                // two same-named cards fighting over
+                                // open/uninstall. Block with a clear hint.
+                                val hasIndependent = try {
+                                    com.aiyakuaile.clonespace.util.independent
+                                        .IndependentStore.isIndependent(this, userId, source)
+                                } catch (e: Exception) { false }
+                                val hasVirtual = try {
+                                    CloneSpaceCore.get()
+                                        .getInstalledApplications(0, userId)
+                                        .any { it.packageName == source }
+                                } catch (e: Exception) { false }
+                                when {
+                                    mode == ListActivity.MODE_INDEPENDENT && hasVirtual ->
+                                        toast(R.string.clone_mode_conflict_virtual)
+                                    mode != ListActivity.MODE_INDEPENDENT && hasIndependent ->
+                                        toast(R.string.clone_mode_conflict_independent)
+                                    mode == ListActivity.MODE_INDEPENDENT ->
+                                        installIndependent(userId, source, target)
+                                    else -> target?.installApk(source)
                                 }
                             }
                         }

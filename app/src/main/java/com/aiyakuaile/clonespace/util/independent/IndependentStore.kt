@@ -177,8 +177,9 @@ object IndependentStore {
     private fun prefs(ctx: Context) =
         ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    // Android accepts longer names, but authorities derived from the package
-    // name and the resources.arsc package-name field (127 chars) argue for
-    // keeping the common case short; 200 leaves room for authority suffixes.
-    private const val MAX_PACKAGE_NAME_LENGTH = 200
+    // Hard cap from resources.arsc: its table package-name field is a fixed
+    // 128-char array (127 usable), so a longer name cannot be patched in
+    // and Resources lookups would keep seeing the original package. Names
+    // past the cap take the hash form instead of silently skipping the patch.
+    private const val MAX_PACKAGE_NAME_LENGTH = 127
 }

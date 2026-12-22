@@ -39,13 +39,9 @@ class AppsAdapter(
         fun showIndependentBadge(
             context: android.content.Context, userId: Int, item: AppInfo
         ): Boolean {
-            if (item.packageName == GMS_GROUP_PACKAGE) return false
-            return try {
-                IndependentStore.isIndependent(context, userId, item.packageName)
-            } catch (e: Exception) {
-                Log.w(TAG, "isIndependent failed for ${item.packageName}: ${e.message}")
-                false
-            }
+            // Card identity: a same-space virtual card of the same app
+            // must not inherit the independent badge via the store.
+            return item.isIndependentInstall
         }
 
         /**

@@ -236,15 +236,11 @@ class AppsFragment : Fragment() {
 
     // ---- Independent installs (dual-mode design, docs/dual-mode-design.md) ----
 
-    private fun isIndependent(data: AppInfo): Boolean {
-        if (data.packageName == AppsAdapter.GMS_GROUP_PACKAGE) return false
-        return try {
-            IndependentStore.isIndependent(requireContext(), spaceId, data.packageName)
-        } catch (e: Exception) {
-            Log.w(TAG, "isIndependent failed for ${data.packageName}: ${e.message}")
-            false
-        }
-    }
+    // Card identity, not a store lookup: a virtual card and an independent
+    // card of the same app share the original package name, so keying off
+    // the store would let the independent copy hijack the virtual card's
+    // open/uninstall actions when both exist in one space.
+    private fun isIndependent(data: AppInfo): Boolean = data.isIndependentInstall
 
     private fun independentPackageName(origPackage: String): String =
         IndependentStore.independentPackageName(spaceId, origPackage)
@@ -292,7 +288,8 @@ class AppsFragment : Fragment() {
                 icon = info?.let { pm.getApplicationIcon(it) },
                 packageName = orig,
                 sourceDir = info?.sourceDir ?: "",
-                isXpModule = false
+                isXpModule = false,
+                isIndependentInstall = true
             )
         }
     }
