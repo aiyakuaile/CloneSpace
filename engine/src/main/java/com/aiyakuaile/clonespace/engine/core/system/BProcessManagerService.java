@@ -42,6 +42,8 @@ public class BProcessManagerService implements ISystemService {
     private final Map<Integer, Map<String, ProcessRecord>> mProcessMap = new HashMap<>();
     private final List<ProcessRecord> mPidsSelfLocked = new ArrayList<>();
     private final Object mProcessLock = new Object();
+    private final Map<String, Integer> mLastReuseLoggedPid =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     public static BProcessManagerService get() {
         return sBProcessManagerService;
@@ -67,8 +69,14 @@ public class BProcessManagerService implements ISystemService {
                     }
                     if (app.bActivityThread != null
                             && app.bActivityThread.asBinder().isBinderAlive()) {
-                        CloneLog.serverBreadcrumb(userId, packageName,
-                                "reuse live guest process " + processName + " pid=" + app.pid);
+                        // Dedupe: GMS binds flood this path (290 lines in
+                        // one session) and bury the evidence that matters.
+                        String reuseKey = userId + "/" + processName;
+                        if (!Integer.valueOf(app.pid).equals(mLastReuseLoggedPid.get(reuseKey))) {
+                            mLastReuseLoggedPid.put(reuseKey, app.pid);
+                            CloneLog.serverBreadcrumb(userId, packageName,
+                                    "reuse live guest process " + processName + " pid=" + app.pid);
+                        }
                         return app;
                     }
                     // Stale record: guest died but death recipient has not

@@ -232,10 +232,11 @@ public class ShellActivity extends Activity {
      * into app_chimera/m) otherwise starts lazily on the target's
      * first bind and races its availability check -- YouTube saw a
      * half-staged GMS and self-finished. Start the chimera API
-     * service inside the virtual space and, when staging is still
-     * empty, wait (bounded) for module APKs to appear. Already
-     * staged shells skip the wait. Best effort: timeout still
-     * launches, with a breadcrumb naming the staging state.
+     * service inside the virtual space, wait (bounded) for module
+     * APKs to appear and for the GMS main process to survive
+     * chimera's post-staging self-restart. Warm, already-staged
+     * shells skip the wait. Best effort: timeout still launches,
+     * with a breadcrumb naming the staging state.
      */
     private void prewarmGms() {
         try {
@@ -243,26 +244,63 @@ public class ShellActivity extends Activity {
                     com.aiyakuaile.clonespace.engine.core.env.BEnvironment
                             .getDeDataDir(GmsCore.GMS_PKG, VIRTUAL_USER_ID),
                     "app_chimera/m");
-            if (countApks(modules) > 0) {
+            boolean staged = countApks(modules) > 0;
+            int pidBefore = CloneSpaceCore.getGuestProcessPid(
+                    GmsCore.GMS_PKG, GmsCore.GMS_PKG, VIRTUAL_USER_ID);
+            if (staged && pidBefore > 0) {
+                // Warm GMS with modules already staged: nothing to wait
+                // out, do not tax every Google-app launch.
                 return;
             }
+            startGmsApiService();
+            long deadline = System.currentTimeMillis() + 30_000L;
+            // Wait for staging, then for the GMS main process to stay
+            // alive continuously. Chimera kills its own main process
+            // (SIGKILL, no crash) when a freshly staged module set
+            // activates; in the 2026-12-22 log that restart landed
+            // ~1.8s after YouTube bound in, the API connection died
+            // under it and YouTube self-finished. Absorb the restart
+            // here, before the target launches.
+            int stablePid = -1;
+            long stableSince = 0L;
+            int restarts = 0;
+            while (!userCancelled && System.currentTimeMillis() < deadline) {
+                int pid = CloneSpaceCore.getGuestProcessPid(
+                        GmsCore.GMS_PKG, GmsCore.GMS_PKG, VIRTUAL_USER_ID);
+                if (pid <= 0) {
+                    if (stablePid > 0) {
+                        restarts++;
+                        stablePid = -1;
+                        startGmsApiService();
+                    }
+                } else if (pid != stablePid) {
+                    if (stablePid > 0) restarts++;
+                    stablePid = pid;
+                    stableSince = System.currentTimeMillis();
+                } else if (countApks(modules) > 0
+                        && System.currentTimeMillis() - stableSince >= 3_000L) {
+                    break;
+                }
+                Thread.sleep(400L);
+            }
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                    "gms prewarm staging modules=" + countApks(modules)
+                            + " pid=" + stablePid + " restarts=" + restarts
+                            + " dir=" + modules.getAbsolutePath());
+        } catch (Exception e) {
+            Log.w(TAG, "GMS prewarm failed", e);
+        }
+    }
+
+    private void startGmsApiService() {
+        try {
             android.content.Intent svc = new android.content.Intent();
             svc.setComponent(new android.content.ComponentName(GmsCore.GMS_PKG,
                     "com.google.android.gms.chimera.PersistentApiService"));
             CloneSpaceCore.getBActivityManager()
                     .startService(svc, null, false, VIRTUAL_USER_ID);
-            long deadline = System.currentTimeMillis() + 20_000L;
-            while (!userCancelled && System.currentTimeMillis() < deadline) {
-                if (countApks(modules) > 0) {
-                    break;
-                }
-                Thread.sleep(500L);
-            }
-            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
-                    "gms prewarm staging modules=" + countApks(modules)
-                            + " dir=" + modules.getAbsolutePath());
         } catch (Exception e) {
-            Log.w(TAG, "GMS prewarm failed", e);
+            Log.w(TAG, "GMS api service start failed", e);
         }
     }
 
