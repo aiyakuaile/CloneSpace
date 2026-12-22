@@ -125,8 +125,10 @@ dependencies {
 // AGP register a non-existent path, so the template silently never
 // landed in the APK (v0.8.27/v0.8.28 independent install failed with
 // asset-not-found on device).
-def shellAssetsDir = layout.buildDirectory.dir("generated/shellAssets").get().asFile
-android.sourceSets.main.assets.srcDir(shellAssetsDir)
+// Copy into the real assets source dir: a generated srcDir added here
+// was not picked up by mergeAssets (template silently absent from the
+// APK in v0.8.27-v0.8.29 despite the copy task succeeding).
+def shellAssetsDir = file("src/main/assets")
 tasks.register("copyShellTemplate", Copy) {
     dependsOn(":shell:assembleRelease")
     from(project(":shell").layout.buildDirectory.file("outputs/apk/release/shell-release.apk"))
