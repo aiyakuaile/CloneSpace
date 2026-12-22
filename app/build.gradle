@@ -146,8 +146,9 @@ def copyShellTemplate = tasks.register("copyShellTemplate", CopyShellTemplate) {
     outputDir.set(layout.buildDirectory.dir("generated/shellAssets"))
 }
 androidComponents {
-    onVariants(selector().all()) { variant ->
+    onVariants(selector().all(), { variant ->
         variant.sources.assets.addGeneratedSourceDirectory(
-            copyShellTemplate) { it.outputDir }
-    }
+            copyShellTemplate,
+            { task -> task.outputDir } as java.util.function.Function)
+    } as org.gradle.api.Action)
 }
