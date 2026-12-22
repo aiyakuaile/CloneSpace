@@ -19,7 +19,10 @@ char *replace(const char *str, const char *src, const char *dst) {
 
     size_t result_len = strlen(str) + (strlen(dst) - strlen(src)) * count + 1;
     char *result = (char *) malloc(result_len);
-    memset(result, 0, strlen(result));
+    // Was memset(result, 0, strlen(result)) on uninitialized heap:
+    // strlen reads garbage and can overflow the allocation (heap
+    // corruption -> SIGABRT). Zero the full buffer instead.
+    memset(result, 0, result_len);
 
     const char *left = str;
     const char *right = nullptr;
