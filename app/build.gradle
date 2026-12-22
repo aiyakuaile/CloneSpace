@@ -121,13 +121,25 @@ dependencies {
 
 // Independent-install shell template: build :shell release and embed its
 // APK as an asset; generation renames/re-signs it per clone on device.
-def shellAssetsDir = layout.buildDirectory.dir("generated/shellAssets")
+// NOTE: srcDir() needs a real File; passing the Provider itself made
+// AGP register a non-existent path, so the template silently never
+// landed in the APK (v0.8.27/v0.8.28 independent install failed with
+// asset-not-found on device).
+def shellAssetsDir = layout.buildDirectory.dir("generated/shellAssets").get().asFile
 android.sourceSets.main.assets.srcDir(shellAssetsDir)
 tasks.register("copyShellTemplate", Copy) {
     dependsOn(":shell:assembleRelease")
     from(project(":shell").layout.buildDirectory.file("outputs/apk/release/shell-release.apk"))
     into(shellAssetsDir)
     rename { "shell_template.apk" }
+    doLast {
+        def template = new File(shellAssetsDir, "shell_template.apk")
+        if (!template.isFile() || template.length() == 0) {
+            throw new GradleException(
+                "shell template missing after copy: ${template} " +
+                "(independent install would fail on device)")
+        }
+    }
 }
 tasks.named("preBuild").configure { dependsOn("copyShellTemplate") }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
