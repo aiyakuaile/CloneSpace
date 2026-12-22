@@ -191,8 +191,11 @@ public class CloneLog {
      */
     private static String hostVersion() {
         try {
-            android.app.Application app = android.app.ActivityThread.currentApplication();
-            if (app == null) return null;
+            // ActivityThread is a hidden API, absent from the SDK stub.
+            Object appObj = Class.forName("android.app.ActivityThread")
+                    .getMethod("currentApplication").invoke(null);
+            if (!(appObj instanceof android.app.Application)) return null;
+            android.app.Application app = (android.app.Application) appObj;
             return app.getPackageManager()
                     .getPackageInfo("com.aiyakuaile.clonespace", 0).versionName;
         } catch (Throwable e) {
