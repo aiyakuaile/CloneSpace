@@ -86,9 +86,9 @@
     <string name="clone_add">新增</string>
     <string name="clone_mode_title">新增「%s」分身</string>
     <string name="clone_mode_virtual">虛擬化</string>
-    <string name="clone_mode_virtual_desc">虛擬化（預設）：在分身空間內運行，秒裝、資料隔離，支援裝置檔案與虛擬定位。</string>
+    <string name="clone_mode_virtual_desc">空間內運行，秒裝</string>
     <string name="clone_mode_independent">獨立安裝</string>
-    <string name="clone_mode_independent_desc">獨立安裝：產生一個幾 MB 的殼應用程式真安裝到系統，有自己的圖示、權限和任務卡，分身在殼內運行。適合需要桌面入口或獨立權限的應用程式。注意：在系統應用程式清單可見，裝置檔案/虛擬定位無效。</string>
+    <string name="clone_mode_independent_desc">殼應用真安裝，獨立權限</string>
     <string name="clone_mode_conflict_virtual">該應用在此空間已有虛擬化分身，請先解除安裝後再新增獨立包。</string>
     <string name="clone_mode_conflict_independent">該應用在此空間已有獨立包，請先解除安裝後再新增虛擬化分身。</string>
     <string name="independent_badge">獨立</string>
@@ -282,4 +282,16 @@
     <string name="log_analysis_native">原生崩潰</string>
     <string name="log_analysis_anr">無回應</string>
     <string name="log_analysis_other">其他錯誤</string>
+    <string name="nav_home">分身</string>
+    <string name="nav_developer">開發者</string>
+    <string name="nav_location">定位</string>
+    <string name="nav_gms">GMS</string>
+    <string name="nav_self_check">自檢</string>
+    <string name="loading_processing">處理中…</string>
+    <string name="shell_progress_prepare">正在準備…</string>
+    <string name="shell_progress_generate">正在產生殼應用程式…</string>
+    <string name="shell_progress_package">正在打包…</string>
+    <string name="shell_progress_sign">正在簽名…</string>
+    <string name="shell_progress_install">正在安裝…</string>
+    <string name="shell_progress_wait">等待系統確認…</string>
 </resources>

@@ -424,9 +424,14 @@ class AppsFragment : Fragment() {
 
     private fun updateIndependent(data: AppInfo) {
         val ctx = context ?: return
-        showLoading()
+        showShellProgress(
+            5, IndependentInstaller.Stage.PREPARE
+        )
         IndependentInstaller.install(
-            ctx, spaceId, data.packageName, data.independentInstance
+            ctx, spaceId, data.packageName, data.independentInstance,
+            onProgress = { percent, stage ->
+                showShellProgress(percent, stage)
+            }
         ) { ok, msg ->
             hideLoading()
             if (!isAdded) return@install
@@ -826,6 +831,17 @@ class AppsFragment : Fragment() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error showing loading: ${e.message}")
+        }
+    }
+
+    private fun showShellProgress(
+        percent: Int, stage: IndependentInstaller.Stage
+    ) {
+        try {
+            (requireActivity() as? LoadingActivity)
+                ?.showShellProgress(percent, stage)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing progress: ${e.message}")
         }
     }
 

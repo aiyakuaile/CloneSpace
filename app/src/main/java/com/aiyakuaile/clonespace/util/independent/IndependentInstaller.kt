@@ -63,6 +63,9 @@ object IndependentInstaller {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val requestCodes = AtomicInteger(0)
 
+    /** Creation stages reported to the progress dialog, in order. */
+    enum class Stage { PREPARE, GENERATE, PACKAGE, SIGN, INSTALL, WAIT }
+
     /**
      * [instance] null allocates the next free instance number (add flow:
      * every add is a new, isolated copy); a number regenerates that
@@ -74,12 +77,25 @@ object IndependentInstaller {
         origPackage: String,
         instance: Int? = null,
         label: String? = null,
+        onProgress: ((Int, Stage) -> Unit)? = null,
         onResult: (Boolean, String) -> Unit
     ) {
         val appContext = ctx.applicationContext
+        fun progress(percent: Int, stage: Stage) {
+            if (onProgress == null) return
+            mainHandler.post {
+                try {
+                    onProgress(percent, stage)
+                } catch (e: Exception) {
+                    Log.e(TAG, "onProgress callback threw", e)
+                }
+            }
+        }
         executor.execute {
             val (success, message) = try {
-                installBlocking(appContext, userId, origPackage, instance, label)
+                installBlocking(
+                    appContext, userId, origPackage, instance, label, ::progress
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "independent install failed for $origPackage", e)
                 false to "独立包安装失败：${e.message ?: e.javaClass.simpleName}"
@@ -100,8 +116,10 @@ object IndependentInstaller {
         userId: Int,
         origPackage: String,
         requestedInstance: Int?,
-        requestedLabel: String?
+        requestedLabel: String?,
+        progress: (Int, Stage) -> Unit = { _, _ -> }
     ): Pair<Boolean, String> {
+        progress(8, Stage.PREPARE)
         if (origPackage == ctx.packageName) {
             return false to "不能为 CloneSpace 本身生成独立包"
         }
@@ -149,6 +167,7 @@ object IndependentInstaller {
             return false to "请先允许 CloneSpace 安装未知应用（已打开系统设置），然后重试"
         }
 
+        progress(25, Stage.GENERATE)
         val workDir = File(ctx.cacheDir, "independent/$newPackage")
         workDir.deleteRecursively()
         workDir.mkdirs()
@@ -185,6 +204,7 @@ object IndependentInstaller {
             }
             Log.i(TAG, "shell desktop icon entries replaced: $iconEntries")
 
+            progress(50, Stage.PACKAGE)
             Log.i(TAG, "generating shell $origPackage -> $newPackage (update=$isUpdate)")
             val unsigned = File(workDir, "unsigned.apk")
             ApkRepackager.repackage(
@@ -192,11 +212,13 @@ object IndependentInstaller {
                 labelOverride = label,
                 entryReplacements = replacements
             )
+            progress(72, Stage.SIGN)
             val signed = File(workDir, "signed.apk")
             IndependentSigningKey.sign(ctx, unsigned, signed)
 
+            progress(88, Stage.INSTALL)
             val (success, message) =
-                installViaSession(ctx, listOf(signed), newPackage, isUpdate)
+                installViaSession(ctx, listOf(signed), newPackage, isUpdate, progress)
             if (success) {
                 // Record the shell (host) version: update prompts compare
                 // it against the current host, not the original app.
@@ -332,7 +354,8 @@ object IndependentInstaller {
         ctx: Context,
         signedApks: List<File>,
         newPackage: String,
-        isUpdate: Boolean
+        isUpdate: Boolean,
+        progress: (Int, Stage) -> Unit = { _, _ -> }
     ): Pair<Boolean, String> {
         val installer = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(
@@ -362,6 +385,7 @@ object IndependentInstaller {
                 )
                 when (status) {
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                        progress(95, Stage.WAIT)
                         val confirm = intent.getParcelableExtra(
                             Intent.EXTRA_INTENT, Intent::class.java
                         )

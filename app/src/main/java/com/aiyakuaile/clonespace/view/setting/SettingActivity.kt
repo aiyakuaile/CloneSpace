@@ -25,9 +25,10 @@ class SettingActivity : BaseActivity() {
             }
         }
         supportFragmentManager.addOnBackStackChangedListener {
-            viewBinding.toolbarLayout.toolbar.setTitle(
+            setNavTitle(
+                viewBinding.toolbarLayout.toolbar,
                 if (supportFragmentManager.backStackEntryCount > 0) {
-                    R.string.developer_options
+                    R.string.nav_developer
                 } else {
                     R.string.setting
                 }

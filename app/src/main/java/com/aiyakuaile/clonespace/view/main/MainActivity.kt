@@ -598,9 +598,10 @@ class MainActivity : LoadingActivity() {
         userId: Int, origPackage: String, target: AppsFragment?,
         cloneName: String?
     ) {
-        showLoading()
+        showProgress(5, R.string.shell_progress_prepare)
         IndependentInstaller.install(
-            this, userId, origPackage, label = cloneName
+            this, userId, origPackage, label = cloneName,
+            onProgress = { percent, stage -> showShellProgress(percent, stage) }
         ) { ok, msg ->
             hideLoading()
             if (isFinishing || isDestroyed) return@install

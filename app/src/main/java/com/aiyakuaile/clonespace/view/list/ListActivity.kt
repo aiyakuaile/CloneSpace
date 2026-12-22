@@ -38,7 +38,7 @@ class ListActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(viewBinding.root)
 
-        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.installed_app, true)
+        initToolbar(viewBinding.toolbarLayout.toolbar, R.string.clone_add, true)
 
         mAdapter =
                 RVAdapter<InstalledAppBean>(this, ListAdapter())
@@ -66,7 +66,7 @@ class ListActivity : BaseActivity() {
                 ViewModelProvider(this, InjectionUtil.getListFactory())
                         .get(ListViewModel::class.java)
         val userID = intent.getIntExtra("userID", 0)
-        viewBinding.toolbarLayout.toolbar.setTitle(R.string.installed_app)
+        setNavTitle(viewBinding.toolbarLayout.toolbar, R.string.clone_add)
         viewBinding.stateView.showLoading()
 
         viewModel.loadingLiveData.observe(this) {

@@ -86,9 +86,9 @@
     <string name="clone_add">Add</string>
     <string name="clone_mode_title">Add clone of %s</string>
     <string name="clone_mode_virtual">Virtualized</string>
-    <string name="clone_mode_virtual_desc">Virtualized (default): runs inside CloneSpace — instant install, isolated data, device profile and virtual location supported.</string>
+    <string name="clone_mode_virtual_desc">Runs in-space, instant</string>
     <string name="clone_mode_independent">Independent</string>
-    <string name="clone_mode_independent_desc">Independent install: a small shell app (a few MB) is installed for real with its own icon, permissions and task card; the clone runs inside it. For apps that need a desktop entry or separate permissions. Note: visible in the system app list, device profile / virtual location do not apply.</string>
+    <string name="clone_mode_independent_desc">Real shell install, own permissions</string>
     <string name="clone_mode_conflict_virtual">This app already has a virtualized clone in this space. Uninstall it first to add an independent copy.</string>
     <string name="clone_mode_conflict_independent">This app already has an independent copy in this space. Uninstall it first to add a virtualized clone.</string>
     <string name="independent_badge">Independent</string>
@@ -282,4 +282,16 @@
     <string name="log_analysis_native">Native crash</string>
     <string name="log_analysis_anr">Not responding</string>
     <string name="log_analysis_other">Other errors</string>
+    <string name="nav_home">Clones</string>
+    <string name="nav_developer">Developer</string>
+    <string name="nav_location">Location</string>
+    <string name="nav_gms">GMS</string>
+    <string name="nav_self_check">Check</string>
+    <string name="loading_processing">Working…</string>
+    <string name="shell_progress_prepare">Preparing…</string>
+    <string name="shell_progress_generate">Building shell app…</string>
+    <string name="shell_progress_package">Packaging…</string>
+    <string name="shell_progress_sign">Signing…</string>
+    <string name="shell_progress_install">Installing…</string>
+    <string name="shell_progress_wait">Waiting for confirmation…</string>
 </resources>
