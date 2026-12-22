@@ -229,6 +229,8 @@
     <string name="log_truncated">… 已隱藏前 %d 行，複製/下載可取得完整日誌</string>
     <string name="log_clear_confirm">清空這個分身的全部日誌？閃退記錄也會一起刪除。</string>
     <string name="setting_group_logs">日誌管理</string>
+    <string name="log_entry_enable">顯示日誌入口</string>
+    <string name="log_entry_enable_summary">開啟後首頁分身彈窗顯示查看日誌</string>
     <string name="developer_options">開發者選項</string>
     <string name="developer_options_summary">日誌、自檢與簽名金鑰</string>
     <string name="log_sessions_empty">暫無日誌工作階段，每次開啟分身都會在這裡儲存一次新的日誌</string>

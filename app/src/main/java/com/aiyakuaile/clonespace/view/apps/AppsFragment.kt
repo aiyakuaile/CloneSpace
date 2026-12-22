@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
+import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -538,6 +539,14 @@ class AppsFragment : Fragment() {
         content.findViewById<android.widget.ImageView>(R.id.sheetIcon)
             .setImageDrawable(data.icon)
         content.findViewById<android.widget.TextView>(R.id.sheetName).text = data.name
+        // Log entry is developer-only: hidden unless the developer
+        // options switch is on (default off).
+        val logEntryEnabled = PreferenceManager
+            .getDefaultSharedPreferences(requireContext())
+            .getBoolean("log_entry_enable", false)
+        if (!logEntryEnabled) {
+            content.findViewById<View>(R.id.actionLog).visibility = View.GONE
+        }
         if (isIndependent(data)) {
             // Independent installs run outside the engine: no engine log,
             // no virtual location, and shortcut/clear/stop would act on a

@@ -229,6 +229,8 @@
     <string name="log_truncated">… %d earlier lines hidden, copy/download for full log</string>
     <string name="log_clear_confirm">Clear all logs of this clone? Crash records will be deleted too.</string>
     <string name="setting_group_logs">Log management</string>
+    <string name="log_entry_enable">Show log entry</string>
+    <string name="log_entry_enable_summary">Show View logs in the clone menu on the home screen</string>
     <string name="developer_options">Developer options</string>
     <string name="developer_options_summary">Logs, self-check and signing key</string>
     <string name="log_sessions_empty">No log sessions yet. Each launch saves a new session here.</string>

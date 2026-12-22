@@ -229,6 +229,8 @@
     <string name="log_truncated">… 已隐藏前 %d 行，复制/下载可获取完整日志</string>
     <string name="log_clear_confirm">清空这个分身的全部日志？闪退记录也会一起删除。</string>
     <string name="setting_group_logs">日志管理</string>
+    <string name="log_entry_enable">显示日志入口</string>
+    <string name="log_entry_enable_summary">打开后首页分身弹窗显示查看日志</string>
     <string name="developer_options">开发者选项</string>
     <string name="developer_options_summary">日志、自检与签名密钥</string>
     <string name="log_sessions_empty">暂无日志会话，每次打开分身都会在这里保存一次新的日志</string>
