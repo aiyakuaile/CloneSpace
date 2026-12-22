@@ -90,7 +90,15 @@ class AppsAdapter(
                 return
             }
             try {
-                icon.setImageBitmap(uniformIconBitmap(drawable))
+                val bitmap = uniformIconBitmap(drawable)
+                if (bitmap == null) {
+                    // Artwork rendered fully transparent (drawable not
+                    // ready / shared-child race): show the original
+                    // instead of caching a blank white square.
+                    icon.setImageDrawable(drawable)
+                } else {
+                    icon.setImageBitmap(bitmap)
+                }
             } catch (e: Exception) {
                 Log.w(TAG, "uniform icon render failed: ${e.message}")
                 icon.setImageDrawable(drawable)
@@ -102,14 +110,25 @@ class AppsAdapter(
                 java.util.WeakHashMap<Drawable, Bitmap>()
             )
 
-        private fun uniformIconBitmap(drawable: Drawable): Bitmap {
+        // Serializes renders: cold start binds the same
+        // PackageManager-cached drawable instance from several
+        // concurrent list loads, and a constantState copy of an
+        // adaptive/layer icon still shares its child drawables, so
+        // parallel setBounds/draw races could rasterize a blank
+        // frame that then stuck in the cache.
+        private val uniformIconRenderLock = Any()
+
+        private fun uniformIconBitmap(drawable: Drawable): Bitmap? {
             uniformIconCache[drawable]?.let { return it }
-            val rendered = renderUniformIcon(drawable)
-            uniformIconCache[drawable] = rendered
-            return rendered
+            synchronized(uniformIconRenderLock) {
+                uniformIconCache[drawable]?.let { return it }
+                val rendered = renderUniformIcon(drawable) ?: return null
+                uniformIconCache[drawable] = rendered
+                return rendered
+            }
         }
 
-        private fun renderUniformIcon(drawable: Drawable): Bitmap {
+        private fun renderUniformIcon(drawable: Drawable): Bitmap? {
             val srcSize = 256
             val raw = Bitmap.createBitmap(
                 srcSize, srcSize, Bitmap.Config.ARGB_8888
@@ -149,7 +168,10 @@ class AppsAdapter(
                     break
                 }
             }
-            val src = bounds ?: Rect(0, 0, srcSize, srcSize)
+            // No opaque artwork at all: signal blank so the caller
+            // falls back to the original drawable and nothing blank
+            // is cached for this icon.
+            val src = bounds ?: return null
 
             val outSize = 192
             val out = Bitmap.createBitmap(
