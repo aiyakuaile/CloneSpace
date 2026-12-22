@@ -1,6 +1,7 @@
 package com.aiyakuaile.clonespace.engine.fake.service;
 
 import android.content.Context;
+import android.os.Bundle;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -35,12 +36,99 @@ public class IUserManagerProxy extends BinderInvocationStub {
         return false;
     }
 
+    // The real IUserManager AIDL method is getApplicationRestrictionsForUser
+    // (String packageName, int userId); the old hook name never matched, so
+    // GMS calling UserManager.getApplicationRestrictions() hit the real
+    // service, which throws "Only system may: get application restrictions
+    // for other user/app" because the guest package is not the calling uid's
+    // package, FATAL-killing the GMS process. Answer locally with an empty
+    // Bundle (no restrictions), same as an unrestricted app on a real device.
+    @ProxyMethod("getApplicationRestrictionsForUser")
+    public static class GetApplicationRestrictionsForUser extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return new Bundle();
+        }
+    }
+
     @ProxyMethod("getApplicationRestrictions")
     public static class GetApplicationRestrictions extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            args[0] = CloneSpaceCore.getHostPkg();
-            return method.invoke(who, args);
+            return new Bundle();
+        }
+    }
+
+    // Same family: setters for another app/user are system-only too; swallow
+    // them locally instead of letting SecurityException reach the guest.
+    @ProxyMethod("setApplicationRestrictions")
+    public static class SetApplicationRestrictions extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return null;
+        }
+    }
+
+    @ProxyMethod("setApplicationRestrictionsForUser")
+    public static class SetApplicationRestrictionsForUser extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return null;
+        }
+    }
+
+    // User restrictions: try the real service first (host user state is the
+    // closest truth), fail soft to unrestricted defaults on any rejection so
+    // a proxy hook never crashes the guest.
+    @ProxyMethod("getUserRestrictions")
+    public static class GetUserRestrictions extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                Object result = method.invoke(who, args);
+                return result != null ? result : new Bundle();
+            } catch (Throwable e) {
+                return new Bundle();
+            }
+        }
+    }
+
+    @ProxyMethod("hasUserRestriction")
+    public static class HasUserRestriction extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                Object result = method.invoke(who, args);
+                return result != null ? result : false;
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+    }
+
+    @ProxyMethod("hasUserRestrictionOnAnyUser")
+    public static class HasUserRestrictionOnAnyUser extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                Object result = method.invoke(who, args);
+                return result != null ? result : false;
+            } catch (Throwable e) {
+                return false;
+            }
+        }
+    }
+
+    @ProxyMethod("getUserRestrictionSource")
+    public static class GetUserRestrictionSource extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                Object result = method.invoke(who, args);
+                return result != null ? result : 0;
+            } catch (Throwable e) {
+                return 0;
+            }
         }
     }
 
