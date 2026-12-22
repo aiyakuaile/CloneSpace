@@ -33,7 +33,10 @@ public class ShellActivity extends Activity {
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private Runnable splashRunnable;
-    private volatile boolean launchDone;
+    /** Clone task has reached the front; splash no longer needed. */
+    private volatile boolean cloneTaskFront;
+    /** User backed out: stop waiting, never bring the clone forward. */
+    private volatile boolean userCancelled;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,14 +50,22 @@ public class ShellActivity extends Activity {
         String title = config.label != null && !config.label.isEmpty()
                 ? config.label : "CloneSpace";
         splashRunnable = () -> {
-            if (launchDone || isFinishing()) {
+            // Show until the clone task is actually in front, not
+            // merely until launchApk returned: a slow bridge/stub
+            // switch otherwise leaves a frozen transparent screen
+            // with no feedback. Transparent like the trampoline
+            // itself, so first-install and normal opens look the
+            // same (no opaque white cut).
+            if (cloneTaskFront || userCancelled || isFinishing()) {
                 return;
             }
             TextView splash = new TextView(this);
             splash.setText(title);
             splash.setTextSize(20f);
             splash.setGravity(Gravity.CENTER);
-            splash.setBackgroundColor(Color.WHITE);
+            splash.setTextColor(0xFF333333);
+            splash.setShadowLayer(6f, 0f, 1f, 0x66FFFFFF);
+            splash.setBackgroundColor(Color.TRANSPARENT);
             setContentView(splash);
         };
         mainHandler.postDelayed(splashRunnable, SPLASH_DELAY_MS);
@@ -83,20 +94,27 @@ public class ShellActivity extends Activity {
                     String msg = result != null && result.msg != null
                             ? result.msg : "unknown";
                     Log.e(TAG, "virtual install failed for " + orig + ": " + msg);
-                    runOnUiThread(() -> {
-                        toast("分身初始化失败：" + msg);
-                        finish();
-                    });
+                    if (!userCancelled) {
+                        runOnUiThread(() -> {
+                            toast("分身初始化失败：" + msg);
+                            finish();
+                        });
+                    }
                     return;
                 }
             }
+            if (userCancelled) {
+                // Backed out during virtual install: do not launch.
+                return;
+            }
             boolean launched = core.launchApk(orig, VIRTUAL_USER_ID);
-            launchDone = true;
             if (!launched) {
-                runOnUiThread(() -> {
-                    toast("分身启动失败，请确认原应用已安装");
-                    finish();
-                });
+                if (!userCancelled) {
+                    runOnUiThread(() -> {
+                        toast("分身启动失败，请确认原应用已安装");
+                        finish();
+                    });
+                }
                 return;
             }
             // launchApk only kicks off the bridge -> stub task switch;
@@ -107,10 +125,12 @@ public class ShellActivity extends Activity {
             waitCloneTaskThenFinish(orig);
         } catch (Exception e) {
             Log.e(TAG, "launch clone failed for " + orig, e);
-            runOnUiThread(() -> {
-                toast("分身启动失败：" + e.getMessage());
-                finish();
-            });
+            if (!userCancelled) {
+                runOnUiThread(() -> {
+                    toast("分身启动失败：" + e.getMessage());
+                    finish();
+                });
+            }
         }
     }
 
@@ -147,7 +167,7 @@ public class ShellActivity extends Activity {
     private void waitCloneTaskThenFinish(String orig) {
         int shellTaskId = getTaskId();
         long deadline = System.currentTimeMillis() + 5000L;
-        while (System.currentTimeMillis() < deadline) {
+        while (!userCancelled && System.currentTimeMillis() < deadline) {
             try {
                 ActivityManager am = (ActivityManager)
                         getSystemService(ACTIVITY_SERVICE);
@@ -162,8 +182,11 @@ public class ShellActivity extends Activity {
                         String type = info.baseIntent != null
                                 ? info.baseIntent.getType() : null;
                         if (type != null && type.startsWith(orig + "/")) {
+                            cloneTaskFront = true;
                             Thread.sleep(150L);
-                            runOnUiThread(this::finish);
+                            if (!userCancelled) {
+                                runOnUiThread(this::finish);
+                            }
                             return;
                         }
                     }
@@ -177,12 +200,38 @@ public class ShellActivity extends Activity {
                 break;
             }
         }
-        runOnUiThread(this::finish);
+        // Timeout (or cancellation): finish anyway so the shell never
+        // lingers. After a user cancel the activity is already
+        // finishing; do not touch the clone task either way.
+        cloneTaskFront = true;
+        if (!userCancelled) {
+            runOnUiThread(this::finish);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        // Abandon the wait. If launchApk has not run yet it is skipped
+        // (see launchClone); if the bridge switch is already in
+        // flight it cannot be recalled, but nothing here will wait
+        // for it or bring it forward after this finish.
+        userCancelled = true;
+        finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing()) {
+            userCancelled = true;
+        }
+        if (splashRunnable != null) {
+            mainHandler.removeCallbacks(splashRunnable);
+        }
+        super.onDestroy();
     }
 
     @Override
     public void finish() {
-        launchDone = true;
         if (splashRunnable != null) {
             mainHandler.removeCallbacks(splashRunnable);
         }
