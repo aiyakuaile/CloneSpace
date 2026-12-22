@@ -937,8 +937,22 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class checkPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            MethodParameterUtils.replaceLastUid(args);
+            // IActivityManager.checkPermission(String permission,
+            // int pid, int uid). Service.checkCallingPermission in
+            // e.g. GMS passes the caller's virtual uid/pid; the real
+            // AMS knows neither, so forwarding answers DENIED for
+            // every guest client. Answer from the virtual package.
             String permission = (String) args[0];
+            if (permission == null) return PackageManager.PERMISSION_DENIED;
+            int pid = MethodParameterUtils.toInt(args[1]);
+            int uid = MethodParameterUtils.toInt(args[2]);
+            Integer virtual = VirtualPermissionCheck.checkByUid(permission, uid);
+            if (virtual == null && pid > 0) {
+                int buid = CloneSpaceCore.getBPackageManager().getBUidByPid(pid);
+                if (buid > 0) virtual = VirtualPermissionCheck.checkByUid(permission, buid);
+            }
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) return virtual;
+            MethodParameterUtils.replaceLastUid(args);
             if (permission.equals(Manifest.permission.ACCOUNT_MANAGER)
                     || permission.equals(Manifest.permission.SEND_SMS)) {
                 return PackageManager.PERMISSION_GRANTED;

@@ -765,8 +765,12 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 Slog.d(TAG, "SimpleAudioPermissionHook: Granting notification/Xiaomi permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
-            
+
+            // In-space package: the real service would answer with
+            // the real package's grants, not the clone's.
+            Integer virtual = VirtualPermissionCheck.checkByPackage(permission, packageName);
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) return virtual;
+
             return method.invoke(who, args);
         }
     }
@@ -795,8 +799,31 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 Slog.d(TAG, "CheckSelfPermission: Granting notification/Xiaomi permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
-            
+
+            Integer virtual = VirtualPermissionCheck.checkByPackage(permission, packageName);
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) return virtual;
+
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("checkUidPermission")
+    public static class CheckUidPermission extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // IPackageManager.checkUidPermission(String permName, int uid).
+            // A virtual guest uid does not exist in the real system,
+            // so forwarding it always answers DENIED; GMS validating
+            // a client connection this way sees an unprivileged app.
+            String permission = (String) args[0];
+            int uid = MethodParameterUtils.toInt(args[1]);
+            if (isAudioPermission(permission)
+                    || isStorageOrMediaPermission(permission)
+                    || isNotificationOrXiaomiPermission(permission)) {
+                return PackageManager.PERMISSION_GRANTED;
+            }
+            Integer virtual = VirtualPermissionCheck.checkByUid(permission, uid);
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) return virtual;
             return method.invoke(who, args);
         }
     }
