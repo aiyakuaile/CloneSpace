@@ -121,23 +121,31 @@ dependencies {
 
 // Independent-install shell template: build :shell release and embed its
 // APK as an asset; generation renames/re-signs it per clone on device.
-// The assets dir must exist at configuration time (tracked .gitkeep):
-// AGP drops non-existent source dirs, which silently kept the template
-// out of the APK in v0.8.27-v0.8.29.
-tasks.register("copyShellTemplate", Copy) {
-    dependsOn(":shell:assembleRelease")
-    from(project(":shell").layout.buildDirectory
-        .file("outputs/apk/release/shell-release.apk"))
-    into(file("src/main/assets"))
-    rename { "shell_template.bin" }
-    doLast {
-        def template = file("src/main/assets/shell_template.bin")
-        if (!template.isFile() || template.length() == 0) {
-            throw new GradleException(
-                "shell template missing after copy: ${template}")
+abstract class CopyShellTemplate extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getTemplateApk()
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+    @TaskAction
+    void run() {
+        def out = new File(outputDir.get().asFile, "shell_template.bin")
+        out.parentFile.mkdirs()
+        out.bytes = templateApk.get().asFile.bytes
+        if (!out.isFile() || out.length() == 0) {
+            throw new GradleException("shell template missing after copy: ${out}")
         }
     }
 }
-tasks.named("preBuild").configure { dependsOn("copyShellTemplate") }
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
-    .configureEach { dependsOn("copyShellTemplate") }
+def copyShellTemplate = tasks.register("copyShellTemplate", CopyShellTemplate) {
+    dependsOn(":shell:assembleRelease")
+    templateApk.set(project(":shell").layout.buildDirectory
+        .file("outputs/apk/release/shell-release.apk"))
+    outputDir.set(layout.buildDirectory.dir("generated/shellAssets"))
+}
+androidComponents {
+    onVariants(selector().all(), { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(
+            copyShellTemplate,
+            { task -> task.outputDir } as kotlin.jvm.functions.Function1)
+    } as org.gradle.api.Action)
+}
