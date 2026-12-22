@@ -115,7 +115,9 @@ class AppsAdapter(
         init {
             try {
                 
-                binding.icon.scaleType = ImageView.ScaleType.FIT_CENTER
+                // Rounded-square desktop tile: fill the square, clip
+                // to the bg_clone_icon outline set in the layout.
+                binding.icon.scaleType = ImageView.ScaleType.CENTER_CROP
                 
                 
                 itemView.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -148,12 +150,12 @@ class AppsAdapter(
                     // Group tile: GMS glyph; tapping opens the services
                     // list directly (no action sheet for the group).
                     binding.icon.setImageResource(R.drawable.ic_set_gms)
-                    val pad = (12 * itemView.resources.displayMetrics.density).toInt()
+                    val pad = (15 * itemView.resources.displayMetrics.density).toInt()
                     binding.icon.setPadding(pad, pad, pad, pad)
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
                     binding.icon.setPadding(0, 0, 0, 0)
-                    // Whole card tap = bottom action sheet (Open lives
+                    // Whole entry tap = bottom action sheet (Open lives
                     // there as the primary action).
                     binding.iconFrame.setOnClickListener { onMoreClick?.invoke(item) }
                 }

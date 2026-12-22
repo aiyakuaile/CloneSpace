@@ -129,7 +129,7 @@ class AppsFragment : Fragment() {
             viewBinding.recyclerView.adapter = mAdapter
             
             
-            val layoutManager = GridLayoutManager(requireContext(), 3)
+            val layoutManager = GridLayoutManager(requireContext(), 4)
             layoutManager.isItemPrefetchEnabled = true
             layoutManager.initialPrefetchItemCount = 12
             viewBinding.recyclerView.layoutManager = layoutManager
@@ -137,7 +137,7 @@ class AppsFragment : Fragment() {
             
             viewBinding.recyclerView.setItemViewCacheSize(20)
             viewBinding.recyclerView.setHasFixedSize(true)
-            val spacing = (10 * resources.displayMetrics.density).toInt()
+            val spacing = (8 * resources.displayMetrics.density).toInt()
             viewBinding.recyclerView.addItemDecoration(object : RecyclerView.ItemDecoration() {
                 override fun getItemOffsets(
                     outRect: android.graphics.Rect,
@@ -147,9 +147,9 @@ class AppsFragment : Fragment() {
                 ) {
                     val pos = parent.getChildAdapterPosition(view)
                     if (pos == RecyclerView.NO_POSITION) return
-                    outRect.left = if (pos % 3 == 0) 0 else spacing / 2
-                    outRect.right = if (pos % 3 == 2) 0 else spacing / 2
-                    outRect.top = if (pos < 3) 0 else spacing
+                    outRect.left = if (pos % 4 == 0) 0 else spacing / 2
+                    outRect.right = if (pos % 4 == 3) 0 else spacing / 2
+                    outRect.top = if (pos < 4) 0 else spacing * 2
                 }
             })
             
@@ -208,7 +208,7 @@ class AppsFragment : Fragment() {
             val itemTouchHelper = ItemTouchHelper(touchCallBack)
             itemTouchHelper.attachToRecyclerView(viewBinding.recyclerView)
 
-            // Card tap opens the bottom action sheet (Open is its
+            // Entry tap opens the bottom action sheet (Open is its
             // primary action); the GMS group tile goes straight to
             // the services list. Icon clicks consume, no double sheet.
             mAdapter.setItemClickListener { _, data, _ ->
