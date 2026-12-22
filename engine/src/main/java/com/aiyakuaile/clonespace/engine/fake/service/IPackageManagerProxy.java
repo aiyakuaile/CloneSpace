@@ -112,6 +112,52 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     }
     private static void crumb(String s) { try { CloneLog.breadcrumb(s); } catch (Throwable ignored) {} }
 
+    private static final java.util.Set<String> CRUMB_ONCE =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+    private static void crumbOnce(String key, String s) {
+        if (CRUMB_ONCE.add(key)) crumb(s);
+    }
+
+    // All packages installed in this virtual space, current guest first.
+    // Every guest process really runs under the host/shell uid, so for
+    // uid->packages queries the space is one shared-uid group (like
+    // sharedUserId): returning only the current process's own package
+    // made a binder caller look like the callee itself -- e.g. GMS
+    // validating a YouTube connection request via
+    // getPackagesForUid(Binder.getCallingUid()) saw [com.google.android.gms]
+    // instead of the client package, a mismatch Google client libraries
+    // treat as an unavailable/invalid GMS connection.
+    private static volatile List<String> inSpacePackagesCache;
+    private static volatile long inSpacePackagesCacheAt;
+    private static List<String> inSpacePackages() {
+        // GMS caller validation can hit this on every connection request;
+        // the space package set changes only on install/uninstall.
+        List<String> cached = inSpacePackagesCache;
+        if (cached != null && System.currentTimeMillis() - inSpacePackagesCacheAt < 30000) {
+            return cached;
+        }
+        List<String> out = new ArrayList<>();
+        try {
+            String self = CloneSpaceCore.getAppPackageName();
+            if (self != null) out.add(self);
+            List<ApplicationInfo> apps = CloneSpaceCore.getBPackageManager()
+                    .getInstalledApplications(0, CloneSpaceCore.getUserId());
+            if (apps != null) {
+                for (ApplicationInfo ai : apps) {
+                    if (ai != null && ai.packageName != null && !out.contains(ai.packageName)) {
+                        out.add(ai.packageName);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (out.size() > 1) {
+            inSpacePackagesCache = out;
+            inSpacePackagesCacheAt = System.currentTimeMillis();
+        }
+        return out;
+    }
+
     // IPackageManager AIDL signatures (all Android versions incl. 16):
     // queryIntentServices(Intent, String resolvedType, int flags, int userId)
     // queryIntentActivities(Intent, String resolvedType, int flags, int userId)
@@ -258,7 +304,60 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class GetPackageUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // In-space packages must answer their virtual uid, matching
+            // getPackageInfo().applicationInfo.uid. Rewriting to the host
+            // package and asking the real PM returned the host/shell real
+            // uid for every guest (YouTube, GMS, vending all identical),
+            // contradicting the virtual PackageInfo uid (10001/10002/...)
+            // that availability/integrity checks cross-reference.
+            try {
+                String packageName = args != null && args.length > 0 ? (String) args[0] : null;
+                if (packageName != null) {
+                    ApplicationInfo ai = CloneSpaceCore.getBPackageManager()
+                            .getApplicationInfo(packageName, 0, CloneSpaceCore.getUserId());
+                    if (ai != null && ai.uid > 0) {
+                        if (packageName.startsWith("com.google.")
+                                || packageName.equals("com.android.vending")) {
+                            crumbOnce("getPackageUid:" + packageName,
+                                    "avail getPackageUid " + packageName + " -> " + ai.uid);
+                        }
+                        return ai.uid;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Fail soft to the real service below.
+            }
             MethodParameterUtils.replaceFirstAppPkg(args);
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("getNameForUid")
+    public static class GetNameForUid extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            // Unhooked this hit the real PM and returned the host/shell
+            // package name for the shared guest uid, leaking the shell
+            // identity to caller-validation code in GMS/Google apps.
+            try {
+                int uid = MethodParameterUtils.toInt(args[0]);
+                if (uid == CloneSpaceCore.getHostUid() || uid == BActivityThread.getBUid()) {
+                    String self = CloneSpaceCore.getAppPackageName();
+                    if (self != null) {
+                        crumbOnce("getNameForUid:shared",
+                                "avail getNameForUid " + uid + " -> " + self + " (shared guest uid)");
+                        return self;
+                    }
+                }
+                List<ApplicationInfo> apps = CloneSpaceCore.getBPackageManager()
+                        .getInstalledApplications(0, CloneSpaceCore.getUserId());
+                if (apps != null) {
+                    for (ApplicationInfo ai : apps) {
+                        if (ai != null && ai.uid == uid) return ai.packageName;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
             return method.invoke(who, args);
         }
     }
@@ -434,10 +533,19 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class GetPackagesForUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            int uid = (Integer) args[0];
-            if (uid == CloneSpaceCore.getHostUid()) {
-                args[0] = BActivityThread.getBUid();
-                uid = (int) args[0];
+            int uid = MethodParameterUtils.toInt(args[0]);
+            // Shared guest uid (host/shell real uid, or this process's
+            // virtual uid): every in-space package runs under it, so
+            // answer the whole space with the current guest first.
+            // Mapping hostUid -> own buid returned only this process's
+            // package, so GMS saw its binder caller as GMS itself.
+            if (uid == CloneSpaceCore.getHostUid() || uid == BActivityThread.getBUid()) {
+                List<String> packages = inSpacePackages();
+                if (!packages.isEmpty()) {
+                    crumbOnce("getPackagesForUid:shared",
+                            "avail getPackagesForUid " + uid + " -> " + packages);
+                    return packages.toArray(new String[0]);
+                }
             }
             String[] packagesForUid = CloneSpaceCore.getBPackageManager().getPackagesForUid(uid);
             Slog.d(TAG, args[0] + " , " + BActivityThread.getAppProcessName() + " GetPackagesForUid: " + Arrays.toString(packagesForUid));
