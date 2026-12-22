@@ -11,9 +11,9 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 /**
- * Rebuilds an APK zip (base or split) with a renamed manifest (and arsc
- * package name), dropping the original signature so the result can be
- * re-signed.
+ * Rebuilds the shell template APK zip with a renamed manifest (and arsc
+ * package name), replaced entries (icon/config), dropping the template
+ * signature so the result can be re-signed per clone.
  *
  * - v1 signature files (`META-INF/MANIFEST.MF`, `*.SF`, `*.RSA/DSA/EC`) and
  *   Play stamp entries are removed; the v2/v3 signing block disappears with
@@ -33,52 +33,14 @@ internal object ApkRepackager {
     private const val SO_ALIGNMENT = 16 * 1024
     private const val STORED_ALIGNMENT = 4
 
-    /**
-     * Repackages the base APK plus every split into [outDir] as
-     * `unsigned_0.apk`, `unsigned_1.apk`, ... (same order as [sources],
-     * base first) and returns the outputs. All files get the same new
-     * package name; permission/group definitions are collected across all
-     * manifests first so cross-split references rename consistently.
-     * Split identity attributes (`split`, `isFeatureSplit`, config-split
-     * markers, `uses-split` names) are not package names and stay as-is.
-     */
-    fun repackageAll(
-        sources: List<File>,
-        origPackage: String,
-        newPackage: String,
-        outDir: File
-    ): List<File> {
-        require(sources.isNotEmpty()) { "no APK files to repackage" }
-        val permissions = HashSet<String>()
-        val groups = HashSet<String>()
-        for (source in sources) {
-            val defined = AxmlRewriter.collectDefinedNames(manifestBytes(source))
-            permissions.addAll(defined.permissions)
-            groups.addAll(defined.groups)
-        }
-        val union = AxmlRewriter.DefinedNames(permissions, groups)
-        outDir.mkdirs()
-        return sources.mapIndexed { index, source ->
-            val outFile = File(outDir, "unsigned_$index.apk")
-            Log.i(TAG, "repackaging ${source.name} -> ${outFile.name}")
-            repackage(source, origPackage, newPackage, outFile, union)
-            outFile
-        }
-    }
-
-    private fun manifestBytes(apk: File): ByteArray =
-        ZipFile(apk).use { zip ->
-            val entry = zip.getEntry(MANIFEST_ENTRY)
-                ?: throw IllegalArgumentException("$MANIFEST_ENTRY missing in ${apk.name}")
-            zip.getInputStream(entry).use { it.readBytes() }
-        }
-
     fun repackage(
         baseApk: File,
         origPackage: String,
         newPackage: String,
         outFile: File,
-        extraDefined: AxmlRewriter.DefinedNames? = null
+        extraDefined: AxmlRewriter.DefinedNames? = null,
+        labelOverride: String? = null,
+        entryReplacements: Map<String, ByteArray> = emptyMap()
     ) {
         ZipFile(baseApk).use { zip ->
             val manifestEntry = zip.getEntry(MANIFEST_ENTRY)
@@ -87,7 +49,8 @@ internal object ApkRepackager {
                 zip.getInputStream(manifestEntry).use { it.readBytes() },
                 origPackage,
                 newPackage,
-                extraDefined
+                extraDefined,
+                labelOverride
             )
 
             outFile.parentFile?.mkdirs()
@@ -103,6 +66,7 @@ internal object ApkRepackager {
 
                     val replacement: ByteArray? = when (name) {
                         MANIFEST_ENTRY -> newManifest
+                        in entryReplacements -> entryReplacements[name]
                         ARSC_ENTRY -> {
                             val original =
                                 zip.getInputStream(entry).use { it.readBytes() }
@@ -121,6 +85,15 @@ internal object ApkRepackager {
                         else -> null
                     }
                     writeEntry(zip, entry, replacement, counting, out)
+                }
+                for ((name, bytes) in entryReplacements) {
+                    if (name !in seen) {
+                        val entry = ZipEntry(name)
+                        entry.method = ZipEntry.DEFLATED
+                        out.putNextEntry(entry)
+                        out.write(bytes)
+                        out.closeEntry()
+                    }
                 }
             }
         }

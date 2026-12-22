@@ -11,7 +11,13 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.util.Log
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -22,18 +28,17 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Builds and installs an independent copy of an installed app for one space:
- * repackage the base APK and every split under
- * [IndependentStore.independentPackageName] (see [AxmlRewriter]), re-sign
- * all of them with the dedicated identity (v2/v3, see
- * [IndependentSigningKey]), then hand them to the system installer in one
- * [PackageInstaller] session. On success the copy is recorded in
- * [IndependentStore].
+ * Builds and installs a shell clone for one space (dual-mode design
+ * section 10): take the embedded shell template APK (engine runtime,
+ * a few MB), rewrite its package name / label / icon / shell config for
+ * this clone, re-sign with the dedicated identity and hand it to the
+ * system installer. Opening the installed shell virtual-runs the
+ * original app inside itself under its own uid.
  *
- * The same pipeline serves first install and update: when a copy already
- * exists, the full-install session replaces base+splits in place under the
- * same package name and signature, so its data is preserved. Downgrades
- * (original older than the installed copy) are refused up front.
+ * The same pipeline serves first install and shell update (host engine
+ * moved ahead): same package name and signature replace in place, clone
+ * data preserved. Original-app updates need no regeneration; the shell
+ * reinstalls the newer original inside itself on next launch.
  *
  * Installs are serialized on a single background thread (including waiting
  * for the user to confirm in the system installer UI, up to
@@ -46,6 +51,9 @@ object IndependentInstaller {
     private const val INSTALL_TIMEOUT_MINUTES = 10L
     private const val ACTION_PREFIX =
         "com.aiyakuaile.clonespace.action.INDEPENDENT_INSTALL."
+    private const val SHELL_TEMPLATE_ASSET = "shell_template.apk"
+    private const val SHELL_TEMPLATE_PACKAGE = "com.aiyakuaile.clonespace.shell"
+    private const val SHELL_CONFIG_ENTRY = "assets/shell_config.json"
 
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "independent-installer").apply { isDaemon = true }
@@ -99,41 +107,18 @@ object IndependentInstaller {
         }
         val appInfo = origInfo.applicationInfo
             ?: return false to "无法读取原应用信息：$origPackage"
-        // Base first, then every split in the order the system reports.
-        // Config splits for other devices are not installed, so whatever
-        // is present here is exactly the set this device needs; feature
-        // splits must all come along or the copy breaks at runtime.
-        val sourcePaths = listOfNotNull(appInfo.sourceDir) +
-            appInfo.splitSourceDirs.orEmpty().toList()
-        val sources = sourcePaths.distinct().map { File(it) }
-        if (sources.isEmpty() || sources.any { !it.isFile || it.length() == 0L }) {
-            return false to "找不到原应用的安装包文件"
-        }
-        val splitNames = appInfo.splitNames?.toList().orEmpty()
-        Log.i(
-            TAG,
-            "$origPackage sources: base + ${sources.size - 1} splits $splitNames"
-        )
+        val label = pm.getApplicationLabel(appInfo).toString()
+            .ifBlank { origPackage } + "分身"
 
-        // An existing copy signed by a different (lost) key can never be
-        // updated in place; fail before spending time repackaging.
+        // An existing shell signed by a different (lost) key can never be
+        // updated in place; fail before generating anything.
         signatureConflict(ctx, newPackage)?.let { return false to it }
-
-        // Downgrading an installed copy would be rejected by the system
-        // installer anyway; say so before repackaging hundreds of MB.
-        @Suppress("DEPRECATION")
-        val origVersionCode = origInfo.longVersionCode
-        val existingVersionCode = try {
-            @Suppress("DEPRECATION")
-            pm.getPackageInfo(newPackage, 0).longVersionCode
+        val isUpdate = try {
+            pm.getPackageInfo(newPackage, 0)
+            true
         } catch (e: PackageManager.NameNotFoundException) {
-            null
+            false
         }
-        if (existingVersionCode != null && origVersionCode < existingVersionCode) {
-            return false to "原应用版本（$origVersionCode）低于已安装的独立包" +
-                "（$existingVersionCode），不能降级覆盖；如需回退请先卸载独立包"
-        }
-        val isUpdate = existingVersionCode != null
 
         if (!pm.canRequestPackageInstalls()) {
             openInstallPermissionSettings(ctx)
@@ -144,36 +129,75 @@ object IndependentInstaller {
         workDir.deleteRecursively()
         workDir.mkdirs()
         try {
-            val totalBytes = sources.sumOf { it.length() }
-            val needed = totalBytes * 2 + 16L * 1024 * 1024
-            if (workDir.usableSpace in 1L until needed) {
-                return false to "存储空间不足，生成独立包约需 ${needed / (1024 * 1024)} MB"
+            val template = File(workDir, "shell_template.apk")
+            ctx.assets.open(SHELL_TEMPLATE_ASSET).use { input ->
+                template.outputStream().use { input.copyTo(it) }
             }
-            Log.i(
-                TAG,
-                "repackaging $origPackage -> $newPackage " +
-                    "(${sources.size} files, $totalBytes bytes, update=$isUpdate)"
-            )
-            val unsignedFiles = ApkRepackager.repackageAll(
-                sources, origPackage, newPackage, workDir
-            )
-            val signedFiles = unsignedFiles.mapIndexed { index, unsigned ->
-                val signed = File(workDir, "signed_$index.apk")
-                IndependentSigningKey.sign(ctx, unsigned, signed)
-                unsigned.delete()
-                signed
+            val config = JSONObject()
+                .put("origPackage", origPackage)
+                .put("spaceUserId", userId)
+                .put("label", label)
+                .toString().toByteArray(Charsets.UTF_8)
+            val replacements = HashMap<String, ByteArray>()
+            replacements[SHELL_CONFIG_ENTRY] = config
+            iconPng(ctx, origPackage)?.let { png ->
+                // aapt may suffix the density qualifier; match the real entry.
+                java.util.zip.ZipFile(template).use { zip ->
+                    val entries = zip.entries()
+                    while (entries.hasMoreElements()) {
+                        val name = entries.nextElement().name
+                        if (name.endsWith("/ic_launcher.png")) {
+                            replacements[name] = png
+                        }
+                    }
+                }
             }
 
+            Log.i(TAG, "generating shell $origPackage -> $newPackage (update=$isUpdate)")
+            val unsigned = File(workDir, "unsigned.apk")
+            ApkRepackager.repackage(
+                template, SHELL_TEMPLATE_PACKAGE, newPackage, unsigned,
+                labelOverride = label,
+                entryReplacements = replacements
+            )
+            val signed = File(workDir, "signed.apk")
+            IndependentSigningKey.sign(ctx, unsigned, signed)
+
             val (success, message) =
-                installViaSession(ctx, signedFiles, newPackage, isUpdate)
+                installViaSession(ctx, listOf(signed), newPackage, isUpdate)
             if (success) {
-                IndependentStore.record(ctx, userId, origPackage, origVersionCode)
-                Log.i(TAG, "independent copy installed: $newPackage")
+                // Record the shell (host) version: update prompts compare
+                // it against the current host, not the original app.
+                val hostVersion = pm.getPackageInfo(ctx.packageName, 0).longVersionCode
+                IndependentStore.record(ctx, userId, origPackage, hostVersion)
+                Log.i(TAG, "shell clone installed: $newPackage")
             }
             return success to message
         } finally {
             workDir.deleteRecursively()
         }
+    }
+
+    /** Original app icon rendered as PNG bytes, or null to keep template icon. */
+    private fun iconPng(ctx: Context, origPackage: String): ByteArray? = try {
+        val drawable: Drawable = ctx.packageManager.getApplicationIcon(origPackage)
+        val size = 192
+        val bitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) {
+            Bitmap.createScaledBitmap(drawable.bitmap, size, size, true)
+        } else {
+            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bmp ->
+                val canvas = Canvas(bmp)
+                drawable.setBounds(0, 0, size, size)
+                drawable.draw(canvas)
+            }
+        }
+        ByteArrayOutputStream().use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            out.toByteArray()
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "render icon failed for $origPackage, keeping template icon", e)
+        null
     }
 
     /**

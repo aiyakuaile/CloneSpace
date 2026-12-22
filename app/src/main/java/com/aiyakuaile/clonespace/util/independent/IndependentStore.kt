@@ -7,7 +7,7 @@ import java.security.MessageDigest
 
 /**
  * Registry of "independent" copies: real, separately installed packages
- * produced by repackaging an original app under a CloneSpace-owned package
+ * shell clones (engine runtime) installed under a CloneSpace-owned package
  * name (see [IndependentInstaller]), one per (space, original package).
  *
  * The mapping itself is deterministic ([independentPackageName]); this store
@@ -103,11 +103,11 @@ object IndependentStore {
         }.sortedWith(compareBy({ it.first }, { it.second }))
 
     /**
-     * Version comparison between the original app and its independent copy.
-     * [hasUpdate] is true only when the original is installed and strictly
-     * newer than the copy actually on the device (the installed copy's
-     * versionCode is ground truth; the recorded one can lag behind a
-     * self-healed or manually updated install).
+     * Shell version comparison: [originalVersionCode] is the current host
+     * (engine) version, [independentVersionCode] the installed shell's.
+     * [hasUpdate] when the host engine moved ahead of the shell.
+     * Original-app updates need no regeneration; the shell reinstalls
+     * the newer original inside itself on next launch.
      */
     data class UpdateInfo(
         val originalVersionCode: Long?,
@@ -120,12 +120,7 @@ object IndependentStore {
                 originalVersionCode > independentVersionCode
     }
 
-    /**
-     * Update state of the independent copy of [orig] in [userId], or null
-     * when no copy is installed. The original may be uninstalled meanwhile;
-     * then [UpdateInfo.originalVersionCode] is null and no update is offered
-     * (there is nothing to repackage from).
-     */
+    /** Update state of the shell copy of [orig] in [userId], or null. */
     fun updateInfo(ctx: Context, userId: Int, orig: String): UpdateInfo? {
         val pm = ctx.packageManager
         val independentInfo = try {
@@ -134,7 +129,7 @@ object IndependentStore {
             return null
         }
         val originalInfo = try {
-            pm.getPackageInfo(orig, 0)
+            pm.getPackageInfo(ctx.packageName, 0)
         } catch (e: PackageManager.NameNotFoundException) {
             null
         }

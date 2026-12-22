@@ -88,7 +88,7 @@
     <string name="clone_mode_virtual">虚拟化</string>
     <string name="clone_mode_virtual_desc">虚拟化（默认）：在分身空间内运行，秒装、数据隔离，支持设备档案与虚拟定位。</string>
     <string name="clone_mode_independent">独立安装</string>
-    <string name="clone_mode_independent_desc">独立安装：改包名重签名后作为真实应用安装到系统，适合虚拟化打不开的应用（如 YouTube）。注意：原签名会变化（部分应用可能拒绝登录）、占用真实存储、在系统应用列表可见，设备档案/虚拟定位无效。</string>
+    <string name="clone_mode_independent_desc">独立安装：生成一个几 MB 的壳应用真安装到系统，有自己的图标、权限和任务卡，分身在壳内运行。适合需要桌面入口或独立权限的应用。注意：在系统应用列表可见，设备档案/虚拟定位无效。</string>
     <string name="clone_mode_conflict_virtual">该应用在此空间已有虚拟化分身，请先卸载后再添加独立包。</string>
     <string name="clone_mode_conflict_independent">该应用在此空间已有独立包，请先卸载后再添加虚拟化分身。</string>
     <string name="independent_badge">独立</string>
@@ -98,7 +98,7 @@
     <string name="independent_update_action">更新独立分身</string>
     <string name="independent_update_action_versions">更新独立分身（%1$s → %2$s）</string>
     <string name="independent_update_title">更新独立分身</string>
-    <string name="independent_update_message">原应用 %1$s 已更新到 %3$s，独立分身还是 %2$s。重新打包覆盖安装？分身数据会保留，系统安装器会请你确认。</string>
+    <string name="independent_update_message">分身空间引擎已更新到 %3$s，这个壳分身还是 %2$s。重新生成覆盖安装？分身数据会保留，系统安装器会请你确认。</string>
     <string name="independent_update_done">独立分身已更新</string>
     <string name="independent_update_none">独立分身已是最新版本</string>
     <string name="setting_group_independent">独立安装</string>

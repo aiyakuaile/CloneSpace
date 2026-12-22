@@ -88,7 +88,7 @@
     <string name="clone_mode_virtual">虛擬化</string>
     <string name="clone_mode_virtual_desc">虛擬化（預設）：在分身空間內運行，秒裝、資料隔離，支援裝置檔案與虛擬定位。</string>
     <string name="clone_mode_independent">獨立安裝</string>
-    <string name="clone_mode_independent_desc">獨立安裝：改套件名稱重新簽名後作為真實應用程式安裝到系統，適合虛擬化打不開的應用程式（如 YouTube）。注意：原簽名會變化（部分應用程式可能拒絕登入）、佔用真實儲存空間、在系統應用程式清單可見，裝置檔案/虛擬定位無效。</string>
+    <string name="clone_mode_independent_desc">獨立安裝：產生一個幾 MB 的殼應用程式真安裝到系統，有自己的圖示、權限和任務卡，分身在殼內運行。適合需要桌面入口或獨立權限的應用程式。注意：在系統應用程式清單可見，裝置檔案/虛擬定位無效。</string>
     <string name="clone_mode_conflict_virtual">該應用在此空間已有虛擬化分身，請先解除安裝後再新增獨立包。</string>
     <string name="clone_mode_conflict_independent">該應用在此空間已有獨立包，請先解除安裝後再新增虛擬化分身。</string>
     <string name="independent_badge">獨立</string>
@@ -98,7 +98,7 @@
     <string name="independent_update_action">更新獨立分身</string>
     <string name="independent_update_action_versions">更新獨立分身（%1$s → %2$s）</string>
     <string name="independent_update_title">更新獨立分身</string>
-    <string name="independent_update_message">原應用程式 %1$s 已更新到 %3$s，獨立分身還是 %2$s。重新打包覆蓋安裝？分身資料會保留，系統安裝器會請你確認。</string>
+    <string name="independent_update_message">分身空間引擎已更新到 %3$s，這個殼分身還是 %2$s。重新產生覆蓋安裝？分身資料會保留，系統安裝器會請你確認。</string>
     <string name="independent_update_done">獨立分身已更新</string>
     <string name="independent_update_none">獨立分身已是最新版本</string>
     <string name="setting_group_independent">獨立安裝</string>

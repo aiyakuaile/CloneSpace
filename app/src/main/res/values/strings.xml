@@ -88,7 +88,7 @@
     <string name="clone_mode_virtual">Virtualized</string>
     <string name="clone_mode_virtual_desc">Virtualized (default): runs inside CloneSpace — instant install, isolated data, device profile and virtual location supported.</string>
     <string name="clone_mode_independent">Independent</string>
-    <string name="clone_mode_independent_desc">Independent install: repackaged and installed as a real system app, for apps that fail virtualized (e.g. YouTube). Note: the original signature changes (some apps may refuse sign-in), it uses real storage, is visible in the system app list, and device profile / virtual location do not apply.</string>
+    <string name="clone_mode_independent_desc">Independent install: a small shell app (a few MB) is installed for real with its own icon, permissions and task card; the clone runs inside it. For apps that need a desktop entry or separate permissions. Note: visible in the system app list, device profile / virtual location do not apply.</string>
     <string name="clone_mode_conflict_virtual">This app already has a virtualized clone in this space. Uninstall it first to add an independent copy.</string>
     <string name="clone_mode_conflict_independent">This app already has an independent copy in this space. Uninstall it first to add a virtualized clone.</string>
     <string name="independent_badge">Independent</string>
@@ -98,7 +98,7 @@
     <string name="independent_update_action">Update independent clone</string>
     <string name="independent_update_action_versions">Update independent clone (%1$s → %2$s)</string>
     <string name="independent_update_title">Update independent clone</string>
-    <string name="independent_update_message">The original %1$s is now %3$s; this independent clone is still %2$s. Repackage and install over it? The clone keeps its data; the system installer will ask you to confirm.</string>
+    <string name="independent_update_message">CloneSpace engine is now %3$s; this shell clone is still %2$s. Regenerate and install over it? The clone keeps its data; the system installer will ask you to confirm.</string>
     <string name="independent_update_done">Independent clone updated</string>
     <string name="independent_update_none">This independent clone is already up to date</string>
     <string name="setting_group_independent">Independent install</string>

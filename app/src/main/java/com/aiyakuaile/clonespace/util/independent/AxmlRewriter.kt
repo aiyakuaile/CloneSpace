@@ -128,7 +128,8 @@ internal object AxmlRewriter {
         axml: ByteArray,
         origPackage: String,
         newPackage: String,
-        extraDefined: DefinedNames? = null
+        extraDefined: DefinedNames? = null,
+        labelOverride: String? = null
     ): ByteArray {
         val buf = ByteBuffer.wrap(axml).order(ByteOrder.LITTLE_ENDIAN)
         require(axml.size >= 8) { "AndroidManifest.xml too small (${axml.size} bytes)" }
@@ -279,6 +280,15 @@ internal object AxmlRewriter {
                         }
                     "taskAffinity", "process" ->
                         replace(element, attr, rewritePrefix(value))
+                    // Shell generation: literal application/activity labels
+                    // become the clone's desktop name. Resource references
+                    // have no string value here and stay untouched.
+                    "label" -> if (labelOverride != null &&
+                        (name == "application" || name == "activity" ||
+                            name == "activity-alias")
+                    ) {
+                        replace(element, attr, labelOverride)
+                    }
                 }
             }
         }
