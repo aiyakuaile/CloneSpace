@@ -25,6 +25,7 @@ import com.aiyakuaile.clonespace.bean.AppInfo
 import com.aiyakuaile.clonespace.databinding.FragmentAppsBinding
 import com.aiyakuaile.clonespace.util.InjectionUtil
 import com.aiyakuaile.clonespace.util.ShortcutUtil
+import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
 import com.aiyakuaile.clonespace.util.independent.IndependentStore
 import com.aiyakuaile.clonespace.util.inflate
 import com.aiyakuaile.clonespace.util.MemoryManager
@@ -329,6 +330,67 @@ class AppsFragment : Fragment() {
         }
     }
 
+    private fun versionLabel(versionName: String?, versionCode: Long): String =
+        versionName?.takeIf { it.isNotBlank() } ?: versionCode.toString()
+
+    /**
+     * Original app moved ahead of the independent copy: offer a repackage
+     * update. Same package name + same signature, so the system installer
+     * replaces the copy in place and its data is preserved.
+     */
+    private fun confirmUpdateIndependent(data: AppInfo) {
+        val updateInfo = try {
+            IndependentStore.updateInfo(requireContext(), spaceId, data.packageName)
+        } catch (e: Exception) {
+            Log.w(TAG, "updateInfo failed for ${data.packageName}: ${e.message}")
+            null
+        }
+        if (updateInfo?.hasUpdate != true) {
+            toast(R.string.independent_update_none)
+            refreshApps()
+            return
+        }
+        MaterialDialog(requireContext()).show {
+            title(res = R.string.independent_update_title)
+            message(
+                text = getString(
+                    R.string.independent_update_message,
+                    data.name,
+                    versionLabel(
+                        updateInfo.independentVersionName,
+                        updateInfo.independentVersionCode
+                    ),
+                    versionLabel(
+                        updateInfo.originalVersionName,
+                        updateInfo.originalVersionCode ?: 0L
+                    )
+                )
+            )
+            positiveButton(res = R.string.independent_update_action) {
+                updateIndependent(data)
+            }
+            negativeButton(res = R.string.cancel)
+        }
+    }
+
+    private fun updateIndependent(data: AppInfo) {
+        val ctx = context ?: return
+        showLoading()
+        IndependentInstaller.install(ctx, spaceId, data.packageName) { ok, msg ->
+            hideLoading()
+            if (!isAdded) return@install
+            toast(
+                if (ok) getString(R.string.independent_update_done)
+                else msg.takeIf { it.isNotBlank() }
+                    ?: getString(R.string.independent_install_failed)
+            )
+            if (ok) {
+                refreshApps()
+                scanUser()
+            }
+        }
+    }
+
     /** Reload this space's cards (virtual + independent). */
     fun refreshApps() {
         try {
@@ -423,12 +485,39 @@ class AppsFragment : Fragment() {
         if (isIndependent(data)) {
             // Independent installs run outside the engine: no engine log,
             // no virtual location, and shortcut/clear/stop would act on a
-            // virtual clone that does not exist. Only uninstall applies.
+            // virtual clone that does not exist. Uninstall applies, plus
+            // the update entry when the original app has moved ahead.
             content.findViewById<View>(R.id.actionLog).visibility = View.GONE
             content.findViewById<View>(R.id.actionLocation).visibility = View.GONE
             content.findViewById<View>(R.id.actionShortcut).visibility = View.GONE
             content.findViewById<View>(R.id.actionClear).visibility = View.GONE
             content.findViewById<View>(R.id.actionStop).visibility = View.GONE
+            val updateInfo = try {
+                IndependentStore.updateInfo(requireContext(), spaceId, data.packageName)
+            } catch (e: Exception) {
+                Log.w(TAG, "updateInfo failed for ${data.packageName}: ${e.message}")
+                null
+            }
+            if (updateInfo?.hasUpdate == true) {
+                content.findViewById<View>(R.id.actionUpdateIndependent)
+                    .visibility = View.VISIBLE
+                content.findViewById<android.widget.TextView>(R.id.actionUpdateLabel)
+                    .text = getString(
+                        R.string.independent_update_action_versions,
+                        versionLabel(
+                            updateInfo.independentVersionName,
+                            updateInfo.independentVersionCode
+                        ),
+                        versionLabel(
+                            updateInfo.originalVersionName,
+                            updateInfo.originalVersionCode ?: 0L
+                        )
+                    )
+            }
+        }
+        content.findViewById<View>(R.id.actionUpdateIndependent).setOnClickListener {
+            sheet.dismiss()
+            confirmUpdateIndependent(data)
         }
         content.findViewById<View>(R.id.actionShortcut).setOnClickListener {
             sheet.dismiss()

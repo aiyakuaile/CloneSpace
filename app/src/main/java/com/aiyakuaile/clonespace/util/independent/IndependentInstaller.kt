@@ -23,14 +23,17 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Builds and installs an independent copy of an installed app for one space:
- * repackage the base APK under [IndependentStore.independentPackageName]
- * (see [AxmlRewriter]), re-sign with the dedicated AndroidKeyStore identity
- * (v2/v3, see [IndependentSigningKey]), then hand it to the system installer
- * through a [PackageInstaller] session. On success the copy is recorded in
+ * repackage the base APK and every split under
+ * [IndependentStore.independentPackageName] (see [AxmlRewriter]), re-sign
+ * all of them with the dedicated identity (v2/v3, see
+ * [IndependentSigningKey]), then hand them to the system installer in one
+ * [PackageInstaller] session. On success the copy is recorded in
  * [IndependentStore].
  *
- * P1 scope: base-only apps. Apps installed with split APKs are rejected
- * with an explicit error instead of producing a broken copy.
+ * The same pipeline serves first install and update: when a copy already
+ * exists, the full-install session replaces base+splits in place under the
+ * same package name and signature, so its data is preserved. Downgrades
+ * (original older than the installed copy) are refused up front.
  *
  * Installs are serialized on a single background thread (including waiting
  * for the user to confirm in the system installer UI, up to
@@ -96,20 +99,41 @@ object IndependentInstaller {
         }
         val appInfo = origInfo.applicationInfo
             ?: return false to "无法读取原应用信息：$origPackage"
-        val splits = appInfo.splitSourceDirs
-        if (!splits.isNullOrEmpty()) {
-            Log.w(TAG, "$origPackage has splits: ${splits.joinToString()}")
-            return false to "该应用包含 ${splits.size} 个 split 分包，" +
-                "当前版本仅支持单包（base-only）应用生成独立包"
-        }
-        val baseApk = appInfo.sourceDir?.let { File(it) }
-        if (baseApk == null || !baseApk.isFile || baseApk.length() == 0L) {
+        // Base first, then every split in the order the system reports.
+        // Config splits for other devices are not installed, so whatever
+        // is present here is exactly the set this device needs; feature
+        // splits must all come along or the copy breaks at runtime.
+        val sourcePaths = listOfNotNull(appInfo.sourceDir) +
+            appInfo.splitSourceDirs.orEmpty().toList()
+        val sources = sourcePaths.distinct().map { File(it) }
+        if (sources.isEmpty() || sources.any { !it.isFile || it.length() == 0L }) {
             return false to "找不到原应用的安装包文件"
         }
+        val splitNames = appInfo.splitNames?.toList().orEmpty()
+        Log.i(
+            TAG,
+            "$origPackage sources: base + ${sources.size - 1} splits $splitNames"
+        )
 
         // An existing copy signed by a different (lost) key can never be
         // updated in place; fail before spending time repackaging.
         signatureConflict(ctx, newPackage)?.let { return false to it }
+
+        // Downgrading an installed copy would be rejected by the system
+        // installer anyway; say so before repackaging hundreds of MB.
+        @Suppress("DEPRECATION")
+        val origVersionCode = origInfo.longVersionCode
+        val existingVersionCode = try {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(newPackage, 0).longVersionCode
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
+        if (existingVersionCode != null && origVersionCode < existingVersionCode) {
+            return false to "原应用版本（$origVersionCode）低于已安装的独立包" +
+                "（$existingVersionCode），不能降级覆盖；如需回退请先卸载独立包"
+        }
+        val isUpdate = existingVersionCode != null
 
         if (!pm.canRequestPackageInstalls()) {
             openInstallPermissionSettings(ctx)
@@ -120,21 +144,30 @@ object IndependentInstaller {
         workDir.deleteRecursively()
         workDir.mkdirs()
         try {
-            val needed = baseApk.length() * 2 + 16L * 1024 * 1024
+            val totalBytes = sources.sumOf { it.length() }
+            val needed = totalBytes * 2 + 16L * 1024 * 1024
             if (workDir.usableSpace in 1L until needed) {
                 return false to "存储空间不足，生成独立包约需 ${needed / (1024 * 1024)} MB"
             }
-            val unsigned = File(workDir, "unsigned.apk")
-            val signed = File(workDir, "signed.apk")
-            Log.i(TAG, "repackaging $origPackage -> $newPackage (${baseApk.length()} bytes)")
-            ApkRepackager.repackage(baseApk, origPackage, newPackage, unsigned)
-            IndependentSigningKey.sign(unsigned, signed)
-            unsigned.delete()
+            Log.i(
+                TAG,
+                "repackaging $origPackage -> $newPackage " +
+                    "(${sources.size} files, $totalBytes bytes, update=$isUpdate)"
+            )
+            val unsignedFiles = ApkRepackager.repackageAll(
+                sources, origPackage, newPackage, workDir
+            )
+            val signedFiles = unsignedFiles.mapIndexed { index, unsigned ->
+                val signed = File(workDir, "signed_$index.apk")
+                IndependentSigningKey.sign(ctx, unsigned, signed)
+                unsigned.delete()
+                signed
+            }
 
-            val (success, message) = installViaSession(ctx, signed, newPackage)
+            val (success, message) =
+                installViaSession(ctx, signedFiles, newPackage, isUpdate)
             if (success) {
-                @Suppress("DEPRECATION")
-                IndependentStore.record(ctx, userId, origPackage, origInfo.longVersionCode)
+                IndependentStore.record(ctx, userId, origPackage, origVersionCode)
                 Log.i(TAG, "independent copy installed: $newPackage")
             }
             return success to message
@@ -149,15 +182,10 @@ object IndependentInstaller {
      * exist yet, meaning any existing copy came from a lost key).
      */
     private fun signatureConflict(ctx: Context, newPackage: String): String? {
-        val installedCert = try {
-            val info = ctx.packageManager.getPackageInfo(
-                newPackage, PackageManager.GET_SIGNING_CERTIFICATES
-            )
-            info.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
-        } catch (e: PackageManager.NameNotFoundException) {
-            return null // not installed: no conflict possible
-        } ?: return null
-        val ourCert = IndependentSigningKey.existingCertificate()
+        val installedCert =
+            IndependentStore.installedSigningCertificate(ctx, newPackage)
+                ?: return null // not installed: no conflict possible
+        val ourCert = IndependentSigningKey.existingCertificate(ctx)
             ?: return "已存在同名独立包 $newPackage，但签名密钥已丢失，" +
                 "请先在系统设置中卸载该独立包后重试"
         return if (MessageDigest.isEqual(installedCert, ourCert.encoded)) {
@@ -181,20 +209,24 @@ object IndependentInstaller {
     }
 
     /**
-     * Streams [signedApk] into a PackageInstaller session and waits for the
-     * system installer's verdict, launching its confirmation UI when asked.
+     * Streams every signed APK (base + splits) into one PackageInstaller
+     * session and waits for the system installer's verdict, launching its
+     * confirmation UI when asked. MODE_FULL_INSTALL replaces the previous
+     * copy wholesale, so an update whose split set changed (new language /
+     * feature split, dropped split) still lands cleanly with data kept.
      */
     private fun installViaSession(
         ctx: Context,
-        signedApk: File,
-        newPackage: String
+        signedApks: List<File>,
+        newPackage: String,
+        isUpdate: Boolean
     ): Pair<Boolean, String> {
         val installer = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(
             PackageInstaller.SessionParams.MODE_FULL_INSTALL
         ).apply {
             setAppPackageName(newPackage)
-            setSize(signedApk.length())
+            setSize(signedApks.sumOf { it.length() })
         }
         val sessionId = installer.createSession(params)
         val latch = CountDownLatch(1)
@@ -233,8 +265,11 @@ object IndependentInstaller {
                             }
                         }
                     }
-                    PackageInstaller.STATUS_SUCCESS ->
-                        finish(true, "独立包已安装：$newPackage")
+                    PackageInstaller.STATUS_SUCCESS -> finish(
+                        true,
+                        if (isUpdate) "独立包已更新（数据保留）：$newPackage"
+                        else "独立包已安装：$newPackage"
+                    )
                     else -> {
                         val detail = intent.getStringExtra(
                             PackageInstaller.EXTRA_STATUS_MESSAGE
@@ -256,9 +291,14 @@ object IndependentInstaller {
                 receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED
             )
             session = installer.openSession(sessionId)
-            session.openWrite("base.apk", 0, signedApk.length()).use { out ->
-                signedApk.inputStream().use { input -> input.copyTo(out) }
-                session.fsync(out)
+            signedApks.forEachIndexed { index, signedApk ->
+                // Session entry names are arbitrary; the manifest inside
+                // each file carries its split identity.
+                val entryName = if (index == 0) "base.apk" else "split_$index.apk"
+                session.openWrite(entryName, 0, signedApk.length()).use { out ->
+                    signedApk.inputStream().use { input -> input.copyTo(out) }
+                    session.fsync(out)
+                }
             }
             val callbackIntent = Intent(action).setPackage(ctx.packageName)
             val pendingIntent = PendingIntent.getBroadcast(

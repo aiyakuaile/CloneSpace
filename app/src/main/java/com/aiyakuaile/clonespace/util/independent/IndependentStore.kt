@@ -90,6 +90,73 @@ object IndependentStore {
             .sorted()
     }
 
+    /** Every recorded independent copy as (space userId, original package). */
+    fun listAll(ctx: Context): List<Pair<Int, String>> =
+        prefs(ctx).all.keys.mapNotNull { key ->
+            if (!key.startsWith(KEY_PREFIX)) return@mapNotNull null
+            val rest = key.removePrefix(KEY_PREFIX)
+            val separator = rest.indexOf('|')
+            if (separator <= 0) return@mapNotNull null
+            val userId = rest.substring(0, separator).toIntOrNull()
+                ?: return@mapNotNull null
+            userId to rest.substring(separator + 1)
+        }.sortedWith(compareBy({ it.first }, { it.second }))
+
+    /**
+     * Version comparison between the original app and its independent copy.
+     * [hasUpdate] is true only when the original is installed and strictly
+     * newer than the copy actually on the device (the installed copy's
+     * versionCode is ground truth; the recorded one can lag behind a
+     * self-healed or manually updated install).
+     */
+    data class UpdateInfo(
+        val originalVersionCode: Long?,
+        val originalVersionName: String?,
+        val independentVersionCode: Long,
+        val independentVersionName: String?
+    ) {
+        val hasUpdate: Boolean
+            get() = originalVersionCode != null &&
+                originalVersionCode > independentVersionCode
+    }
+
+    /**
+     * Update state of the independent copy of [orig] in [userId], or null
+     * when no copy is installed. The original may be uninstalled meanwhile;
+     * then [UpdateInfo.originalVersionCode] is null and no update is offered
+     * (there is nothing to repackage from).
+     */
+    fun updateInfo(ctx: Context, userId: Int, orig: String): UpdateInfo? {
+        val pm = ctx.packageManager
+        val independentInfo = try {
+            pm.getPackageInfo(independentPackageName(userId, orig), 0)
+        } catch (e: PackageManager.NameNotFoundException) {
+            return null
+        }
+        val originalInfo = try {
+            pm.getPackageInfo(orig, 0)
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
+        @Suppress("DEPRECATION")
+        return UpdateInfo(
+            originalVersionCode = originalInfo?.longVersionCode,
+            originalVersionName = originalInfo?.versionName,
+            independentVersionCode = independentInfo.longVersionCode,
+            independentVersionName = independentInfo.versionName
+        )
+    }
+
+    /** Signing certificate (DER) of an installed package, or null. */
+    fun installedSigningCertificate(ctx: Context, packageName: String): ByteArray? =
+        try {
+            ctx.packageManager.getPackageInfo(
+                packageName, PackageManager.GET_SIGNING_CERTIFICATES
+            ).signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
+
     /** Recorded versionCode of the independent copy, or null if unrecorded. */
     fun recordedVersionCode(ctx: Context, userId: Int, orig: String): Long? {
         val prefs = prefs(ctx)

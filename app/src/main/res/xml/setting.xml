@@ -99,6 +99,28 @@
 
     <PreferenceCategory
             app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_independent">
+
+        <Preference
+                android:key="independent_key_export"
+                android:summary="@string/independent_key_export_summary"
+                android:title="@string/independent_key_export"
+                app:icon="@drawable/ic_set_key"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="independent_key_import"
+                android:summary="@string/independent_key_import_summary"
+                android:title="@string/independent_key_import"
+                app:icon="@drawable/ic_set_download"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
             app:title="@string/setting_group_logs">
 
         <Preference

@@ -76,7 +76,60 @@ internal object AxmlRewriter {
         val styleData: ByteArray
     )
 
-    fun rewriteManifest(axml: ByteArray, origPackage: String, newPackage: String): ByteArray {
+    /** Permission/group names defined by one manifest. */
+    class DefinedNames(
+        val permissions: Set<String>,
+        val groups: Set<String>
+    )
+
+    /**
+     * Names defined by [axml] alone. Split installs collect these from the
+     * base and every split first, then pass the union to [rewriteManifest]
+     * for each file: a permission defined in the base but referenced from a
+     * feature split (or vice versa) must be renamed in both places, which a
+     * single-file pass cannot see.
+     */
+    fun collectDefinedNames(axml: ByteArray): DefinedNames {
+        val buf = ByteBuffer.wrap(axml).order(ByteOrder.LITTLE_ENDIAN)
+        require(axml.size >= 8) { "AndroidManifest.xml too small (${axml.size} bytes)" }
+        val fileHeaderSize = buf.getShort(2).toInt() and 0xFFFF
+        require(fileHeaderSize in 8..axml.size) { "bad AXML header size $fileHeaderSize" }
+        val chunks = parseChunks(buf, fileHeaderSize, axml.size)
+        val poolChunk = chunks.firstOrNull { it.type == RES_STRING_POOL_TYPE }
+            ?: throw IllegalArgumentException("AXML has no string pool")
+        val pool = parseStringPool(buf, axml, poolChunk)
+
+        fun stringAt(index: Int): String? =
+            if (index == NO_INDEX) null else pool.strings.getOrNull(index)
+
+        val permissions = HashSet<String>()
+        val groups = HashSet<String>()
+        for (chunk in chunks) {
+            if (chunk.type != RES_XML_START_ELEMENT_TYPE) continue
+            val element = parseStartElement(buf, chunk)
+            val target = when (stringAt(element.nameIndex)) {
+                "permission" -> permissions
+                "permission-group", "permission-tree" -> groups
+                else -> null
+            } ?: continue
+            for (attr in element.attrs) {
+                val ns = stringAt(attr.nsIndex)
+                if (ns != null && ns != ANDROID_NS) continue
+                if (stringAt(attr.nameIndex) != "name") continue
+                val value = stringAt(attr.rawValueIndex)
+                    ?: if (attr.dataType == TYPE_STRING) stringAt(attr.data) else null
+                if (value != null) target.add(value)
+            }
+        }
+        return DefinedNames(permissions, groups)
+    }
+
+    fun rewriteManifest(
+        axml: ByteArray,
+        origPackage: String,
+        newPackage: String,
+        extraDefined: DefinedNames? = null
+    ): ByteArray {
         val buf = ByteBuffer.wrap(axml).order(ByteOrder.LITTLE_ENDIAN)
         require(axml.size >= 8) { "AndroidManifest.xml too small (${axml.size} bytes)" }
         val fileType = buf.getShort(0).toInt() and 0xFFFF
@@ -109,8 +162,9 @@ internal object AxmlRewriter {
 
         // Permissions defined by this manifest must move with it; references
         // to exactly those names follow, external references stay untouched.
-        val definedPermissions = HashSet<String>()
-        val definedGroups = HashSet<String>()
+        // Split installs seed the sets with the union across base+splits.
+        val definedPermissions = HashSet<String>(extraDefined?.permissions.orEmpty())
+        val definedGroups = HashSet<String>(extraDefined?.groups.orEmpty())
         for (element in elements) {
             val target = when (elementName(element)) {
                 "permission" -> definedPermissions
