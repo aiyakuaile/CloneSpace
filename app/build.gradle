@@ -140,7 +140,7 @@ abstract class CopyShellTemplate extends DefaultTask {
 def copyShellTemplate = tasks.register("copyShellTemplate", CopyShellTemplate) {
     dependsOn(":shell:assembleRelease")
     templateApk.set(project(":shell").layout.buildDirectory
-        .file("outputs/apk/release/shell-release.apk"))
+        .file("outputs/apk/release/shell-release-unsigned.apk"))
     outputDir.set(layout.buildDirectory.dir("generated/shellAssets"))
 }
 androidComponents {
