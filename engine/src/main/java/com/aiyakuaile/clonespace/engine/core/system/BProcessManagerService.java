@@ -191,7 +191,8 @@ public class BProcessManagerService implements ISystemService {
                 public void binderDied() {
                     Log.d(TAG, "App Died: " + app.processName);
                     CloneLog.serverBreadcrumb(app.userId, app.getPackageName(),
-                            "guest process died " + app.processName + " pid=" + app.pid);
+                            "guest process died " + app.processName + " pid=" + app.pid
+                                    + " exitReason=" + queryExitReason(app.pid));
                     appThread.unlinkToDeath(this, 0);
                     onProcessDie(app);
                 }
@@ -206,6 +207,23 @@ public class BProcessManagerService implements ISystemService {
             e.printStackTrace();
         }
         app.initLock.open();
+    }
+
+
+    private String queryExitReason(int pid) {
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager)
+                    CloneSpaceCore.getContext().getSystemService(android.content.Context.ACTIVITY_SERVICE);
+            if (am == null) return "unknown";
+            java.util.List<android.app.ApplicationExitInfo> reasons =
+                    am.getHistoricalProcessExitReasons(CloneSpaceCore.getHostPkg(), pid, 1);
+            if (reasons == null || reasons.isEmpty()) return "none-recorded";
+            android.app.ApplicationExitInfo info = reasons.get(0);
+            return "reason=" + info.getReason() + " status=" + info.getStatus()
+                    + " desc=" + info.getDescription();
+        } catch (Throwable e) {
+            return "query-failed:" + e.getClass().getSimpleName();
+        }
     }
 
     public void onProcessDie(ProcessRecord record) {

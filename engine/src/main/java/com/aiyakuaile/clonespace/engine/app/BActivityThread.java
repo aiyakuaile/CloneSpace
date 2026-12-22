@@ -524,7 +524,33 @@ public class BActivityThread extends IBActivityThread.Stub {
             com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("providers installed");
 
             onBeforeApplicationOnCreate(packageName, processName, application);
-            AppInstrumentation.get().callApplicationOnCreate(application);
+            com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("Application onCreate start");
+            // Watchdog: some guests (e.g. iQIYI) hang or self-kill inside
+            // Application.onCreate with no crash record. Dump the main
+            // thread stack before the process vanishes so the log shows
+            // where it was stuck.
+            final java.util.concurrent.atomic.AtomicBoolean onCreateDone =
+                    new java.util.concurrent.atomic.AtomicBoolean(false);
+            Thread watchdog = new Thread(() -> {
+                try {
+                    Thread.sleep(2500);
+                    if (!onCreateDone.get()) {
+                        StringBuilder sb = new StringBuilder("Application onCreate still running after 2.5s, main stack:");
+                        for (StackTraceElement el : Looper.getMainLooper().getThread().getStackTrace()) {
+                            sb.append("\n\tat ").append(el);
+                        }
+                        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(sb.toString());
+                    }
+                } catch (Throwable ignored) {
+                }
+            }, "clonespace-oncreate-watchdog");
+            watchdog.setDaemon(true);
+            watchdog.start();
+            try {
+                AppInstrumentation.get().callApplicationOnCreate(application);
+            } finally {
+                onCreateDone.set(true);
+            }
             com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb("Application onCreate done");
             onAfterApplicationOnCreate(packageName, processName, application);
 
