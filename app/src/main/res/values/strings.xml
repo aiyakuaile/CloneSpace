@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CloneSpace</string>
-    <string name="choose">Choose manually</string>
+    <string name="choose">Choose APK file</string>
     <string name="choose_app">Choose app</string>
     <string name="installed_app">Installed apps</string>
     <string name="installed_module">Installed modules</string>
