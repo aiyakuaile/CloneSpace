@@ -91,7 +91,7 @@ public class ShellActivity extends Activity {
             PackageInfo guestInfo = CloneSpaceCore.getBPackageManager()
                     .getPackageInfo(orig, 0, VIRTUAL_USER_ID);
             return guestInfo == null
-                    || deviceInfo.longVersionCode > guestInfo.longVersionCode;
+                    || deviceInfo.getLongVersionCode() > guestInfo.getLongVersionCode();
         } catch (PackageManager.NameNotFoundException e) {
             // Original uninstalled: keep launching the existing copy.
             return false;
