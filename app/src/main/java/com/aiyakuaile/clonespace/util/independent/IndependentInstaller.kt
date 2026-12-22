@@ -16,6 +16,7 @@ import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.util.Log
+import com.aiyakuaile.clonespace.engine.utils.CloneIconBadge
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -195,11 +196,15 @@ object IndependentInstaller {
         }
     }
 
-    /** Original app icon rendered as PNG bytes, or null to keep template icon. */
+    /**
+     * Original app icon with the CloneSpace badge in the bottom-right
+     * corner, rendered as PNG bytes (shell desktop icon), or null to keep
+     * the template icon.
+     */
     private fun iconPng(ctx: Context, origPackage: String): ByteArray? = try {
         val drawable: Drawable = ctx.packageManager.getApplicationIcon(origPackage)
         val size = 192
-        val bitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) {
+        val rendered = if (drawable is BitmapDrawable && drawable.bitmap != null) {
             Bitmap.createScaledBitmap(drawable.bitmap, size, size, true)
         } else {
             Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bmp ->
@@ -208,6 +213,7 @@ object IndependentInstaller {
                 drawable.draw(canvas)
             }
         }
+        val bitmap = CloneIconBadge.withBadge(ctx, rendered)
         ByteArrayOutputStream().use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
             out.toByteArray()

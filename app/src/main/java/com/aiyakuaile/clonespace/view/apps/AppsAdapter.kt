@@ -127,6 +127,10 @@ class AppsAdapter(
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindIndependentBadge(binding.independentBadge, userId, item)
 
+                // CloneSpace badge over the app icon; the GMS group tile
+                // is not a clone, so it stays unbadged.
+                binding.iconBadge.visibility =
+                    if (item.packageName == GMS_GROUP_PACKAGE) View.GONE else View.VISIBLE
                 if (item.packageName == GMS_GROUP_PACKAGE) {
                     // Group tile: GMS glyph; icon and button both open the
                     // services list (no more menu for the group).
@@ -226,6 +230,8 @@ class AppsAdapter(
             try {
 
                 binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
+                binding.iconBadge.visibility =
+                    if (item.packageName == GMS_GROUP_PACKAGE) View.GONE else View.VISIBLE
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindIndependentBadge(binding.independentBadge, userId, item)
                 if (item.packageName == GMS_GROUP_PACKAGE) {

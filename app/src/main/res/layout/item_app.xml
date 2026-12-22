@@ -34,6 +34,21 @@
                     android:layout_gravity="center"
                     android:contentDescription="@null"
                     android:scaleType="fitCenter" />
+
+            <!-- CloneSpace badge bottom-right over the app's own icon,
+                 so clones read as clones. Hidden for the GMS group tile
+                 by AppsAdapter. -->
+            <ImageView
+                    android:id="@+id/iconBadge"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="bottom|end"
+                    android:background="@drawable/bg_icon_badge"
+                    android:clipToOutline="true"
+                    android:contentDescription="@null"
+                    android:padding="1.5dp"
+                    android:scaleType="centerCrop"
+                    android:src="@mipmap/ic_launcher" />
         </FrameLayout>
 
         <TextView

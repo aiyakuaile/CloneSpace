@@ -21,6 +21,7 @@ import com.aiyakuaile.clonespace.app.App
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.bean.AppInfo
 import com.aiyakuaile.clonespace.util.ContextUtil.openAppSystemSettings
+import com.aiyakuaile.clonespace.engine.utils.CloneIconBadge
 import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
 import com.aiyakuaile.clonespace.view.main.ShortcutActivity
 import com.aiyakuaile.clonespace.view.main.WelcomeActivity
@@ -158,7 +159,12 @@ object ShortcutUtil {
         }
     }
 
-    /** Render any icon drawable (incl. adaptive icons) to a fixed-size bitmap. */
+    /**
+     * Render any icon drawable (incl. adaptive icons) to a fixed-size
+     * bitmap: the clone app's own icon with the CloneSpace badge in the
+     * bottom-right corner, so the desktop shortcut is distinguishable
+     * from the original app.
+     */
     private fun renderIcon(context: Context, icon: Drawable?): Bitmap {
         val drawable = icon ?: try {
             context.packageManager.getApplicationIcon(context.packageName)
@@ -175,7 +181,8 @@ object ShortcutUtil {
                 Log.e(TAG, "Failed to render shortcut icon", e)
             }
         }
-        return bitmap
+        // No badge on the host-icon fallback (that already is our icon).
+        return if (icon != null) CloneIconBadge.withBadge(context, bitmap) else bitmap
     }
 
     private fun showAllowPermissionDialog(context: Context) {
