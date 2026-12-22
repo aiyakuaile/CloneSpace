@@ -158,6 +158,10 @@ public class CloneLog {
                 header.append("# space: ").append(userId + 1)
                         .append(" (userId=").append(userId).append(")\n");
                 header.append("# package: ").append(packageName).append('\n');
+                String hostVersion = hostVersion();
+                if (hostVersion != null) {
+                    header.append("# host version: ").append(hostVersion).append('\n');
+                }
                 if (appVersion != null && !appVersion.isEmpty()) {
                     header.append("# app version: ").append(appVersion).append('\n');
                 }
@@ -176,6 +180,23 @@ public class CloneLog {
                 Slog.w(TAG, "startSession failed", e);
                 return null;
             }
+        }
+    }
+
+    /**
+     * Host (CloneSpace) versionName for the session header, so a stale
+     * session from before an upgrade is recognisable in self-check
+     * reports. Read through the real package manager; in a guest process
+     * the host package is queried by name, never the spoofed identity.
+     */
+    private static String hostVersion() {
+        try {
+            android.app.Application app = android.app.ActivityThread.currentApplication();
+            if (app == null) return null;
+            return app.getPackageManager()
+                    .getPackageInfo("com.aiyakuaile.clonespace", 0).versionName;
+        } catch (Throwable e) {
+            return null;
         }
     }
 

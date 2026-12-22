@@ -4,7 +4,9 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import android.app.ActivityManager
 import android.content.Context
+import android.os.Process
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore
@@ -109,10 +111,45 @@ class App : Application() {
             // system dark mode.
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
             super.onCreate()
+            stopGuestsAfterUpgrade()
             registerAppLockGate()
             AppManager.doOnCreate(mContext)
         } catch (e: Exception) {
             Log.e("App", "Error in onCreate: ${e.message}")
         }
+    }
+
+    /**
+     * After a host upgrade, guest slot processes (:p0..:p49) started by
+     * the old build keep running old engine code, so fixes never take
+     * effect until they die. On version change, stop them all; clones
+     * relaunch fresh on next open. Main process only: guest processes
+     * also run this Application class and must not kill each other.
+     */
+    private fun stopGuestsAfterUpgrade() {
+        try {
+            if (currentProcessName() != packageName) return
+            val prefs = getSharedPreferences("host_upgrade", Context.MODE_PRIVATE)
+            val current = packageManager.getPackageInfo(packageName, 0).longVersionCode
+            val previous = prefs.getLong("version_code", 0L)
+            if (previous == current) return
+            prefs.edit().putLong("version_code", current).apply()
+            if (previous == 0L) return
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val guestName = Regex(Regex.escape(packageName) + ":p\\d+")
+            am.runningAppProcesses.orEmpty()
+                .filter { guestName.matches(it.processName) && it.pid != Process.myPid() }
+                .forEach { Process.killProcess(it.pid) }
+        } catch (e: Exception) {
+            Log.e("App", "stopGuestsAfterUpgrade failed: ${e.message}")
+        }
+    }
+
+    private fun currentProcessName(): String? = try {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        am.runningAppProcesses.orEmpty()
+            .firstOrNull { it.pid == Process.myPid() }?.processName
+    } catch (e: Exception) {
+        null
     }
 }

@@ -165,7 +165,19 @@ object SelfCheck {
             val session = runCatching { CloneLog.listSessions(userId, pkg) }
                 .getOrNull()?.firstOrNull() ?: continue
             val text = runCatching { CloneLog.readFile(session.file) }.getOrDefault("")
-            out.appendLine("[$pkg] session ${session.fileName}")
+            // Sessions created before a host upgrade carry old findings;
+            // flag them so stale crashes are not read as current failures.
+            val sessionHost = Regex("(?m)^# host version: (.+)$")
+                .find(text)?.groupValues?.get(1)?.trim()
+            val currentHost = UpdateChecker.currentVersion(context)
+            val staleNote = when {
+                sessionHost == null ->
+                    " (host version unknown, may predate current fixes)"
+                sessionHost != currentHost ->
+                    " (OLD host version $sessionHost, findings may predate current fixes)"
+                else -> ""
+            }
+            out.appendLine("[$pkg] session ${session.fileName}$staleNote")
             out.appendLine(LogAnalyzer.summarizeText(text).prependIndent("  "))
         }
         out.appendLine()

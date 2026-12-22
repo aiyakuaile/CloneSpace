@@ -5,6 +5,7 @@ import android.os.Bundle;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.List;
 
 import black.android.content.pm.BRUserInfo;
 import black.android.os.BRIUserManagerStub;
@@ -146,6 +147,58 @@ public class IUserManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             return new ArrayList<>();
+        }
+    }
+
+    // QUERY_USERS family: getUserInfo/getProfiles/getUserIds enforce
+    // MANAGE_USERS/CREATE_USERS/QUERY_USERS on the real service; the host
+    // holds none, so GMS/vending calling them FATAL-crashed (self-check
+    // 2026-12-22). Answer locally with the single virtual user, same
+    // shape as getUsers/getProfileParent above.
+    private static Object primaryUserInfo() {
+        return BRUserInfo.get()._new(BActivityThread.getUserId(), "CloneSpace",
+                BRUserInfo.get().FLAG_PRIMARY());
+    }
+
+    @ProxyMethod("getUserInfo")
+    public static class GetUserInfo extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return primaryUserInfo();
+        }
+    }
+
+    @ProxyMethod("getProfiles")
+    public static class GetProfiles extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            List<Object> profiles = new ArrayList<>();
+            profiles.add(primaryUserInfo());
+            return profiles;
+        }
+    }
+
+    @ProxyMethod("getUserIds")
+    public static class GetUserIds extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return new int[]{BActivityThread.getUserId()};
+        }
+    }
+
+    @ProxyMethod("getProfileIdsWithDisabled")
+    public static class GetProfileIdsWithDisabled extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return new int[]{BActivityThread.getUserId()};
+        }
+    }
+
+    @ProxyMethod("getSerialNumberForUser")
+    public static class GetSerialNumberForUser extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return (long) BActivityThread.getUserId();
         }
     }
 }
