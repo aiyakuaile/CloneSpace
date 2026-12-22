@@ -124,7 +124,26 @@ public abstract class ClassInvocationStub implements InvocationHandler, IInjectH
         }
         result = methodHook.hook(mBase, method, args);
         result = methodHook.afterHook(result);
+        if (result == null && method.getReturnType().isPrimitive()) {
+            // A hook returning null for a primitive-returning method
+            // unboxes to an NPE in the guest (seen FATAL in GMS/vending:
+            // "Expected to unbox a 'int' primitive type but was returned
+            // null"). Answer the type default instead of crashing it.
+            return primitiveDefault(method.getReturnType());
+        }
         return result;
+    }
+
+    private static Object primitiveDefault(Class<?> type) {
+        if (type == boolean.class) return false;
+        if (type == char.class) return (char) 0;
+        if (type == byte.class) return (byte) 0;
+        if (type == short.class) return (short) 0;
+        if (type == int.class) return 0;
+        if (type == long.class) return 0L;
+        if (type == float.class) return 0f;
+        if (type == double.class) return 0d;
+        return null;
     }
 
     /**

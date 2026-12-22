@@ -288,6 +288,29 @@ public class CloneLog {
         }
     }
 
+    /** True when the session header names a different host version. */
+    private static boolean sessionHostVersionStale(File session) {
+        try {
+            String host = hostVersion();
+            if (host == null || session == null) return false;
+            byte[] buf = new byte[1024];
+            int n;
+            try (java.io.FileInputStream in = new java.io.FileInputStream(session)) {
+                n = in.read(buf);
+            }
+            String head = n > 0 ? new String(buf, 0, n,
+                    java.nio.charset.StandardCharsets.UTF_8) : "";
+            int idx = head.indexOf("# host version: ");
+            if (idx < 0) return true;
+            int end = head.indexOf('\n', idx);
+            String recorded = head.substring(idx + 16,
+                    end < 0 ? head.length() : end).trim();
+            return !host.equals(recorded);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
     /** Called from BActivityThread.initProcess, earliest guest point. */
     public static void onProcessStart(AppConfig config) {
         if (config == null || config.packageName == null) {
@@ -303,7 +326,15 @@ public class CloneLog {
                         && (System.currentTimeMillis() - current.lastModified()
                                 < SESSION_REUSE_WINDOW_MS
                             || !getLivePidsLocked(config.userId, config.packageName).isEmpty());
-                if (mainProcess && !liveSession) {
+                if (current != null && sessionHostVersionStale(current)) {
+                    // Session opened by an older host build: its crashes
+                    // say nothing about current code, and a long-lived
+                    // service guest (GMS) keeps appending so the reuse
+                    // window never expires. Rotate on upgrade.
+                    liveSession = false;
+                }
+                if (!liveSession && (mainProcess || current == null
+                        || sessionHostVersionStale(current))) {
                     // Opened through a path other than host launchApk
                     // (e.g. notification): this open gets its own session.
                     current = startSession(config.userId, config.packageName, null);
