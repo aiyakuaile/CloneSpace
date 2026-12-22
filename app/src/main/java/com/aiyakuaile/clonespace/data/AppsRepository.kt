@@ -401,7 +401,10 @@ class AppsRepository {
         }
     }
 
-    fun installApk(source: String, userId: Int, resultLiveData: MutableLiveData<String>) {
+    fun installApk(
+            source: String, userId: Int, resultLiveData: MutableLiveData<String>,
+            cloneName: String? = null
+    ) {
         try {
             
             if (source.contains("clonespace") ||
@@ -444,6 +447,14 @@ class AppsRepository {
                     }
 
             if (installResult.success) {
+                // Persist the name chosen at creation: home card, desktop
+                // shortcut and recents card all read it from here.
+                if (!cloneName.isNullOrBlank()) {
+                    CloneDisplayName.set(
+                        App.getContext(), userId,
+                        installResult.packageName, cloneName
+                    )
+                }
                 updateAppSortList(userId, installResult.packageName, true)
                 resultLiveData.postValue(getString(R.string.install_success))
             } else {

@@ -17,6 +17,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.util.Log
 import com.aiyakuaile.clonespace.engine.utils.CloneIconBadge
+import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -72,12 +73,13 @@ object IndependentInstaller {
         userId: Int,
         origPackage: String,
         instance: Int? = null,
+        label: String? = null,
         onResult: (Boolean, String) -> Unit
     ) {
         val appContext = ctx.applicationContext
         executor.execute {
             val (success, message) = try {
-                installBlocking(appContext, userId, origPackage, instance)
+                installBlocking(appContext, userId, origPackage, instance, label)
             } catch (e: Exception) {
                 Log.e(TAG, "independent install failed for $origPackage", e)
                 false to "独立包安装失败：${e.message ?: e.javaClass.simpleName}"
@@ -97,7 +99,8 @@ object IndependentInstaller {
         ctx: Context,
         userId: Int,
         origPackage: String,
-        requestedInstance: Int?
+        requestedInstance: Int?,
+        requestedLabel: String?
     ): Pair<Boolean, String> {
         if (origPackage == ctx.packageName) {
             return false to "不能为 CloneSpace 本身生成独立包"
@@ -120,12 +123,14 @@ object IndependentInstaller {
         }
         val appInfo = origInfo.applicationInfo
             ?: return false to "无法读取原应用信息：$origPackage"
-        // Instance 1 keeps the plain label; later instances carry their
-        // number so desktop icons of the same app stay distinguishable
-        // (matches the home-card naming in AppsFragment).
-        val label = pm.getApplicationLabel(appInfo).toString()
-            .ifBlank { origPackage } + "分身" +
-            if (instance >= 2) instance.toString() else ""
+        // Clone name chosen at creation is the shell's desktop label;
+        // shell updates (no label passed) reuse the stored name. Legacy
+        // copies without one keep original label + 分身 (+ number).
+        val label = requestedLabel?.trim()?.takeIf { it.isNotEmpty() }
+            ?: CloneDisplayName.get(ctx, userId, origPackage, instance)
+            ?: (pm.getApplicationLabel(appInfo).toString()
+                .ifBlank { origPackage } + "分身" +
+                if (instance >= 2) instance.toString() else "")
 
         // An existing shell signed by a different (lost) key can never be
         // updated in place; fail before generating anything.
@@ -188,6 +193,8 @@ object IndependentInstaller {
                 // it against the current host, not the original app.
                 val hostVersion = pm.getPackageInfo(ctx.packageName, 0).longVersionCode
                 IndependentStore.record(ctx, userId, origPackage, instance, hostVersion)
+                // Home card reads the same name the shell shows on desktop.
+                CloneDisplayName.set(ctx, userId, origPackage, instance, label)
                 Log.i(TAG, "shell clone installed: $newPackage")
             }
             return success to message

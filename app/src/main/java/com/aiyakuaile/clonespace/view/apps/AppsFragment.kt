@@ -74,6 +74,8 @@ class AppsFragment : Fragment() {
                     IndependentStore.remove(
                         ctx, pending.userId, pending.orig, pending.instance
                     )
+                    com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
+                        .clear(ctx, pending.userId, pending.orig, pending.instance)
                 } catch (e: Exception) {
                     Log.e(TAG, "IndependentStore.remove failed: ${e.message}")
                 }
@@ -296,8 +298,14 @@ class AppsFragment : Fragment() {
             }
             val baseName = info?.let { pm.getApplicationLabel(it).toString() }
                 ?: instance.orig
+            // Name chosen at creation wins; legacy copies keep the
+            // original label (+ instance number from the second copy).
+            val cloneName = try {
+                com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
+                    .get(requireContext(), spaceId, instance.orig, instance.instance)
+            } catch (e: Exception) { null }
             AppInfo(
-                name = if (origInfo != null && instance.instance >= 2) {
+                name = cloneName ?: if (origInfo != null && instance.instance >= 2) {
                     getString(
                         R.string.independent_instance_name,
                         baseName, instance.instance
@@ -764,7 +772,7 @@ class AppsFragment : Fragment() {
         }
     }
 
-    fun installApk(source: String) {
+    fun installApk(source: String, cloneName: String? = null) {
         try {
             if (!this::viewModel.isInitialized) {
                 viewModel = ViewModelProvider(
@@ -773,7 +781,7 @@ class AppsFragment : Fragment() {
                 userID = spaceId
             }
             showLoading()
-            viewModel.install(source, spaceId)
+            viewModel.install(source, spaceId, cloneName)
         } catch (e: Exception) {
             Log.e(TAG, "Error installing APK: ${e.message}")
             hideLoading()

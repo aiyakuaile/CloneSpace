@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import cbfg.rvadapter.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
+import com.afollestad.materialdialogs.input.input
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.bean.InstalledAppBean
 import com.aiyakuaile.clonespace.databinding.ActivityListBinding
@@ -106,8 +107,9 @@ class ListActivity : BaseActivity() {
     private val openDocumentedResult =
             registerForActivityResult(ActivityResultContracts.GetContent()) {
                 // Picking an APK file has no original package to repackage,
-                // so it always stays on the virtualized path.
-                it?.run { finishWithResult(it.toString(), MODE_VIRTUAL) }
+                // so it always stays on the virtualized path. Its label is
+                // unknown here, so the name field starts empty (optional).
+                it?.run { showNameDialog(it.toString(), MODE_VIRTUAL, "") }
             }
 
     /**
@@ -123,18 +125,40 @@ class ListActivity : BaseActivity() {
                     "\n\n" + getString(R.string.clone_mode_independent_desc)
             )
             positiveButton(res = R.string.clone_mode_virtual) {
-                finishWithResult(item.packageName, MODE_VIRTUAL)
+                showNameDialog(item.packageName, MODE_VIRTUAL, item.name)
             }
             neutralButton(res = R.string.clone_mode_independent) {
-                finishWithResult(item.packageName, MODE_INDEPENDENT)
+                showNameDialog(item.packageName, MODE_INDEPENDENT, item.name)
             }
             negativeButton(res = R.string.cancel)
         }
     }
 
-    private fun finishWithResult(source: String, mode: String) {
+    /**
+     * Clone name: prefilled with the original app name, editable.
+     * Uniqueness inside the space is enforced by the caller (same name
+     * gets an automatic number suffix), so the field never blocks.
+     */
+    private fun showNameDialog(source: String, mode: String, defaultName: String) {
+        MaterialDialog(this).show {
+            title(res = R.string.clone_name_title)
+            message(res = R.string.clone_name_message)
+            input(
+                hintRes = R.string.clone_name_hint,
+                prefill = defaultName
+            ) { _, input ->
+                val name = input.toString().trim().ifEmpty { defaultName }
+                finishWithResult(source, mode, name)
+            }
+            positiveButton(res = R.string.done)
+            negativeButton(res = R.string.cancel)
+        }
+    }
+
+    private fun finishWithResult(source: String, mode: String, cloneName: String) {
         intent.putExtra("source", source)
         intent.putExtra(EXTRA_MODE, mode)
+        intent.putExtra(EXTRA_NAME, cloneName)
         setResult(Activity.RESULT_OK, intent)
         val imm: InputMethodManager = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         window.peekDecorView()?.run { imm.hideSoftInputFromWindow(windowToken, 0) }
@@ -158,6 +182,8 @@ class ListActivity : BaseActivity() {
     companion object {
         /** Result extra: which clone mode the user picked. */
         const val EXTRA_MODE = "mode"
+        /** Result extra: user-chosen clone name (may be blank for APK files). */
+        const val EXTRA_NAME = "cloneName"
         const val MODE_VIRTUAL = "virtual"
         const val MODE_INDEPENDENT = "independent"
 

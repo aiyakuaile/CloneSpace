@@ -19,6 +19,7 @@ import com.aiyakuaile.clonespace.engine.CloneSpaceCore
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.databinding.ActivityMainBinding
+import com.aiyakuaile.clonespace.util.CloneNaming
 import com.aiyakuaile.clonespace.util.UpdateChecker
 import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
 import com.aiyakuaile.clonespace.util.independent.IndependentStore
@@ -511,6 +512,8 @@ class MainActivity : LoadingActivity() {
                             val userId = data.getIntExtra("userID", 0)
                             val source = data.getStringExtra("source")
                             val mode = data.getStringExtra(ListActivity.EXTRA_MODE)
+                            val desiredName =
+                                data.getStringExtra(ListActivity.EXTRA_NAME)
                             if (source != null) {
                                 val target = fragmentList
                                     .firstOrNull { it.spaceId == userId }
@@ -538,9 +541,37 @@ class MainActivity : LoadingActivity() {
                                         toast(R.string.clone_mode_conflict_virtual)
                                     mode != ListActivity.MODE_INDEPENDENT && hasIndependent ->
                                         toast(R.string.clone_mode_conflict_independent)
-                                    mode == ListActivity.MODE_INDEPENDENT ->
-                                        installIndependent(userId, source, target)
-                                    else -> target?.installApk(source)
+                                    else -> {
+                                        // Clone name: unique inside the
+                                        // space, a duplicate automatically
+                                        // gets a number. Re-adding the
+                                        // same virtual clone keeps its
+                                        // name (one per package per space);
+                                        // independent adds are new copies,
+                                        // so they never exclude themselves.
+                                        val cloneName = CloneNaming.uniqueName(
+                                            this, userId, desiredName,
+                                            excludePackage =
+                                                if (mode == ListActivity
+                                                        .MODE_INDEPENDENT
+                                                ) null else source
+                                        )
+                                        if (cloneName != null &&
+                                            cloneName != desiredName?.trim()
+                                        ) {
+                                            toast(getString(
+                                                R.string.clone_name_adjusted,
+                                                cloneName
+                                            ))
+                                        }
+                                        if (mode == ListActivity.MODE_INDEPENDENT) {
+                                            installIndependent(
+                                                userId, source, target, cloneName
+                                            )
+                                        } else {
+                                            target?.installApk(source, cloneName)
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -557,9 +588,14 @@ class MainActivity : LoadingActivity() {
      * shows up. A brand-new space may have been created by the install,
      * hence scanUser() as well.
      */
-    private fun installIndependent(userId: Int, origPackage: String, target: AppsFragment?) {
+    private fun installIndependent(
+        userId: Int, origPackage: String, target: AppsFragment?,
+        cloneName: String?
+    ) {
         showLoading()
-        IndependentInstaller.install(this, userId, origPackage) { ok, msg ->
+        IndependentInstaller.install(
+            this, userId, origPackage, label = cloneName
+        ) { ok, msg ->
             hideLoading()
             if (isFinishing || isDestroyed) return@install
             toast(

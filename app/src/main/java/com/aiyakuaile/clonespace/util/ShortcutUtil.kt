@@ -52,7 +52,13 @@ object ShortcutUtil {
                 hintRes = R.string.shortcut_name,
                 prefill = labelName
             ) { _, input ->
-                val label = input.toString().trim().ifEmpty { labelName }
+                // Renaming through the shortcut keeps the space-wide
+                // uniqueness rule: a duplicate gets a number suffix.
+                val label = CloneNaming.uniqueName(
+                    context, userID,
+                    input.toString().trim().ifEmpty { labelName },
+                    excludePackage = info.packageName
+                ) ?: labelName
                 // Persist as the clone's desktop display name: home grid
                 // and recents card read the same name.
                 CloneDisplayName.set(context, userID, info.packageName, label)

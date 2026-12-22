@@ -11,6 +11,7 @@ import android.widget.Toast;
 
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 import com.aiyakuaile.clonespace.engine.entity.pm.InstallResult;
+import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName;
 
 /**
  * Launcher entry of a generated shell clone. Ensures the original app is
@@ -36,6 +37,12 @@ public class ShellActivity extends Activity {
         splash.setGravity(Gravity.CENTER);
         setContentView(splash);
 
+        if (config.hasTarget() && config.label != null && !config.label.isEmpty()) {
+            // Seed the clone name into this shell's own store so the
+            // recents task card (guest process, virtual user 0) shows
+            // the same name as the desktop icon and home card.
+            CloneDisplayName.set(this, VIRTUAL_USER_ID, config.origPackage, config.label);
+        }
         if (!config.hasTarget()) {
             toast("分身配置缺失，请在分身空间中重新生成");
             finish();

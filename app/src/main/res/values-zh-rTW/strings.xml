@@ -93,6 +93,10 @@
     <string name="clone_mode_conflict_independent">該應用在此空間已有獨立包，請先解除安裝後再新增虛擬化分身。</string>
     <string name="independent_badge">獨立</string>
     <string name="independent_instance_name">%1$s %2$d</string>
+    <string name="clone_name_title">分身名稱</string>
+    <string name="clone_name_hint">分身名稱</string>
+    <string name="clone_name_message">顯示在首頁卡片、桌面和任務卡上。同空間已有同名時自動加序號。</string>
+    <string name="clone_name_adjusted">同空間已有同名，已自動改為 %s</string>
     <string name="independent_install_done">獨立分身已安裝</string>
     <string name="independent_install_failed">獨立安裝失敗</string>
     <string name="independent_badge_update">可更新</string>
