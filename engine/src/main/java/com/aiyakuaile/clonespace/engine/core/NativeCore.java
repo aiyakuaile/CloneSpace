@@ -1,6 +1,7 @@
 package com.aiyakuaile.clonespace.engine.core;
 
 
+import android.os.Binder;
 import android.os.Process;
 import android.util.Log;
 
@@ -42,30 +43,94 @@ public class NativeCore {
     public static native boolean disableResourceLoading();
 
 
+    // pid -> virtual uid cache for dynamic calling-uid resolution.
+    // Short TTL: pids can be reused after a guest dies.
+    private static final java.util.concurrent.ConcurrentHashMap<Integer, long[]>
+            CALLING_UID_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ThreadLocal<Boolean> RESOLVING_CALLING_UID =
+            new ThreadLocal<>();
+    private static final java.util.Set<Integer> CALLING_UID_CRUMBED =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<Integer>());
+
+    /**
+     * Resolve the binder caller's virtual uid from its pid.
+     *
+     * Every guest process really runs under the host/shell uid, so the
+     * raw calling uid is identical for YouTube, GMS, vending, ... The
+     * old code answered the static callingBUid captured when THIS
+     * process was spawned (whoever first bound/started it -- e.g. the
+     * shell prewarm or GMS itself), so GMS validating a YouTube
+     * connection via Binder.getCallingUid() saw a uid that did not
+     * match YouTube's virtual uid and could reject the connection as
+     * an invalid client, while the client library then self-finished.
+     * The calling pid is exact per transaction; map it through the
+     * server's process records instead. Guest processes only: server
+     * and host processes keep the previous behaviour.
+     */
+    private static int resolveCallingBUidByPid() {
+        try {
+            if (Boolean.TRUE.equals(RESOLVING_CALLING_UID.get())) return -1;
+            int callingPid = Binder.getCallingPid();
+            if (callingPid <= 0) return -1;
+            if (callingPid == Process.myPid()) {
+                int own = BActivityThread.getBAppId();
+                return own > 0 ? own : -1;
+            }
+            long now = System.currentTimeMillis();
+            long[] cached = CALLING_UID_CACHE.get(callingPid);
+            if (cached != null && now - cached[1] < 2000L) {
+                return (int) cached[0];
+            }
+            RESOLVING_CALLING_UID.set(Boolean.TRUE);
+            int buid;
+            try {
+                buid = CloneSpaceCore.getBPackageManager().getBUidByPid(callingPid);
+            } finally {
+                RESOLVING_CALLING_UID.remove();
+            }
+            // Cache negatives too: host/system pids are not guests and
+            // must not turn every getCallingUid into an IPC.
+            CALLING_UID_CACHE.put(callingPid, new long[]{buid, now});
+            if (buid > 0) {
+                if (CALLING_UID_CRUMBED.add(callingPid)) {
+                    try {
+                        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                                "avail getCallingUid pid=" + callingPid
+                                        + " -> virtual uid " + buid);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            return buid;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
     @Keep
     public static int getCallingUid(int origCallingUid) {
         try {
-            
             if (origCallingUid > 0 && origCallingUid < Process.FIRST_APPLICATION_UID)
                 return origCallingUid;
-            
+
             if (origCallingUid > Process.LAST_APPLICATION_UID)
                 return origCallingUid;
 
             if (origCallingUid == CloneSpaceCore.getHostUid()) {
-                
                 String appPackageName = CloneSpaceCore.getAppPackageName();
-                if (appPackageName != null && appPackageName.equals("com.google.android.gms")){
-                    
-                }
-                
-                
-                
-                if (appPackageName != null && appPackageName.equals("com.google.android.webview")){
+                if (appPackageName != null
+                        && appPackageName.equals("com.google.android.webview")) {
                     return Process.myUid();
                 }
-                
-                
+
+                // Exact per-transaction caller identity (guest only).
+                if (appPackageName != null) {
+                    int dynamic = resolveCallingBUidByPid();
+                    if (dynamic > 0 && dynamic < Process.LAST_APPLICATION_UID) {
+                        return dynamic;
+                    }
+                }
+
                 try {
                     int callingBUid = CloneSpaceCore.getCallingBUid();
                     if (callingBUid > 0 && callingBUid < Process.LAST_APPLICATION_UID) {
@@ -74,35 +139,28 @@ public class NativeCore {
                 } catch (Exception e) {
                     Log.w(TAG, "Error getting calling BUid: " + e.getMessage());
                 }
-                
-                
+
                 try {
                     StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
                     for (StackTraceElement element : stackTrace) {
                         String className = element.getClassName();
                         String methodName = element.getMethodName();
-                        
-                        
                         if ((className.contains("Settings") || className.contains("FeatureFlag")) &&
-                            (methodName.contains("getString") || methodName.contains("getInt") || 
+                            (methodName.contains("getString") || methodName.contains("getInt") ||
                              methodName.contains("getLong") || methodName.contains("getFloat"))) {
-                            
                             Log.d(TAG, "System settings access detected, using system UID to prevent mismatch");
-                            
-                            return Process.SYSTEM_UID; 
+                            return Process.SYSTEM_UID;
                         }
                     }
                 } catch (Exception e) {
                     Log.w(TAG, "Error analyzing stack trace for UID resolution: " + e.getMessage());
                 }
-                
-                
+
                 return CloneSpaceCore.getHostUid();
             }
             return origCallingUid;
         } catch (Exception e) {
             Log.e(TAG, "Error in getCallingUid: " + e.getMessage());
-            
             return Process.myUid();
         }
     }

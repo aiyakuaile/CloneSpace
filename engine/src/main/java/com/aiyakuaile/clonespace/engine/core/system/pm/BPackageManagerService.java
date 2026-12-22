@@ -649,6 +649,27 @@ public class BPackageManagerService extends IBPackageManagerService.Stub impleme
         }
     }
 
+    @Override
+    public int getBUidByPid(int pid) throws RemoteException {
+        // Resolve a real guest pid to its virtual uid. Binder callers in
+        // a guest process all share the host/shell real uid, so the
+        // callee (e.g. GMS validating a YouTube connection) can only
+        // tell callers apart by pid. Record pids are captured once at
+        // spawn via a running-process scan and can be stale/zero, so
+        // refresh them from the stub process names on a miss.
+        if (pid <= 0) return -1;
+        ProcessRecord record = BProcessManagerService.get().findProcessByPid(pid);
+        if (record == null) {
+            BProcessManagerService.get().refreshProcessPids();
+            record = BProcessManagerService.get().findProcessByPid(pid);
+        }
+        // PackageInfo uid is the bare appId (10001...), not the
+        // userId-qualified buid; answer in the same space.
+        return record != null
+                ? BUserHandle.getAppId(record.buid)
+                : -1;
+    }
+
     private InstallResult installPackageAsUserLocked(String file, InstallOption option, int userId) {
         long l = System.currentTimeMillis();
         InstallResult result = new InstallResult();

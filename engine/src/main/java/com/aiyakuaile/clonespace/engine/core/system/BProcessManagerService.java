@@ -341,6 +341,30 @@ public class BProcessManagerService implements ISystemService {
         }
     }
 
+    /** Re-scan running stub processes and refresh record pids. */
+    public void refreshProcessPids() {
+        try {
+            ActivityManager manager = (ActivityManager) CloneSpaceCore.getContext()
+                    .getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null) return;
+            List<ActivityManager.RunningAppProcessInfo> running =
+                    manager.getRunningAppProcesses();
+            if (running == null) return;
+            synchronized (mPidsSelfLocked) {
+                for (ProcessRecord record : mPidsSelfLocked) {
+                    String stubName = ProxyManifest.getProcessName(record.bpid);
+                    for (ActivityManager.RunningAppProcessInfo info : running) {
+                        if (stubName.equals(info.processName)) {
+                            record.pid = info.pid;
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static String getProcessName(Context context, int pid) {
         String processName = null;
         ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
