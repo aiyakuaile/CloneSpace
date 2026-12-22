@@ -133,9 +133,9 @@ tasks.register("copyShellTemplate", Copy) {
     dependsOn(":shell:assembleRelease")
     from(project(":shell").layout.buildDirectory.file("outputs/apk/release/shell-release.apk"))
     into(shellAssetsDir)
-    rename { "shell_template.apk" }
+    rename { "shell_template.bin" }
     doLast {
-        def template = new File(shellAssetsDir, "shell_template.apk")
+        def template = new File(shellAssetsDir, "shell_template.bin")
         if (!template.isFile() || template.length() == 0) {
             throw new GradleException(
                 "shell template missing after copy: ${template} " +

@@ -82,6 +82,17 @@ jobs:
             echo "::error::$line"
           done || true
 
+      - name: Verify shell template embedded
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          for apk in app/build/outputs/apk/release/*.apk; do
+            unzip -l "$apk" | grep -q "assets/shell_template.bin" || {
+              echo "::error::shell_template.bin missing from $apk"
+              unzip -l "$apk" | grep assets/ || true
+              exit 1
+            }
+          done
+
       - name: Verify release signature
         if: startsWith(github.ref, 'refs/tags/v')
         run: |

@@ -51,7 +51,7 @@ object IndependentInstaller {
     private const val INSTALL_TIMEOUT_MINUTES = 10L
     private const val ACTION_PREFIX =
         "com.aiyakuaile.clonespace.action.INDEPENDENT_INSTALL."
-    private const val SHELL_TEMPLATE_ASSET = "shell_template.apk"
+    private const val SHELL_TEMPLATE_ASSET = "shell_template.bin"
     private const val SHELL_TEMPLATE_PACKAGE = "com.aiyakuaile.clonespace.shell"
     private const val SHELL_CONFIG_ENTRY = "assets/shell_config.json"
 
@@ -145,7 +145,7 @@ object IndependentInstaller {
         workDir.deleteRecursively()
         workDir.mkdirs()
         try {
-            val template = File(workDir, "shell_template.apk")
+            val template = File(workDir, "shell_template.bin")
             ctx.assets.open(SHELL_TEMPLATE_ASSET).use { input ->
                 template.outputStream().use { input.copyTo(it) }
             }
