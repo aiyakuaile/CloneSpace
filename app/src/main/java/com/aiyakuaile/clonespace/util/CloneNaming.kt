@@ -53,6 +53,15 @@ object CloneNaming {
         excludeInstance: Int
     ): Set<String> {
         val names = mutableSetOf<String>()
+        // A shell uninstalled from the desktop frees its name too:
+        // prune stale records (and their stored names) before reading
+        // the stored-name set below, or the dead name would still
+        // force a " 2" suffix on the next clone.
+        try {
+            IndependentStore.pruneUninstalled(ctx)
+        } catch (e: Exception) {
+            Log.w(TAG, "pruneUninstalled failed: ${e.message}")
+        }
         // Stored names cover clones whose original app is gone, plus
         // names reserved by a creation still in flight.
         try {

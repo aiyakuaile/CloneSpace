@@ -275,6 +275,10 @@ class AppsFragment : Fragment() {
      * cards stay distinguishable (the shell's desktop label does the
      * same, so no suffix is added when the name already came from the
      * shell package).
+     *
+     * Listing reconciles against PackageManager: a shell uninstalled
+     * from the desktop has its record pruned here, so its card
+     * disappears on this home refresh instead of lingering.
      */
     private fun independentApps(): List<AppInfo> {
         val instances = try {

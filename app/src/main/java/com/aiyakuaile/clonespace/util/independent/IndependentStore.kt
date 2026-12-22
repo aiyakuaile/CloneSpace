@@ -3,6 +3,7 @@ package com.aiyakuaile.clonespace.util.independent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
+import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
 import java.security.MessageDigest
 
 /**
@@ -22,6 +23,15 @@ import java.security.MessageDigest
  * store only remembers which instances exist and at which versionCode,
  * so the UI can list/badge them without scanning every installed
  * package.
+ *
+ * A shell can also be uninstalled from the desktop / system settings,
+ * behind the host's back. Listing therefore reconciles records against
+ * PackageManager first ([pruneUninstalled]): a record whose shell
+ * package is gone is dropped together with its custom name, so the
+ * home card, space counts and name-uniqueness checks never keep
+ * showing a copy that no longer exists. The home grid and counts
+ * refresh on host start / return to foreground, which is when the
+ * reconciliation runs.
  */
 object IndependentStore {
 
@@ -76,8 +86,8 @@ object IndependentStore {
     /**
      * True when at least one independent instance of [orig] exists for
      * space [userId] and is actually present on the device. A record
-     * whose package was uninstalled behind our back does not count (the
-     * stale record is left for [remove]/reinstall to clean up).
+     * whose package was uninstalled behind our back does not count and
+     * is pruned by the listing below.
      * Conversely, an installed instance-1 copy whose record was lost
      * (e.g. process death between the system installer's success and
      * [record]) self-heals: the record is rewritten from the installed
@@ -104,17 +114,15 @@ object IndependentStore {
 
     /**
      * Smallest instance number free for a new copy of [orig] in
-     * [userId]. A number is taken when a record exists for it (even if
-     * the shell was uninstalled behind our back — the stale card is
-     * the user's to remove, and reusing its number would resurrect
-     * that card pointing at the new copy), when the candidate package
-     * is installed without a record (orphaned shell: reinstalling over
-     * it would adopt its data), or when the candidate package name
-     * collides with another recorded instance's name (possible when an
-     * original package itself starts with an `i<n>.`/`h<hex>` segment).
-     * A fully uninstalled instance (record removed, package gone) frees
-     * its number: the system cleared its data on uninstall, so reuse
-     * cannot mix data.
+     * [userId]. A number is taken when a present instance holds it,
+     * when the candidate package is installed without a record
+     * (orphaned shell: reinstalling over it would adopt its data), or
+     * when the candidate package name collides with another recorded
+     * instance's name (possible when an original package itself starts
+     * with an `i<n>.`/`h<hex>` segment). An instance whose shell was
+     * uninstalled behind our back is pruned by the listing below and
+     * frees its number: the system cleared its data on uninstall, so
+     * reuse cannot mix data.
      */
     fun allocateInstance(ctx: Context, userId: Int, orig: String): Int {
         val all = listAllInstances(ctx)
@@ -149,12 +157,58 @@ object IndependentStore {
         prefs(ctx).edit().remove(key(userId, orig, instance)).apply()
     }
 
-    /** Every recorded instance in space [userId], by original then number. */
+    /**
+     * Drop records whose shell package is no longer installed (the
+     * user uninstalled the desktop shell outside the host), together
+     * with their custom names, and return the pruned instances. Only
+     * a definitive PackageManager "not found" prunes: any other
+     * lookup failure propagates, so a transient error can never
+     * delete a live copy's card. A disabled-but-installed shell still
+     * resolves and keeps its card.
+     */
+    fun pruneUninstalled(ctx: Context): List<Instance> = reconcile(ctx).second
+
+    /**
+     * Every instance in space [userId] whose shell is still installed,
+     * by original then number. Stale records are pruned first (see
+     * [pruneUninstalled]), so callers listing cards/counts on host
+     * start or home refresh never see an uninstalled shell.
+     */
     fun listInstances(ctx: Context, userId: Int): List<Instance> =
         listAllInstances(ctx).filter { it.userId == userId }
 
-    /** Every recorded instance across all spaces. */
-    fun listAllInstances(ctx: Context): List<Instance> =
+    /** Every still-installed instance across all spaces (prunes stale). */
+    fun listAllInstances(ctx: Context): List<Instance> = reconcile(ctx).first
+
+    /** Split records into (still installed, pruned as uninstalled). */
+    private fun reconcile(ctx: Context): Pair<List<Instance>, List<Instance>> {
+        val recorded = recordedInstances(ctx)
+        if (recorded.isEmpty()) return emptyList<Instance>() to emptyList()
+        val (present, missing) = recorded.partition {
+            installedVersionCode(ctx, it.packageName) != null
+        }
+        if (missing.isNotEmpty()) {
+            val editor = prefs(ctx).edit()
+            for (instance in missing) {
+                editor.remove(key(instance.userId, instance.orig, instance.instance))
+            }
+            editor.apply()
+            for (instance in missing) {
+                Log.i(TAG, "pruning uninstalled shell ${instance.packageName}")
+                try {
+                    CloneDisplayName.clear(
+                        ctx, instance.userId, instance.orig, instance.instance
+                    )
+                } catch (e: Exception) {
+                    Log.w(TAG, "clearing pruned name failed: ${e.message}")
+                }
+            }
+        }
+        return present to missing
+    }
+
+    /** Raw records, without checking the shells still exist. */
+    private fun recordedInstances(ctx: Context): List<Instance> =
         prefs(ctx).all.keys.mapNotNull { parseKey(it) }
             .sortedWith(compareBy({ it.userId }, { it.orig }, { it.instance }))
 
