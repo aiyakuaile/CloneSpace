@@ -109,7 +109,8 @@ class GmsServicesActivity : LoadingActivity() {
                     .clipIconToRoundedSquare(binding.icon, 14f)
             }
             override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
-                binding.icon.setImageDrawable(item.icon)
+                com.aiyakuaile.clonespace.view.apps.AppsAdapter
+                    .bindUniformIcon(binding.icon, item.icon, 14f)
                 binding.name.text = item.name
                 binding.packageName.text = item.packageName
                 binding.cornerLabel.visibility = View.INVISIBLE

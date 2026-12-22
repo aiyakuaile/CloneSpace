@@ -1,6 +1,10 @@
 package com.aiyakuaile.clonespace.view.apps
 
 import android.graphics.Outline
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
@@ -15,7 +19,6 @@ import com.aiyakuaile.clonespace.util.independent.IndependentStore
 import android.util.Log
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.Color
 import android.view.ViewTreeObserver
@@ -31,7 +34,6 @@ class AppsAdapter(
     
     companion object {
         private const val TAG = "AppsAdapter"
-        private const val MAX_ICON_SIZE = 96 
         private val DEFAULT_ICON_COLOR = Color.parseColor("#CCCCCC")
         /** Sentinel for the trailing GMS services group tile. */
         const val GMS_GROUP_PACKAGE = "__gms_group__"
@@ -53,6 +55,137 @@ class AppsAdapter(
                 }
             }
             icon.clipToOutline = true
+        }
+
+        /**
+         * Bind an app icon normalized to one uniform rounded square.
+         *
+         * Why not just clipToOutline on the raw drawable: the clip
+         * only cuts the ImageView's own edge, but icon artwork does
+         * not all reach that edge. Adaptive icons (YouTube) draw
+         * edge-to-edge, so the clip rounds them; legacy bitmap
+         * icons (QQ Music, Quark) carry transparent margins and a
+         * baked-in sharp-cornered square inside the frame, so the
+         * clip never touches the visible square and it stays
+         * smaller and square-cornered next to rounded neighbours;
+         * glyph-only icons (the GMS tile) have no square at all.
+         *
+         * Normalization renders every drawable the same way:
+         * rasterize, trim the transparent margin to the artwork's
+         * opaque bounding box, scale that box to fill the square
+         * (contain only for extreme aspect ratios, so wide logos
+         * are not cropped), lay it on a white plate where the
+         * artwork itself is transparent (the launcher treatment
+         * for legacy icons), and clip to the same 25% corner
+         * radius every icon size here already used (16/64, 14/56,
+         * 13/52, 11/44 dp). Result: same size, same rounded
+         * corners, whatever the source icon type.
+         */
+        fun bindUniformIcon(
+            icon: ImageView, drawable: Drawable?, radiusDp: Float = 16f
+        ) {
+            clipIconToRoundedSquare(icon, radiusDp)
+            if (drawable == null) {
+                icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
+                return
+            }
+            try {
+                icon.setImageBitmap(uniformIconBitmap(drawable))
+            } catch (e: Exception) {
+                Log.w(TAG, "uniform icon render failed: ${e.message}")
+                icon.setImageDrawable(drawable)
+            }
+        }
+
+        private val uniformIconCache: MutableMap<Drawable, Bitmap> =
+            java.util.Collections.synchronizedMap(
+                java.util.WeakHashMap<Drawable, Bitmap>()
+            )
+
+        private fun uniformIconBitmap(drawable: Drawable): Bitmap {
+            uniformIconCache[drawable]?.let { return it }
+            val rendered = renderUniformIcon(drawable)
+            uniformIconCache[drawable] = rendered
+            return rendered
+        }
+
+        private fun renderUniformIcon(drawable: Drawable): Bitmap {
+            val srcSize = 256
+            val raw = Bitmap.createBitmap(
+                srcSize, srcSize, Bitmap.Config.ARGB_8888
+            )
+            // Draw a copy so setBounds never mutates a drawable
+            // another view is showing.
+            val copy = drawable.constantState?.newDrawable()?.mutate()
+                ?: drawable
+            copy.setBounds(0, 0, srcSize, srcSize)
+            copy.draw(Canvas(raw))
+
+            val pixels = IntArray(srcSize * srcSize)
+            raw.getPixels(pixels, 0, srcSize, 0, 0, srcSize, srcSize)
+            // Opaque-core bounding box. The high threshold first
+            // ignores soft drop shadows legacy icons bake around
+            // their square; fall back for genuinely translucent
+            // artwork.
+            var bounds: Rect? = null
+            for (threshold in intArrayOf(128, 16)) {
+                var left = srcSize
+                var top = srcSize
+                var right = -1
+                var bottom = -1
+                for (y in 0 until srcSize) {
+                    val row = y * srcSize
+                    for (x in 0 until srcSize) {
+                        if (Color.alpha(pixels[row + x]) > threshold) {
+                            if (x < left) left = x
+                            if (x > right) right = x
+                            if (y < top) top = y
+                            if (y > bottom) bottom = y
+                        }
+                    }
+                }
+                if (right >= left && bottom >= top) {
+                    bounds = Rect(left, top, right + 1, bottom + 1)
+                    break
+                }
+            }
+            val src = bounds ?: Rect(0, 0, srcSize, srcSize)
+
+            val outSize = 192
+            val out = Bitmap.createBitmap(
+                outSize, outSize, Bitmap.Config.ARGB_8888
+            )
+            val canvas = Canvas(out)
+            val radius = outSize * 0.25f
+            val clip = Path().apply {
+                addRoundRect(
+                    RectF(0f, 0f, outSize.toFloat(), outSize.toFloat()),
+                    radius, radius, Path.Direction.CW
+                )
+            }
+            canvas.clipPath(clip)
+            canvas.drawColor(Color.WHITE)
+            val cover = maxOf(
+                outSize.toFloat() / src.width(),
+                outSize.toFloat() / src.height()
+            )
+            val contain = minOf(
+                outSize.toFloat() / src.width(),
+                outSize.toFloat() / src.height()
+            )
+            val aspect = maxOf(src.width(), src.height()).toFloat() /
+                minOf(src.width(), src.height()).toFloat()
+            val scale = if (aspect <= 1.25f) cover else contain
+            val dstW = src.width() * scale
+            val dstH = src.height() * scale
+            val dstLeft = (outSize - dstW) / 2f
+            val dstTop = (outSize - dstH) / 2f
+            canvas.drawBitmap(
+                raw, src,
+                RectF(dstLeft, dstTop, dstLeft + dstW, dstTop + dstH),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+            return out
         }
 
         /**
@@ -163,8 +296,12 @@ class AppsAdapter(
                 if (item.packageName == GMS_GROUP_PACKAGE) {
                     // Group tile: GMS glyph; tapping opens the services
                     // list directly (no action sheet for the group).
-                    binding.icon.setImageResource(R.drawable.ic_set_gms)
-                    binding.icon.setPadding(0, 0, 0, 0)
+                    bindUniformIcon(
+                        binding.icon,
+                        androidx.core.content.ContextCompat.getDrawable(
+                            binding.root.context, R.drawable.ic_set_gms
+                        )
+                    )
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
                     binding.icon.setPadding(0, 0, 0, 0)
@@ -183,58 +320,18 @@ class AppsAdapter(
 
         private fun setIconSafely(icon: Drawable?, packageName: String) {
             try {
-                if (icon != null) {
-                    
-                    val optimizedIcon = optimizeIcon(icon)
-                    binding.icon.setImageDrawable(optimizedIcon)
-                    currentIcon = optimizedIcon
-                } else {
-                    
-                    binding.icon.setImageDrawable(createDefaultIcon())
-                    currentIcon = null
-                }
+                bindUniformIcon(binding.icon, icon)
+                currentIcon = icon
             } catch (e: Exception) {
                 Log.w(TAG, "Failed to set icon for $packageName: ${e.message}")
-                binding.icon.setImageDrawable(createDefaultIcon())
+                bindUniformIcon(binding.icon, null)
                 currentIcon = null
-            }
-        }
-
-        private fun optimizeIcon(icon: Drawable): Drawable {
-            return try {
-                
-                if (icon is BitmapDrawable) {
-                    val bitmap = icon.bitmap
-                    if (bitmap.width > MAX_ICON_SIZE || bitmap.height > MAX_ICON_SIZE) {
-                        
-                        val scaledBitmap = Bitmap.createScaledBitmap(
-                            bitmap, MAX_ICON_SIZE, MAX_ICON_SIZE, true
-                        )
-                        BitmapDrawable(itemView.resources, scaledBitmap)
-                    } else {
-                        icon
-                    }
-                } else {
-                    icon
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Error optimizing icon: ${e.message}")
-                icon
-            }
-        }
-
-        private fun createDefaultIcon(): Drawable {
-            return try {
-                ColorDrawable(DEFAULT_ICON_COLOR)
-            } catch (e: Exception) {
-                Log.w(TAG, "Error creating default icon: ${e.message}")
-                ColorDrawable(Color.GRAY)
             }
         }
 
         private fun setSafeDefaults() {
             try {
-                binding.icon.setImageDrawable(createDefaultIcon())
+                bindUniformIcon(binding.icon, null)
                 binding.name.text = binding.root.context.getString(R.string.unknown_app)
                 binding.independentBadge.visibility = View.GONE
             } catch (e: Exception) {
@@ -259,7 +356,7 @@ class AppsAdapter(
         override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
             try {
                 binding.icon.setPadding(0, 0, 0, 0)
-                binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
+                bindUniformIcon(binding.icon, null)
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindModeBadge(binding.independentBadge, userId, item)
                 if (item.packageName == GMS_GROUP_PACKAGE) {

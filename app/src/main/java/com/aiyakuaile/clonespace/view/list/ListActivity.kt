@@ -137,8 +137,7 @@ class ListActivity : BaseActivity() {
         val content = layoutInflater.inflate(R.layout.dialog_create_clone, null)
         content.findViewById<android.widget.ImageView>(R.id.createIcon).also {
             com.aiyakuaile.clonespace.view.apps.AppsAdapter
-                .clipIconToRoundedSquare(it, 11f)
-            it.setImageDrawable(icon)
+                .bindUniformIcon(it, icon, 11f)
         }
         content.findViewById<android.widget.TextView>(R.id.createTitle).text =
             if (defaultName.isNotEmpty()) {

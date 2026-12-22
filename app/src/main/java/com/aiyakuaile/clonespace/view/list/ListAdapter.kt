@@ -25,7 +25,7 @@ class ListAdapter : RVHolderFactory() {
             AppsAdapter.clipIconToRoundedSquare(binding.icon, 14f)
         }
         override fun setContent(item: InstalledAppBean, isSelected: Boolean, payload: Any?) {
-            binding.icon.setImageDrawable(item.icon)
+            AppsAdapter.bindUniformIcon(binding.icon, item.icon, 14f)
             binding.name.text = item.name
             binding.packageName.text = item.packageName
             binding.cornerLabel.visibility = if (item.isInstall) {
