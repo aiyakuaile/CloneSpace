@@ -126,8 +126,10 @@ object IndependentInstaller {
         // Clone name chosen at creation is the shell's desktop label;
         // shell updates (no label passed) reuse the stored name. Legacy
         // copies without one keep original label + 分身 (+ number).
-        val label = requestedLabel?.trim()?.takeIf { it.isNotEmpty() }
-            ?: CloneDisplayName.get(ctx, userId, origPackage, instance)
+        val storedLabel = CloneDisplayName.get(ctx, userId, origPackage, instance)
+        val chosenLabel = requestedLabel?.trim()?.takeIf { it.isNotEmpty() }
+            ?: storedLabel
+        val label = chosenLabel
             ?: (pm.getApplicationLabel(appInfo).toString()
                 .ifBlank { origPackage } + "分身" +
                 if (instance >= 2) instance.toString() else "")
@@ -193,8 +195,14 @@ object IndependentInstaller {
                 // it against the current host, not the original app.
                 val hostVersion = pm.getPackageInfo(ctx.packageName, 0).longVersionCode
                 IndependentStore.record(ctx, userId, origPackage, instance, hostVersion)
-                // Home card reads the same name the shell shows on desktop.
-                CloneDisplayName.set(ctx, userId, origPackage, instance, label)
+                // Home card reads the same name the shell shows on
+                // desktop. The legacy fallback label (original + 分身)
+                // is not persisted: legacy home cards never showed it,
+                // and storing it on a shell update would rename the
+                // card (possibly onto another clone's name).
+                if (chosenLabel != null) {
+                    CloneDisplayName.set(ctx, userId, origPackage, instance, label)
+                }
                 Log.i(TAG, "shell clone installed: $newPackage")
             }
             return success to message

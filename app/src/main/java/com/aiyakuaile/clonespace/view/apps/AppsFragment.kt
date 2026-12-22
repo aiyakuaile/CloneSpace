@@ -332,6 +332,9 @@ class AppsFragment : Fragment() {
                 toast(R.string.start_fail)
                 return
             }
+            // Direct task switch like virtual clones: without this the
+            // host page slides out (in-app transition) over the shell.
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
             startActivity(intent)
         } catch (e: Exception) {
             Log.e(TAG, "Error launching independent app: ${e.message}")

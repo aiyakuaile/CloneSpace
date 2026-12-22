@@ -102,15 +102,31 @@ object CloneNaming {
                 val stored = CloneDisplayName.get(
                     ctx, userId, instance.orig, instance.instance
                 )
-                val shown = stored ?: try {
-                    val label = pm.getApplicationLabel(
-                        pm.getApplicationInfo(instance.orig, 0)
-                    ).toString()
-                    if (instance.instance >= 2) "$label ${instance.instance}" else label
-                } catch (e: Exception) {
-                    instance.orig
+                if (stored != null) {
+                    if (stored.isNotBlank()) names.add(stored.trim())
+                } else {
+                    try {
+                        val label = pm.getApplicationLabel(
+                            pm.getApplicationInfo(instance.orig, 0)
+                        ).toString()
+                        // Legacy copy: home card shows the plain label
+                        // (+ number), desktop shell shows label + 分身
+                        // (+ number). Both are taken.
+                        names.add(
+                            if (instance.instance >= 2) {
+                                "$label ${instance.instance}"
+                            } else label
+                        )
+                        names.add(
+                            label + "分身" +
+                                if (instance.instance >= 2) {
+                                    instance.instance.toString()
+                                } else ""
+                        )
+                    } catch (e: Exception) {
+                        names.add(instance.orig)
+                    }
                 }
-                if (shown.isNotBlank()) names.add(shown.trim())
             }
         } catch (e: Exception) {
             Log.w(TAG, "independent name scan failed: ${e.message}")
