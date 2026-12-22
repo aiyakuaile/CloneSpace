@@ -52,6 +52,34 @@ public class GmsCore {
         return GOOGLE_APP.contains(str) || GOOGLE_SERVICE.contains(str);
     }
 
+    /**
+     * Whether a target app needs Google Play services present in its
+     * virtual space to run. Google apps (YouTube etc.) always do;
+     * third-party apps built against Play services declare the
+     * {@code com.google.android.gms.version} meta-data (added by the
+     * Play services client library manifest merger). Domestic apps
+     * without either marker are left alone, so no GMS is installed
+     * for them.
+     */
+    public static boolean targetNeedsGms(String packageName) {
+        if (packageName == null || packageName.isEmpty()) {
+            return false;
+        }
+        if (isGoogleAppOrService(packageName)
+                || packageName.startsWith("com.google.")) {
+            return true;
+        }
+        try {
+            ApplicationInfo ai = CloneSpaceCore.getPackageManager()
+                    .getApplicationInfo(packageName,
+                            PackageManager.GET_META_DATA);
+            return ai.metaData != null
+                    && ai.metaData.containsKey("com.google.android.gms.version");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     // Core packages YouTube/GoogleApiAvailability actually checks. Optional
     // packages failing must not roll back the whole GMS environment.
     private static final String[] CORE_PACKAGES = {GMS_PKG, GSF_PKG, VENDING_PKG};

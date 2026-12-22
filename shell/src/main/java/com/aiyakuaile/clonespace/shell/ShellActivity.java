@@ -14,6 +14,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
+import com.aiyakuaile.clonespace.engine.core.GmsCore;
 import com.aiyakuaile.clonespace.engine.entity.pm.InstallResult;
 import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName;
 
@@ -107,6 +108,10 @@ public class ShellActivity extends Activity {
                 // Backed out during virtual install: do not launch.
                 return;
             }
+            ensureGmsIfNeeded(core, orig);
+            if (userCancelled) {
+                return;
+            }
             boolean launched = core.launchApk(orig, VIRTUAL_USER_ID);
             if (!launched) {
                 if (!userCancelled) {
@@ -131,6 +136,55 @@ public class ShellActivity extends Activity {
                     finish();
                 });
             }
+        }
+    }
+
+    /**
+     * A shell's virtual space starts empty: unlike a host space it
+     * has no settings GMS switch, so nothing ever installed Google
+     * Play services into it. A Google app (YouTube) launched there
+     * finds no GMS and reports "device not compatible with Google
+     * Play services" even though the device itself has it. When the
+     * target needs GMS, virtual-install the GMS core into this shell
+     * before launching. Checked on every launch, so shells created
+     * before this fix heal themselves once updated. Domestic apps
+     * without a GMS marker skip this entirely. Failures only warn:
+     * some GMS-marked apps degrade gracefully without it, so the
+     * launch still proceeds.
+     */
+    private void ensureGmsIfNeeded(CloneSpaceCore core, String orig) {
+        try {
+            // Whole core, not just gms: a partial earlier install
+            // (gsf/vending missing) must heal too. installGApps
+            // skips packages already present.
+            if (!GmsCore.targetNeedsGms(orig)
+                    || (core.isInstallGms(VIRTUAL_USER_ID)
+                            && core.isInstalled(GmsCore.GSF_PKG, VIRTUAL_USER_ID)
+                            && core.isInstalled(GmsCore.VENDING_PKG, VIRTUAL_USER_ID))) {
+                return;
+            }
+            if (!core.isSupportGms()) {
+                Log.w(TAG, orig + " needs GMS but host GMS missing/disabled");
+                if (!userCancelled) {
+                    runOnUiThread(() -> toast(
+                            "此应用需要 Google Play 服务，但设备未启用，"
+                                    + "请在系统设置中启用后重试"));
+                }
+                return;
+            }
+            Log.i(TAG, "installing GMS core into shell for " + orig);
+            InstallResult result = core.installGms(VIRTUAL_USER_ID);
+            if (result == null || !result.success) {
+                String msg = result != null && result.msg != null
+                        ? result.msg : "unknown";
+                Log.e(TAG, "GMS virtual install failed: " + msg);
+                if (!userCancelled) {
+                    runOnUiThread(() -> toast(
+                            "Google Play 服务初始化失败：" + msg));
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "ensure GMS failed for " + orig, e);
         }
     }
 
