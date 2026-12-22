@@ -103,6 +103,11 @@ class GmsServicesActivity : LoadingActivity() {
 
         class VH(itemView: View, private val userId: Int) : RVHolder<AppInfo>(itemView) {
             private val binding = ItemPackageBinding.bind(itemView)
+
+            init {
+                com.aiyakuaile.clonespace.view.apps.AppsAdapter
+                    .clipIconToRoundedSquare(binding.icon, 14f)
+            }
             override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
                 binding.icon.setImageDrawable(item.icon)
                 binding.name.text = item.name

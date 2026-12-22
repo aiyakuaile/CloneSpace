@@ -42,8 +42,8 @@ class AppsAdapter(
          * corner clip: no backdrop colour, stroke or inner padding
          * is added behind/around the app's own artwork.
          */
-        fun clipIconToRoundedSquare(icon: ImageView) {
-            val radius = 16f * icon.resources.displayMetrics.density
+        fun clipIconToRoundedSquare(icon: ImageView, radiusDp: Float = 16f) {
+            val radius = radiusDp * icon.resources.displayMetrics.density
             icon.background = null
             icon.setPadding(0, 0, 0, 0)
             icon.scaleType = ImageView.ScaleType.CENTER_CROP

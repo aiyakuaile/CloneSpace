@@ -550,8 +550,10 @@ class AppsFragment : Fragment() {
         if (actionSheet?.isShowing == true) return
         val sheet = BottomSheetDialog(requireContext())
         val content = layoutInflater.inflate(R.layout.layout_app_actions, null)
-        content.findViewById<android.widget.ImageView>(R.id.sheetIcon)
-            .setImageDrawable(data.icon)
+        content.findViewById<android.widget.ImageView>(R.id.sheetIcon).also {
+            AppsAdapter.clipIconToRoundedSquare(it, 13f)
+            it.setImageDrawable(data.icon)
+        }
         content.findViewById<android.widget.TextView>(R.id.sheetName).text = data.name
         // Log entry is developer-only: hidden unless the developer
         // options switch is on (default off).

@@ -135,8 +135,11 @@ class ListActivity : BaseActivity() {
         if (createSheet?.isShowing == true) return
         val sheet = BottomSheetDialog(this)
         val content = layoutInflater.inflate(R.layout.dialog_create_clone, null)
-        content.findViewById<android.widget.ImageView>(R.id.createIcon)
-            .setImageDrawable(icon)
+        content.findViewById<android.widget.ImageView>(R.id.createIcon).also {
+            com.aiyakuaile.clonespace.view.apps.AppsAdapter
+                .clipIconToRoundedSquare(it, 11f)
+            it.setImageDrawable(icon)
+        }
         content.findViewById<android.widget.TextView>(R.id.createTitle).text =
             if (defaultName.isNotEmpty()) {
                 getString(R.string.clone_mode_title, defaultName)
