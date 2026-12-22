@@ -109,6 +109,26 @@ public class BEnvironment {
         return new File(sVirtualRoot, String.format(Locale.CHINA, "data/user/%d/%s", userId, packageName));
     }
 
+    /**
+     * Create the full credential- and device-protected data trees. GMS chimera
+     * stages modules under device-protected files/; a bare user_de root made
+     * module loading fail with FileNotFoundException ("Service without
+     * Chimera impl"). Safe to call repeatedly.
+     */
+    public static void ensureDataDirs(String packageName, int userId) {
+        File data = getDataDir(packageName, userId);
+        File de = getDeDataDir(packageName, userId);
+        String[] subs = {"files", "cache", "databases", "shared_prefs", "no_backup", "code_cache"};
+        if (!new File(de, "files").exists() || !new File(data, "files").exists()) {
+            FileUtils.mkdirs(data);
+            FileUtils.mkdirs(de);
+            for (String sub : subs) {
+                FileUtils.mkdirs(new File(data, sub));
+                FileUtils.mkdirs(new File(de, sub));
+            }
+        }
+    }
+
     public static File getProcDir(int pid) {
         File file = new File(getProcDir(), String.format(Locale.CHINA, "%d", pid));
         FileUtils.mkdirs(file);

@@ -117,6 +117,22 @@ public class IOCore {
 
             rule.put(String.format("/data/data/%s", packageName), packageInfo.dataDir);
             rule.put(String.format("/data/user/%d/%s", systemUserId, packageName), packageInfo.dataDir);
+            // Device-protected storage: GMS chimera stages modules under
+            // /data/user_de/<user>/<pkg>/files; without this redirect those
+            // paths hit the real (inaccessible) location and module loading
+            // fails ("Service without Chimera impl").
+            String deDir = BEnvironment.getDeDataDir(packageName, CloneSpaceCore.getUserId()).getAbsolutePath();
+            BEnvironment.ensureDataDirs(packageName, CloneSpaceCore.getUserId());
+            rule.put(String.format("/data/user_de/%d/%s", systemUserId, packageName), deDir);
+            rule.put(String.format("/data/user_de/%d/%s", CloneSpaceCore.getUserId(), packageName), deDir);
+            // Cross-package DE access (e.g. YouTube touching GMS chimera dirs)
+            for (String googlePkg : new String[]{"com.google.android.gms", "com.google.android.gsf", "com.android.vending"}) {
+                if (!googlePkg.equals(packageName)) {
+                    String gDe = BEnvironment.getDeDataDir(googlePkg, CloneSpaceCore.getUserId()).getAbsolutePath();
+                    rule.put(String.format("/data/user_de/%d/%s", systemUserId, googlePkg), gDe);
+                    rule.put(String.format("/data/user_de/%d/%s", CloneSpaceCore.getUserId(), googlePkg), gDe);
+                }
+            }
 
             
             File profilesRoot = new File(BEnvironment.getVirtualRoot(), "profiles");

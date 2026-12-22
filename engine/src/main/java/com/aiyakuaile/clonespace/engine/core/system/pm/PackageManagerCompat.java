@@ -348,6 +348,7 @@ public class PackageManagerCompat {
         if ((flags & PackageManager.GET_META_DATA) != 0) {
             ai.metaData = p.mAppMetaData;
         }
+        BEnvironment.ensureDataDirs(ai.packageName, userId);
         ai.dataDir = BEnvironment.getDataDir(ai.packageName, userId).getAbsolutePath();
         ai.nativeLibraryDir = BEnvironment.getAppLibDir(ai.packageName).getAbsolutePath();
         ai.processName = BPackageManagerService.fixProcessName(p.packageName, ai.packageName);
