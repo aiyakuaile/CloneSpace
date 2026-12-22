@@ -215,4 +215,19 @@
     <string name="fake_location_search_no_result">No places found</string>
     <string name="fake_location_search_failed">Search failed. Check your connection.</string>
     <string name="fake_location_searching">Searching…</string>
+    <string name="self_check_title">Self-check</string>
+    <string name="self_check_summary">Check GMS, providers, services and recent log errors in one pass</string>
+    <string name="self_check_running">Running checks…</string>
+    <string name="self_check_done">Checks complete. Copy or download the report to share it.</string>
+    <string name="self_check_rerun">Run again</string>
+    <string name="log_analysis_title">Automatic analysis</string>
+    <string name="log_analysis_line">%1$s ×%2$d · %3$s</string>
+    <string name="log_analysis_fatal">Crash</string>
+    <string name="log_analysis_self_finish">App closed itself</string>
+    <string name="log_analysis_security">Permission denied</string>
+    <string name="log_analysis_bind">Service bind failed</string>
+    <string name="log_analysis_provider">Provider denied</string>
+    <string name="log_analysis_native">Native crash</string>
+    <string name="log_analysis_anr">Not responding</string>
+    <string name="log_analysis_other">Other errors</string>
 </resources>

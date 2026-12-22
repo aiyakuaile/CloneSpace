@@ -124,6 +124,7 @@ class LogActivity : BaseActivity() {
             val session = sessions.firstOrNull { it.fileName == sessionFileName }
                 ?: sessions.firstOrNull()
             val text = session?.let { CloneLog.readFile(it.file) } ?: ""
+            val findings = LogAnalyzer.analyze(text)
             runOnUiThread {
                 loading = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -144,9 +145,38 @@ class LogActivity : BaseActivity() {
                             .format(Date(session.startTimeMillis))
                     )
                 }
+                showAnalysis(findings)
                 render()
             }
         }
+    }
+
+    /** Automatic root-cause summary card at the top of the log page. */
+    private fun showAnalysis(findings: List<LogAnalyzer.Finding>) {
+        if (findings.isEmpty()) {
+            viewBinding.logSummaryCard.visibility = View.GONE
+            return
+        }
+        viewBinding.logSummaryCard.visibility = View.VISIBLE
+        viewBinding.logSummaryText.text = findings.joinToString("\n") { f ->
+            getString(
+                R.string.log_analysis_line,
+                getString(categoryTitle(f.category)),
+                f.count,
+                f.signature
+            )
+        }
+    }
+
+    private fun categoryTitle(category: LogAnalyzer.Category): Int = when (category) {
+        LogAnalyzer.Category.FATAL_CRASH -> R.string.log_analysis_fatal
+        LogAnalyzer.Category.SELF_FINISH -> R.string.log_analysis_self_finish
+        LogAnalyzer.Category.SECURITY_DENIED -> R.string.log_analysis_security
+        LogAnalyzer.Category.BIND_FAILURE -> R.string.log_analysis_bind
+        LogAnalyzer.Category.PROVIDER_DENIED -> R.string.log_analysis_provider
+        LogAnalyzer.Category.NATIVE_CRASH -> R.string.log_analysis_native
+        LogAnalyzer.Category.ANR -> R.string.log_analysis_anr
+        LogAnalyzer.Category.OTHER_ERROR -> R.string.log_analysis_other
     }
 
     /** Crash blocks (==== CRASH ... until the next section marker). */

@@ -215,4 +215,19 @@
     <string name="fake_location_search_no_result">沒有找到這個地點</string>
     <string name="fake_location_search_failed">搜尋失敗，請檢查網路</string>
     <string name="fake_location_searching">搜尋中…</string>
+    <string name="self_check_title">應用自檢</string>
+    <string name="self_check_summary">一次檢查 GMS、Provider、服務綁定和最近日誌報錯</string>
+    <string name="self_check_running">正在檢查…</string>
+    <string name="self_check_done">檢查完成，複製或下載報告發給開發者即可。</string>
+    <string name="self_check_rerun">重新檢查</string>
+    <string name="log_analysis_title">自動分析</string>
+    <string name="log_analysis_line">%1$s ×%2$d · %3$s</string>
+    <string name="log_analysis_fatal">崩潰</string>
+    <string name="log_analysis_self_finish">應用自關</string>
+    <string name="log_analysis_security">權限被拒</string>
+    <string name="log_analysis_bind">服務綁定失敗</string>
+    <string name="log_analysis_provider">Provider 被拒</string>
+    <string name="log_analysis_native">原生崩潰</string>
+    <string name="log_analysis_anr">無回應</string>
+    <string name="log_analysis_other">其他錯誤</string>
 </resources>

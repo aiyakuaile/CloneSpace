@@ -201,6 +201,11 @@ class SettingFragment : PreferenceFragmentCompat() {
         logStatsRefresh = { refresh() }
         refresh()
 
+        findPreference<Preference>("self_check")?.setOnPreferenceClickListener {
+            SelfCheckActivity.start(requireContext(), userId)
+            true
+        }
+
         currentPref.setOnPreferenceClickListener {
             confirmClearLogs(currentSpace = true, userId = userId) { refresh() }
             true
