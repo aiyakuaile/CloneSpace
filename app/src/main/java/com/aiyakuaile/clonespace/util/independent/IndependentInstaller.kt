@@ -165,18 +165,25 @@ object IndependentInstaller {
                 .toString().toByteArray(Charsets.UTF_8)
             val replacements = HashMap<String, ByteArray>()
             replacements[SHELL_CONFIG_ENTRY] = config
-            iconPng(ctx, origPackage)?.let { png ->
-                // aapt may suffix the density qualifier; match the real entry.
-                java.util.zip.ZipFile(template).use { zip ->
-                    val entries = zip.entries()
-                    while (entries.hasMoreElements()) {
-                        val name = entries.nextElement().name
-                        if (name.endsWith("/ic_launcher.png")) {
-                            replacements[name] = png
-                        }
-                    }
-                }
+            // Desktop identity is the original app's icon plus the
+            // CloneSpace badge. Never silently keep the template (host)
+            // icon: if the badged icon cannot be generated or its entry
+            // cannot be located, fail before installing a shell whose
+            // desktop icon is indistinguishable from CloneSpace itself.
+            val png = iconPng(ctx, origPackage)
+                ?: throw IllegalStateException(
+                    "无法生成带角标的桌面图标：$origPackage"
+                )
+            val iconEntries = shellIconEntries(template)
+            if (iconEntries.isEmpty()) {
+                throw IllegalStateException(
+                    "壳模板中找不到桌面图标条目（mipmap/ic_launcher）"
+                )
             }
+            for (entry in iconEntries) {
+                replacements[entry] = png
+            }
+            Log.i(TAG, "shell desktop icon entries replaced: $iconEntries")
 
             Log.i(TAG, "generating shell $origPackage -> $newPackage (update=$isUpdate)")
             val unsigned = File(workDir, "unsigned.apk")
@@ -236,6 +243,50 @@ object IndependentInstaller {
     } catch (e: Exception) {
         Log.w(TAG, "render icon failed for $origPackage, keeping template icon", e)
         null
+    }
+
+    /**
+     * Zip entries backing the shell manifest's launcher icon
+     * (`@mipmap/ic_launcher`, plus the round variant when present).
+     *
+     * Release builds shorten resource paths (`res/o-.png`), so matching
+     * entry names ending in `/ic_launcher.png` finds nothing — that was
+     * why generated shells kept the template's CloneSpace icon on the
+     * desktop. Resolve the real paths through resources.arsc instead;
+     * the suffix match remains only as a fallback for unshortened
+     * (debug) templates.
+     */
+    private fun shellIconEntries(template: File): Set<String> {
+        return try {
+            java.util.zip.ZipFile(template).use { zip ->
+                val entryNames = HashSet<String>()
+                val entries = zip.entries()
+                while (entries.hasMoreElements()) {
+                    entryNames.add(entries.nextElement().name)
+                }
+                val resolved = LinkedHashSet<String>()
+                zip.getEntry("resources.arsc")?.let { arscEntry ->
+                    val arsc = zip.getInputStream(arscEntry).use { it.readBytes() }
+                    for (entryName in listOf("ic_launcher", "ic_launcher_round")) {
+                        resolved.addAll(
+                            ArscResourcePathFinder.findPaths(arsc, "mipmap", entryName)
+                        )
+                    }
+                }
+                resolved.retainAll(entryNames)
+                if (resolved.isNotEmpty()) {
+                    resolved
+                } else {
+                    entryNames.filterTo(LinkedHashSet()) { name ->
+                        name.endsWith("/ic_launcher.png") ||
+                            name.endsWith("/ic_launcher_round.png")
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "locate shell icon entries failed", e)
+            emptySet()
+        }
     }
 
     /**

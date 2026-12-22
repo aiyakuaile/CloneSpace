@@ -640,3 +640,248 @@ internal object ArscPackageNamePatcher {
         return if (patched != null) patched to true else arsc to false
     }
 }
+
+/**
+ * Finds the zip entry path(s) backing a named file resource in
+ * resources.arsc (e.g. `mipmap/ic_launcher` -> `res/o-.png`).
+ *
+ * This indirection is required: release builds shorten resource paths,
+ * so the shell template contains no `.../ic_launcher.png` entry at all.
+ * Matching entry names by suffix silently found nothing and every
+ * generated shell kept the template's own launcher icon instead of the
+ * clone icon. Resolving through the resource table works regardless of
+ * how the paths were shortened. Fail-soft: any parse problem returns an
+ * empty set and the caller decides whether that is fatal.
+ */
+internal object ArscResourcePathFinder {
+
+    private const val RES_TABLE_TYPE = 0x0002
+    private const val RES_STRING_POOL_TYPE = 0x0001
+    private const val RES_TABLE_PACKAGE_TYPE = 0x0200
+    private const val RES_TABLE_TYPE_TYPE = 0x0201
+    private const val UTF8_FLAG = 0x00000100
+    private const val TYPE_STRING = 0x03
+    private const val ENTRY_FLAG_COMPLEX = 0x0001
+    private const val ENTRY_FLAG_COMPACT = 0x0008
+    private const val TYPE_FLAG_SPARSE = 0x01
+    private const val NO_ENTRY = -1
+
+    fun findPaths(arsc: ByteArray, typeName: String, entryName: String): Set<String> {
+        return try {
+            findPathsOrThrow(arsc, typeName, entryName)
+        } catch (t: Throwable) {
+            emptySet()
+        }
+    }
+
+    private fun findPathsOrThrow(
+        arsc: ByteArray,
+        typeName: String,
+        entryName: String
+    ): Set<String> {
+        require(arsc.size >= 12) { "resources.arsc too small" }
+        val buf = ByteBuffer.wrap(arsc).order(ByteOrder.LITTLE_ENDIAN)
+        require(u16(buf, 0) == RES_TABLE_TYPE) { "not a resource table" }
+        val headerSize = u16(buf, 2)
+        require(headerSize in 12..arsc.size) { "bad table header size" }
+
+        var globalStrings: List<String> = emptyList()
+        val paths = LinkedHashSet<String>()
+        var offset = headerSize
+        while (offset + 8 <= arsc.size) {
+            val type = u16(buf, offset)
+            val chunkHeaderSize = u16(buf, offset + 2)
+            val size = buf.getInt(offset + 4)
+            require(size >= 8 && offset + size <= arsc.size) { "bad table chunk" }
+            when (type) {
+                RES_STRING_POOL_TYPE ->
+                    globalStrings = parseStringPool(buf, arsc, offset)
+                RES_TABLE_PACKAGE_TYPE -> paths.addAll(
+                    findInPackage(
+                        buf, arsc, offset, chunkHeaderSize, size,
+                        globalStrings, typeName, entryName
+                    )
+                )
+            }
+            offset += size
+        }
+        return paths
+    }
+
+    private fun findInPackage(
+        buf: ByteBuffer,
+        arsc: ByteArray,
+        packageOffset: Int,
+        packageHeaderSize: Int,
+        packageSize: Int,
+        globalStrings: List<String>,
+        typeName: String,
+        entryName: String
+    ): Set<String> {
+        // ResTable_package: header(8) + id(4) + name(128 UTF-16 chars),
+        // then typeStrings / lastPublicType / keyStrings offsets.
+        require(packageHeaderSize >= 288) { "bad package header size" }
+        val typeStringsOffset = buf.getInt(packageOffset + 268)
+        val keyStringsOffset = buf.getInt(packageOffset + 276)
+        require(typeStringsOffset in packageHeaderSize until packageSize) {
+            "bad typeStrings offset"
+        }
+        require(keyStringsOffset in packageHeaderSize until packageSize) {
+            "bad keyStrings offset"
+        }
+        val typeNames = parseStringPool(buf, arsc, packageOffset + typeStringsOffset)
+        val keyNames = parseStringPool(buf, arsc, packageOffset + keyStringsOffset)
+
+        val paths = LinkedHashSet<String>()
+        var offset = packageOffset + packageHeaderSize
+        val end = packageOffset + packageSize
+        while (offset + 8 <= end) {
+            val type = u16(buf, offset)
+            val chunkHeaderSize = u16(buf, offset + 2)
+            val size = buf.getInt(offset + 4)
+            require(size >= 8 && offset + size <= end) { "bad package sub-chunk" }
+            if (type == RES_TABLE_TYPE_TYPE) {
+                collectFromTypeChunk(
+                    buf, offset, chunkHeaderSize, size,
+                    typeNames, keyNames, globalStrings,
+                    typeName, entryName, paths
+                )
+            }
+            offset += size
+        }
+        return paths
+    }
+
+    private fun collectFromTypeChunk(
+        buf: ByteBuffer,
+        offset: Int,
+        headerSize: Int,
+        size: Int,
+        typeNames: List<String>,
+        keyNames: List<String>,
+        globalStrings: List<String>,
+        typeName: String,
+        entryName: String,
+        out: MutableSet<String>
+    ) {
+        require(headerSize >= 20 && headerSize <= size) { "bad type chunk header" }
+        val typeId = buf.get(offset + 8).toInt() and 0xFF
+        if (typeNames.getOrNull(typeId - 1) != typeName) return
+        val typeFlags = buf.get(offset + 9).toInt() and 0xFF
+        val entryCount = buf.getInt(offset + 12)
+        val entriesStart = buf.getInt(offset + 16)
+        require(entryCount >= 0 && entriesStart in headerSize..size) {
+            "bad type chunk entries"
+        }
+        val sparse = typeFlags and TYPE_FLAG_SPARSE != 0
+        val offsetsBytes = entryCount * 4
+        require(headerSize + offsetsBytes <= size) { "type offsets out of range" }
+
+        for (i in 0 until entryCount) {
+            val entryOffset: Int
+            if (sparse) {
+                // ResTable_sparseTypeEntry: idx u16, offset u16 (offset / 4).
+                val raw = buf.getInt(offset + headerSize + i * 4)
+                entryOffset = (raw ushr 16) * 4
+            } else {
+                entryOffset = buf.getInt(offset + headerSize + i * 4)
+                if (entryOffset == NO_ENTRY) continue
+            }
+            require(entryOffset >= 0 && entriesStart + entryOffset + 8 <= size) {
+                "entry offset out of range"
+            }
+            val entry = offset + entriesStart + entryOffset
+            val entrySize = u16(buf, entry)
+            val entryFlags = u16(buf, entry + 2)
+            if (entryFlags and ENTRY_FLAG_COMPLEX != 0 ||
+                entryFlags and ENTRY_FLAG_COMPACT != 0
+            ) {
+                continue
+            }
+            require(entrySize >= 8) { "bad entry size" }
+            val keyIndex = buf.getInt(entry + 4)
+            if (keyNames.getOrNull(keyIndex) != entryName) continue
+            val value = entry + entrySize
+            require(value + 8 <= offset + size) { "entry value out of range" }
+            val dataType = buf.get(value + 3).toInt() and 0xFF
+            if (dataType != TYPE_STRING) continue
+            val path = globalStrings.getOrNull(buf.getInt(value + 4)) ?: continue
+            if (path.isNotEmpty()) out.add(path)
+        }
+    }
+
+    private fun parseStringPool(
+        buf: ByteBuffer,
+        bytes: ByteArray,
+        offset: Int
+    ): List<String> {
+        require(offset + 28 <= bytes.size) { "string pool out of range" }
+        require(u16(buf, offset) == RES_STRING_POOL_TYPE) { "not a string pool" }
+        val headerSize = u16(buf, offset + 2)
+        val size = buf.getInt(offset + 4)
+        val stringCount = buf.getInt(offset + 8)
+        val flags = buf.getInt(offset + 16)
+        val stringsStart = buf.getInt(offset + 20)
+        require(headerSize >= 28 && size >= headerSize && offset + size <= bytes.size) {
+            "bad string pool chunk"
+        }
+        require(stringCount >= 0 && stringsStart in headerSize..size) {
+            "bad string pool counts"
+        }
+        require(headerSize + stringCount * 4 <= size) { "string offsets out of range" }
+        val utf8 = flags and UTF8_FLAG != 0
+        return List(stringCount) { i ->
+            val rel = buf.getInt(offset + headerSize + i * 4)
+            val pos = offset + stringsStart + rel
+            require(pos in offset until offset + size) { "string offset out of range" }
+            if (utf8) decodeUtf8(buf, pos, offset + size)
+            else decodeUtf16(buf, pos, offset + size)
+        }
+    }
+
+    private fun decodeUtf8(buf: ByteBuffer, start: Int, limit: Int): String {
+        var pos = start
+        // First length is the UTF-16 code-unit count; skip it.
+        pos += if ((buf.get(pos).toInt() and 0x80) != 0) 2 else 1
+        require(pos < limit) { "utf8 string out of range" }
+        val first = buf.get(pos).toInt() and 0xFF
+        val byteCount: Int
+        if (first and 0x80 != 0) {
+            require(pos + 1 < limit) { "utf8 string out of range" }
+            byteCount = ((first and 0x7F) shl 8) or (buf.get(pos + 1).toInt() and 0xFF)
+            pos += 2
+        } else {
+            byteCount = first
+            pos += 1
+        }
+        require(byteCount >= 0 && pos + byteCount <= limit) {
+            "utf8 string out of range"
+        }
+        val bytes = ByteArray(byteCount)
+        for (i in 0 until byteCount) bytes[i] = buf.get(pos + i)
+        return String(bytes, Charsets.UTF_8)
+    }
+
+    private fun decodeUtf16(buf: ByteBuffer, start: Int, limit: Int): String {
+        var pos = start
+        require(pos + 2 <= limit) { "utf16 string out of range" }
+        val first = u16(buf, pos)
+        val charCount: Int
+        if (first and 0x8000 != 0) {
+            require(pos + 4 <= limit) { "utf16 string out of range" }
+            charCount = ((first and 0x7FFF) shl 16) or u16(buf, pos + 2)
+            pos += 4
+        } else {
+            charCount = first
+            pos += 2
+        }
+        require(charCount >= 0 && pos + charCount * 2 <= limit) {
+            "utf16 string out of range"
+        }
+        val chars = CharArray(charCount) { u16(buf, pos + it * 2).toChar() }
+        return String(chars)
+    }
+
+    private fun u16(buf: ByteBuffer, offset: Int): Int =
+        buf.getShort(offset).toInt() and 0xFFFF
+}

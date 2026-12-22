@@ -69,31 +69,106 @@ object ShortcutUtil {
         }
     }
 
-    private fun requestPin(context: Context, userID: Int, info: AppInfo, label: String) {
-        val launchIntent = Intent(context, ShortcutActivity::class.java)
+    private fun launchIntent(context: Context, userID: Int, packageName: String): Intent =
+        Intent(context, ShortcutActivity::class.java)
             .setAction(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_DEFAULT)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            .putExtra("pkg", info.packageName)
+            .putExtra("pkg", packageName)
             .putExtra("userId", userID)
-        val iconBitmap = renderIcon(context, info.icon)
+
+    private fun buildShortcut(
+        context: Context,
+        userID: Int,
+        packageName: String,
+        label: String,
+        iconBitmap: Bitmap
+    ): ShortcutInfo =
+        // Associate the shortcut with the launcher activity
+        // (MAIN/LAUNCHER); some OEM launchers silently drop pinned
+        // shortcuts bound to a non-launcher activity. The intent
+        // still targets ShortcutActivity with pkg/userId extras.
+        ShortcutInfo.Builder(context, packageName + "_" + userID)
+            .setActivity(ComponentName(context, WelcomeActivity::class.java))
+            .setIntent(launchIntent(context, userID, packageName))
+            .setShortLabel(label)
+            .setLongLabel(label)
+            .setIcon(Icon.createWithBitmap(iconBitmap))
+            .build()
+
+    /**
+     * Refresh every already-pinned clone shortcut in place (original app
+     * icon + CloneSpace badge, current desktop name). Pinned shortcuts
+     * keep the icon they were created with, and re-requesting a pin with
+     * the same id does not replace it — without this, desktop icons
+     * created before the badge existed stay unbadged forever.
+     * Safe to call on a background thread; failures are logged only.
+     */
+    fun refreshPinnedShortcuts(context: Context) {
+        try {
+            val shortcutManager =
+                context.getSystemService(ShortcutManager::class.java) ?: return
+            val updates = ArrayList<ShortcutInfo>()
+            for (pinned in shortcutManager.pinnedShortcuts) {
+                val intent = pinned.intent ?: continue
+                val packageName = intent.getStringExtra("pkg") ?: continue
+                if (!intent.hasExtra("userId")) continue
+                val userID = intent.getIntExtra("userId", 0)
+                val icon = try {
+                    context.packageManager.getApplicationIcon(packageName)
+                } catch (e: Exception) {
+                    // Original not on the host (e.g. clone from APK):
+                    // keep the existing desktop icon rather than
+                    // replacing it with the host icon.
+                    Log.w(TAG, "refresh shortcut: no host icon for $packageName", e)
+                    continue
+                }
+                val label = CloneDisplayName.get(context, userID, packageName)
+                    ?: pinned.shortLabel?.toString()
+                    ?: continue
+                updates.add(
+                    buildShortcut(
+                        context, userID, packageName, label,
+                        renderIcon(context, packageName, icon)
+                    )
+                )
+            }
+            if (updates.isNotEmpty()) {
+                val updated = shortcutManager.updateShortcuts(updates)
+                Log.d(TAG, "refreshPinnedShortcuts(${updates.size}) -> $updated")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "refreshPinnedShortcuts failed", e)
+        }
+    }
+
+    private fun requestPin(context: Context, userID: Int, info: AppInfo, label: String) {
+        val launchIntent = launchIntent(context, userID, info.packageName)
+        val iconBitmap = renderIcon(context, info.packageName, info.icon)
 
         val shortcutManager = context.getSystemService(ShortcutManager::class.java)
         val shortcutId = info.packageName + "_" + userID
         var requested = false
         try {
             if (shortcutManager != null && shortcutManager.isRequestPinShortcutSupported) {
-                // Associate the shortcut with the launcher activity
-                // (MAIN/LAUNCHER); some OEM launchers silently drop pinned
-                // shortcuts bound to a non-launcher activity. The intent
-                // still targets ShortcutActivity with pkg/userId extras.
-                val shortcut = ShortcutInfo.Builder(context, shortcutId)
-                    .setActivity(ComponentName(context, WelcomeActivity::class.java))
-                    .setIntent(launchIntent)
-                    .setShortLabel(label)
-                    .setLongLabel(label)
-                    .setIcon(Icon.createWithBitmap(iconBitmap))
-                    .build()
+                val shortcut = buildShortcut(
+                    context, userID, info.packageName, label, iconBitmap
+                )
+                // Already on the desktop: update it in place so a
+                // re-create actually refreshes name + badged icon
+                // instead of leaving the old pinned copy untouched.
+                val alreadyPinned = try {
+                    shortcutManager.pinnedShortcuts.any { it.id == shortcutId }
+                } catch (e: Exception) {
+                    Log.e(TAG, "pinnedShortcuts query failed", e)
+                    false
+                }
+                if (alreadyPinned &&
+                    shortcutManager.updateShortcuts(listOf(shortcut))
+                ) {
+                    toast(R.string.shortcut_created)
+                    return
+                }
                 val callback = PendingIntent.getBroadcast(
                     context,
                     (info.packageName + userID).hashCode(),
@@ -171,11 +246,26 @@ object ShortcutUtil {
      * bottom-right corner, so the desktop shortcut is distinguishable
      * from the original app.
      */
-    private fun renderIcon(context: Context, icon: Drawable?): Bitmap {
+    private fun renderIcon(
+        context: Context,
+        packageName: String,
+        icon: Drawable?
+    ): Bitmap {
+        // The desktop icon is the clone app's own icon, never the host's.
+        // The home grid may hand us a null icon (memory pressure skips
+        // icon loading); reload the original from the package manager
+        // before even considering the host fallback.
+        var fromClone = icon != null
         val drawable = icon ?: try {
-            context.packageManager.getApplicationIcon(context.packageName)
+            context.packageManager.getApplicationIcon(packageName)
+                .also { fromClone = true }
         } catch (e: Exception) {
-            null
+            Log.w(TAG, "no host icon for $packageName, using host fallback", e)
+            try {
+                context.packageManager.getApplicationIcon(context.packageName)
+            } catch (e2: Exception) {
+                null
+            }
         }
         val bitmap = Bitmap.createBitmap(ICON_SIZE, ICON_SIZE, Bitmap.Config.ARGB_8888)
         if (drawable != null) {
@@ -188,7 +278,7 @@ object ShortcutUtil {
             }
         }
         // No badge on the host-icon fallback (that already is our icon).
-        return if (icon != null) CloneIconBadge.withBadge(context, bitmap) else bitmap
+        return if (fromClone) CloneIconBadge.withBadge(context, bitmap) else bitmap
     }
 
     private fun showAllowPermissionDialog(context: Context) {

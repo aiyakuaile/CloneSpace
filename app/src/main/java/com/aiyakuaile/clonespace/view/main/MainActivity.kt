@@ -20,6 +20,7 @@ import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.databinding.ActivityMainBinding
 import com.aiyakuaile.clonespace.util.CloneNaming
+import com.aiyakuaile.clonespace.util.ShortcutUtil
 import com.aiyakuaile.clonespace.util.UpdateChecker
 import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
 import com.aiyakuaile.clonespace.util.independent.IndependentStore
@@ -75,6 +76,11 @@ class MainActivity : LoadingActivity() {
             
             checkStoragePermission()
             UpdateChecker.check(this, manual = false)
+            // Pinned desktop shortcuts keep their creation-time icon;
+            // refresh them to original icon + badge / current name.
+            Thread {
+                ShortcutUtil.refreshPinnedShortcuts(applicationContext)
+            }.start()
 
             
 
