@@ -2,9 +2,9 @@
 <!-- Desktop-style clone entry: no card. Rounded-square app logo on
      top, name below, like a phone launcher. Tapping anywhere opens
      the bottom action sheet, where Open is the primary action.
-     Independent installs keep a small pill at the icon's top-end
-     corner; every clone keeps the small CloneSpace badge inside
-     the icon's bottom-right corner. -->
+     A small mode pill at the icon's top-end corner marks shell
+     (independent) vs virtual clones; every clone keeps the small
+     CloneSpace badge inside the icon's bottom-right corner. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         android:layout_width="match_parent"
         android:layout_height="102dp"
@@ -53,18 +53,23 @@
                 android:src="@mipmap/ic_launcher"
                 android:visibility="gone" />
 
-        <!-- Shown by AppsAdapter only for independent installs. -->
+        <!-- Mode pill, bound by AppsAdapter for every clone:
+             solid indigo "shell" for independent installs, pale
+             "virtual" for virtual clones, orange when a shell
+             update is available. Hidden only on the GMS tile. -->
         <TextView
                 android:id="@+id/independentBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
-                android:background="@drawable/bg_badge"
+                android:background="@drawable/bg_badge_virtual"
+                android:gravity="center"
+                android:minWidth="28dp"
                 android:paddingStart="5dp"
                 android:paddingEnd="5dp"
                 android:paddingTop="1dp"
                 android:paddingBottom="1dp"
-                android:text="@string/independent_badge"
+                android:text="@string/virtual_badge"
                 android:textColor="@color/white"
                 android:textSize="9sp"
                 android:textStyle="bold"

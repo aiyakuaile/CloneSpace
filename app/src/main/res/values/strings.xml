@@ -91,7 +91,8 @@
     <string name="clone_mode_independent_desc">Real shell install, own permissions</string>
     <string name="clone_mode_conflict_virtual">This app already has a virtualized clone in this space. Uninstall it first to add an independent copy.</string>
     <string name="clone_mode_conflict_independent">This app already has an independent copy in this space. Uninstall it first to add a virtualized clone.</string>
-    <string name="independent_badge">Independent</string>
+    <string name="independent_badge">Shell</string>
+    <string name="virtual_badge">Virtual</string>
     <string name="independent_instance_name">%1$s %2$d</string>
     <string name="clone_name_title">Clone name</string>
     <string name="clone_name_hint">Clone name</string>

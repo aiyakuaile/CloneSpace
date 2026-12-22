@@ -47,30 +47,38 @@ class AppsAdapter(
                 item.icon != null &&
                 !item.iconAlreadyBadged
 
-        /** Independent-install badge predicate; never break binding. */
-        fun showIndependentBadge(
-            context: android.content.Context, userId: Int, item: AppInfo
-        ): Boolean {
-            // Card identity: a same-space virtual card of the same app
-            // must not inherit the independent badge via the store.
-            return item.isIndependentInstall
-        }
-
         /**
-         * Binds the independent badge, switching it to the orange
-         * "update available" form when the original app is newer than the
-         * copy. Only independent cards pay the extra PackageManager
+         * Binds the mode pill at the icon's top-end corner so every
+         * home entry says which kind of clone it is: shell
+         * (independent) clones get a solid indigo "shell" pill,
+         * virtual clones a pale "virtual" pill. A shell whose
+         * engine is behind the host switches to the orange
+         * "update available" form instead. The GMS group tile is
+         * not a clone and gets no pill. Mode comes from the card's
+         * own identity flag, never the store, so a same-space
+         * virtual card of the same app cannot inherit the shell
+         * pill. Only shell cards pay the extra PackageManager
          * lookups; shared by both holders.
          */
-        fun bindIndependentBadge(
+        fun bindModeBadge(
             badge: android.widget.TextView, userId: Int, item: AppInfo
         ) {
-            val context = badge.context
-            if (!showIndependentBadge(context, userId, item)) {
+            if (item.packageName == GMS_GROUP_PACKAGE) {
                 badge.visibility = View.GONE
                 return
             }
             badge.visibility = View.VISIBLE
+            if (!item.isIndependentInstall) {
+                badge.setText(R.string.virtual_badge)
+                badge.setBackgroundResource(R.drawable.bg_badge_virtual)
+                badge.setTextColor(
+                    androidx.core.content.ContextCompat.getColor(
+                        badge.context, R.color.brand_indigo
+                    )
+                )
+                return
+            }
+            val context = badge.context
             val updateAvailable = try {
                 IndependentStore.updateInfo(context, userId, item.packageName, item.independentInstance)
                     ?.hasUpdate == true
@@ -78,12 +86,17 @@ class AppsAdapter(
                 Log.w(TAG, "updateInfo failed for ${item.packageName}: ${e.message}")
                 false
             }
+            badge.setTextColor(
+                androidx.core.content.ContextCompat.getColor(
+                    context, R.color.white
+                )
+            )
             if (updateAvailable) {
                 badge.setText(R.string.independent_badge_update)
                 badge.setBackgroundResource(R.drawable.bg_badge_update)
             } else {
                 badge.setText(R.string.independent_badge)
-                badge.setBackgroundResource(R.drawable.bg_badge)
+                badge.setBackgroundResource(R.drawable.bg_badge_shell)
             }
         }
     }
@@ -139,7 +152,7 @@ class AppsAdapter(
                 setIconSafely(item.icon, item.packageName)
 
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
-                bindIndependentBadge(binding.independentBadge, userId, item)
+                bindModeBadge(binding.independentBadge, userId, item)
 
                 // Single small CloneSpace badge inside the icon's
                 // bottom-right corner; see showIconBadge for the
@@ -249,7 +262,7 @@ class AppsAdapter(
                 // Placeholder icon: no host badge floating over it.
                 binding.iconBadge.visibility = View.GONE
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
-                bindIndependentBadge(binding.independentBadge, userId, item)
+                bindModeBadge(binding.independentBadge, userId, item)
                 if (item.packageName == GMS_GROUP_PACKAGE) {
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
