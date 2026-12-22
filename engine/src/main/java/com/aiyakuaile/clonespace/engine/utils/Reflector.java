@@ -42,6 +42,11 @@ public class Reflector {
     }
 
     public static Reflector with(Object caller) throws Exception {
+        if (caller == null) {
+            // Typed failure instead of an NPE from caller.getClass();
+            // QuietReflector.with already null-guards the same way.
+            throw new Exception("Caller was null!");
+        }
         return on(caller.getClass()).bind(caller);
     }
 

@@ -324,7 +324,8 @@ public class ClassLoaderProxy extends ClassInvocationStub {
                         Field dexElementsField = pathList.getClass().getDeclaredField("dexElements");
                         dexElementsField.setAccessible(true);
                         Object[] dexElements = (Object[]) dexElementsField.get(pathList);
-                        if (dexElements != null && dexElements.length > 0) {
+                        if (dexElements != null && dexElements.length > 0
+                                && dexElements[0] != null) {
                             
                             Field pathField = dexElements[0].getClass().getDeclaredField("path");
                             pathField.setAccessible(true);

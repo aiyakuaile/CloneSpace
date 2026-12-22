@@ -503,10 +503,14 @@ public class BaseInstrumentationDelegate extends Instrumentation {
     }
 
     private static Reflector invokeExecStartActivity(Object obj, Class<?>... args) throws NoSuchMethodException {
-        Class<?> cls = obj.getClass();
+        // obj is mBaseInstrumentation, which can still be null if
+        // execStartActivity arrives before injectHook wired it;
+        // getClass() would NPE. Fall back to the base class so the
+        // lookup itself stays well-defined.
+        Class<?> cls = obj == null ? Instrumentation.class : obj.getClass();
         while (cls != null) {
             try {
-                return Reflector.on(obj.getClass())
+                return Reflector.on(cls)
                         .method("execStartActivity", args);
             } catch (Exception e) {
                 cls = cls.getSuperclass();

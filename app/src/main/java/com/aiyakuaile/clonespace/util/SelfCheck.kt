@@ -53,13 +53,14 @@ object SelfCheck {
         "com.google.android.gms" to
             "com.google.android.gms.ads.identifier.service.AdvertisingIdService",
         "com.google.android.gms" to
-            "com.google.android.gms.auth.GoogleAccountAuthenticatorService"
+            "com.google.android.gms.auth.account.authenticator.GoogleAccountAuthenticatorService"
     )
     private val PROVIDERS = listOf(
         "com.google.android.gms.phenotype",
         "com.google.android.gsf.gservices",
         "com.google.settings",
-        "com.google.android.gms.auth.accounts"
+        "com.google.android.gms.auth.accounts",
+        "com.google.android.gms.fonts"
     )
 
     /** Build the full report. Blocking; call off the UI thread. */

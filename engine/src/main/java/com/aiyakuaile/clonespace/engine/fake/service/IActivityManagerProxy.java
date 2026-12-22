@@ -146,7 +146,21 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                     args[1] = CloneSpaceCore.getHostPkg();
                 }
 
-                if (auth.equals("settings")
+                // The GMS fonts provider must come from the in-space
+                // (virtual) GMS, not the host's: guests resolve it
+                // against the space's GMS (FontsContract queries and
+                // openTypedAssetFile go through this provider), and
+                // the real-first path wrapped the host provider in
+                // ContentProviderStub, which rewrote the mimeType
+                // argument to the host package and produced
+                // FileNotFoundException "... as type
+                // com.aiyakuaile.clonespace". Only fall back to the
+                // real provider when the space has no fonts provider
+                // (GMS not installed in the space).
+                boolean isFontsProvider =
+                        ((String) auth).startsWith("com.google.android.gms.fonts");
+                ProviderInfo virtualProviderInfo = null;
+                boolean tryRealFirst = auth.equals("settings")
                         || auth.equals("media")
                         || auth.equals("telephony")
                         || ((String) auth).contains("com.google.android.gms")
@@ -154,7 +168,16 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                         || ((String) auth).contains("com.google.android.gsf")
                         || auth.equals("com.google.android.gms.chimera")
                         || auth.equals("com.huawei.android.launcher.settings")
-                        || auth.equals("com.hihonor.android.launcher.settings")) {
+                        || auth.equals("com.hihonor.android.launcher.settings");
+                if (isFontsProvider) {
+                    virtualProviderInfo = CloneSpaceCore.getBPackageManager()
+                            .resolveContentProvider(
+                                    (String) auth, GET_META_DATA, BActivityThread.getUserId());
+                    if (virtualProviderInfo != null) {
+                        tryRealFirst = false;
+                    }
+                }
+                if (tryRealFirst) {
                     try {
                         content = method.invoke(who, args);
                     } catch (Throwable t) {
@@ -179,11 +202,13 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                 {
                     
 
-                    ProviderInfo providerInfo = CloneSpaceCore.getBPackageManager()
-                            .resolveContentProvider(
-                                    (String) auth, GET_META_DATA, BActivityThread.getUserId());
+                    ProviderInfo providerInfo = virtualProviderInfo != null
+                            ? virtualProviderInfo
+                            : CloneSpaceCore.getBPackageManager()
+                                    .resolveContentProvider(
+                                            (String) auth, GET_META_DATA, BActivityThread.getUserId());
                     if (providerInfo == null) {
-                        
+
                         return null;
                     }
 
@@ -206,6 +231,12 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                         return null;
 
                     content = method.invoke(who, args);
+                    if (content == null) {
+                        // Real AMS returned no holder for the proxy
+                        // authority; Reflector.with(null) would NPE on
+                        // getClass(). No provider is the honest answer.
+                        return null;
+                    }
                     Reflector.with(content).field("info").set(providerInfo);
                     Reflector.with(content)
                             .field("provider")

@@ -53,23 +53,34 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
         
         
         if ("call".equals(methodName)) {
-            
+
             AttributionSourceUtils.fixAttributionSourceInArgs(args);
         } else {
-            
+
             if (args != null && args.length > 0) {
-                for (int i = 0; i < args.length; i++) {
-                    Object arg = args[i];
-                    if (arg instanceof String) {
-                        String strArg = (String) arg;
-                        
-                        if (!isSystemProviderAuthority(strArg)) {
-                            
+                // Only the calling-package argument may be rewritten
+                // (guest package -> mAppPkg, the package the provider
+                // side expects for this uid). Every other String arg
+                // is payload: query selection/sortOrder, openFile
+                // mode, openTypedAssetFile mimeType, ... Rewriting
+                // all of them to mAppPkg broke e.g. the GMS fonts
+                // provider with FileNotFoundException "... as type
+                // com.aiyakuaile.clonespace" (mimeType replaced by the
+                // host package). Guest-equality only, no IPC.
+                String guestPkg = null;
+                try {
+                    guestPkg = CloneSpaceCore.getAppPackageName();
+                } catch (Throwable ignored) {
+                }
+                if (guestPkg != null && mAppPkg != null
+                        && !guestPkg.equals(mAppPkg)) {
+                    for (int i = 0; i < args.length; i++) {
+                        if (guestPkg.equals(args[i])) {
                             args[i] = mAppPkg;
                         }
                     }
                 }
-                
+
                 AttributionSourceUtils.fixAttributionSourceInArgs(args);
             }
         }
@@ -145,20 +156,6 @@ public class ContentProviderStub extends ClassInvocationStub implements BContent
         }
     }
 
-    private boolean isSystemProviderAuthority(String authority) {
-        if (authority == null) return false;
-        
-        
-        return authority.equals("settings") || 
-               authority.equals("settings_global") || 
-               authority.equals("settings_system") || 
-               authority.equals("settings_secure") ||
-               authority.equals("media") ||
-               authority.equals("telephony") ||
-               authority.startsWith("android.provider.Settings");
-    }
-    
-    
     private boolean isUidMismatchError(Throwable error) {
         if (error == null) return false;
         

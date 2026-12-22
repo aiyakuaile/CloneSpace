@@ -108,8 +108,13 @@ public class HCallbackProxy implements IInjectHook, Handler.Callback {
             return null;
         }
 
+        Class<?> launchActivityItemClass = BRLaunchActivityItem.getRealClass();
+        if (launchActivityItemClass == null) {
+            return null;
+        }
         for (Object obj : mActivityCallbacks) {
-            if (BRLaunchActivityItem.getRealClass().getName().equals(obj.getClass().getCanonicalName())) {
+            if (obj != null
+                    && launchActivityItemClass.getName().equals(obj.getClass().getCanonicalName())) {
                 return obj;
             }
         }

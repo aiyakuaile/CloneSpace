@@ -45,6 +45,16 @@ public class IAccountManagerProxy extends BinderInvocationStub {
         return false;
     }
 
+    // Package arguments here are virtual-space account-visibility
+    // identities (getAccountsForPackage, getAccountsByTypeForPackage,
+    // getAccountsAndVisibilityForPackage, ...) resolved by
+    // BAccountManager, not caller packages for the real service;
+    // rewriting guest -> host would return the host's visibility.
+    @Override
+    protected boolean rewriteGuestPackageArgs() {
+        return false;
+    }
+
     @Override
     public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
         Slog.d(TAG, "call " + method.getName());

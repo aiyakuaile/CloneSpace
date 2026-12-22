@@ -87,9 +87,17 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
         if (args != null && args.length > 0) {
             Object arg = args[0];
             if (arg instanceof String) {
-                String authority = (String) arg;
-                
-                if (!isSystemProviderAuthority(authority)) {
+                // args[0] as a String is the calling package (pre-
+                // AttributionSource IContentProvider signatures).
+                // Rewrite only the guest package to the host; any
+                // other string is payload and must pass through
+                // unchanged (see ContentProviderStub).
+                String guestPkg = null;
+                try {
+                    guestPkg = CloneSpaceCore.getAppPackageName();
+                } catch (Throwable ignored) {
+                }
+                if (guestPkg != null && guestPkg.equals(arg)) {
                     args[0] = CloneSpaceCore.getHostPkg();
                 }
             } else if (arg != null) {
@@ -131,22 +139,5 @@ public class SystemProviderStub extends ClassInvocationStub implements BContentP
             }
         }
         return false;
-    }
-
-    private boolean isSystemProviderAuthority(String authority) {
-        if (authority == null) return false;
-        
-        return authority.equals("settings") || 
-               authority.equals("media") || 
-               authority.equals("downloads") || 
-               authority.equals("contacts") || 
-               authority.equals("call_log") || 
-               authority.equals("telephony") || 
-               authority.equals("calendar") || 
-               authority.equals("browser") || 
-               authority.equals("user_dictionary") || 
-               authority.equals("applications") ||
-               authority.startsWith("com.android.") ||
-               authority.startsWith("android.");
     }
 }

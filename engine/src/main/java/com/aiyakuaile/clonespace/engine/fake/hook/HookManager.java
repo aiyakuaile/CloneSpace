@@ -264,6 +264,9 @@ public class HookManager {
     }
 
     void addInjector(IInjectHook injectHook) {
+        if (injectHook == null) {
+            return;
+        }
         mInjectors.put(injectHook.getClass(), injectHook);
     }
 
@@ -287,7 +290,8 @@ public class HookManager {
                 Slog.e(TAG, "hook error: " + value, e);
                 if (guest) {
                     com.aiyakuaile.clonespace.engine.core.log.CloneLog
-                            .breadcrumb("hook FAILED " + value.getClass().getSimpleName(), e);
+                            .breadcrumb("hook FAILED "
+                                    + (value == null ? "null" : value.getClass().getSimpleName()), e);
                 }
                 handleHookError(value, e);
             }
@@ -300,6 +304,10 @@ public class HookManager {
 
     
     private void handleHookError(IInjectHook hook, Throwable e) {
+        if (hook == null) {
+            Slog.e(TAG, "Hook failed: null hook - " + e.getMessage(), e);
+            return;
+        }
         String hookName = hook.getClass().getSimpleName();
         
         

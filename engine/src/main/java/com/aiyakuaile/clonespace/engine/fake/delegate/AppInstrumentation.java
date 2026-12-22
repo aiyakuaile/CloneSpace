@@ -69,6 +69,10 @@ public final class AppInstrumentation extends BaseInstrumentationDelegate implem
     }
 
     private boolean checkInstrumentation(Instrumentation instrumentation) {
+        if (instrumentation == null) {
+            // mInstrumentation not set yet; getClass() would NPE.
+            return false;
+        }
         if (instrumentation instanceof AppInstrumentation) {
             return true;
         }

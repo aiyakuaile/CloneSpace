@@ -9,9 +9,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.io.FileDescriptor;
+import java.lang.reflect.Method;
 import java.util.Map;
 
 import black.android.os.BRServiceManager;
+import com.aiyakuaile.clonespace.engine.utils.MethodParameterUtils;
 
 
 public abstract class BinderInvocationStub extends ClassInvocationStub implements IBinder {
@@ -23,6 +25,40 @@ public abstract class BinderInvocationStub extends ClassInvocationStub implement
 
     @Override
     protected void onBindMethod() {
+    }
+
+    /**
+     * Whether invoke() rewrites guest-package string args to the host
+     * package before dispatch. Real system services validate a
+     * callerPackageName argument against the calling uid ("Package does
+     * not belong to uid"); a guest passes its own package but runs under
+     * the host uid, so the call is rejected unless rewritten. This used
+     * to be done per proxy (MediaRouter, audio, connectivity, telephony
+     * via replaceGuestPkg; appops/launcher/location/etc. via the IPC
+     * replaceFirst/AllAppPkg), and every proxy missing it leaked the
+     * guest package to the real service on unhooked methods and on
+     * hooks delegating raw. Doing it here covers all binder services
+     * uniformly, including proxies that override invoke() and call
+     * super.invoke().
+     *
+     * Guest-equality only, no IPC (isInstalled is a cross-process call),
+     * fail-open: a failed rewrite never breaks the guest call.
+     *
+     * Opt out only where a package argument is a virtual-space identity
+     * the hooks resolve themselves, not a caller package for the real
+     * service: IPackageManagerProxy (package queries) and
+     * IAccountManagerProxy (per-package account visibility).
+     */
+    protected boolean rewriteGuestPackageArgs() {
+        return true;
+    }
+
+    @Override
+    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+        if (rewriteGuestPackageArgs()) {
+            MethodParameterUtils.replaceGuestPkg(args);
+        }
+        return super.invoke(proxy, method, args);
     }
 
     @Nullable

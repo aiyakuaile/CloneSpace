@@ -76,6 +76,17 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         return false;
     }
 
+    // Package arguments here name the package being queried/mutated in
+    // the virtual space (getPackageInfo, checkSignatures, ...), not a
+    // caller package for the real service; rewriting the guest package
+    // to the host would make every self-query answer for CloneSpace
+    // itself. Hooks that delegate to the real service rewrite
+    // explicitly where needed.
+    @Override
+    protected boolean rewriteGuestPackageArgs() {
+        return false;
+    }
+
     @Override
     protected void onBindMethod() {
         super.onBindMethod();
