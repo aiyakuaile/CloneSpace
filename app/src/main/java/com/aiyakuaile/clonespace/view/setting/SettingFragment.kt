@@ -588,9 +588,9 @@ class SettingFragment : PreferenceFragmentCompat() {
         var matching = 0
         var mismatching = 0
         try {
-            for ((userId, orig) in IndependentStore.listAll(ctx)) {
+            for (instance in IndependentStore.listAllInstances(ctx)) {
                 val cert = IndependentStore.installedSigningCertificate(
-                    ctx, IndependentStore.independentPackageName(userId, orig)
+                    ctx, instance.packageName
                 ) ?: continue
                 if (MessageDigest.isEqual(cert, backup.certificate.encoded)) {
                     matching++

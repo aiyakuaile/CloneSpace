@@ -55,8 +55,8 @@ class AppsFragment : Fragment() {
 
     private var actionSheet: BottomSheetDialog? = null
 
-    /** Original package whose independent uninstall is in the system UI. */
-    private var pendingIndependentUninstall: String? = null
+    /** Independent instance whose uninstall is in the system UI. */
+    private var pendingIndependentUninstall: IndependentStore.Instance? = null
 
     /**
      * System uninstall result codes are unreliable, so confirm via
@@ -66,12 +66,14 @@ class AppsFragment : Fragment() {
      */
     private val independentUninstallResult =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            val orig = pendingIndependentUninstall
+            val pending = pendingIndependentUninstall
             pendingIndependentUninstall = null
             val ctx = context ?: return@registerForActivityResult
-            if (orig != null && !isPackageInstalled(independentPackageName(orig))) {
+            if (pending != null && !isPackageInstalled(pending.packageName)) {
                 try {
-                    IndependentStore.remove(ctx, spaceId, orig)
+                    IndependentStore.remove(
+                        ctx, pending.userId, pending.orig, pending.instance
+                    )
                 } catch (e: Exception) {
                     Log.e(TAG, "IndependentStore.remove failed: ${e.message}")
                 }
@@ -242,8 +244,10 @@ class AppsFragment : Fragment() {
     // open/uninstall actions when both exist in one space.
     private fun isIndependent(data: AppInfo): Boolean = data.isIndependentInstall
 
-    private fun independentPackageName(origPackage: String): String =
-        IndependentStore.independentPackageName(spaceId, origPackage)
+    private fun independentPackageName(data: AppInfo): String =
+        IndependentStore.independentPackageName(
+            spaceId, data.packageName, data.independentInstance
+        )
 
     private fun isPackageInstalled(packageName: String): Boolean {
         val ctx = context ?: return true
@@ -258,38 +262,53 @@ class AppsFragment : Fragment() {
     }
 
     /**
-     * Cards for this space's independent installs. Icon/name come from
-     * the host PackageManager (original app first; the independent
-     * package itself if the original was uninstalled meanwhile). The
-     * card keeps the original package name as its identity, matching
-     * IndependentStore keys.
+     * Cards for this space's independent installs, one per instance.
+     * Icon/name come from the host PackageManager (original app first;
+     * the independent package itself if the original was uninstalled
+     * meanwhile). The card keeps the original package name plus its
+     * instance number as identity, matching IndependentStore keys;
+     * instances >= 2 carry the number in the card name so same-app
+     * cards stay distinguishable (the shell's desktop label does the
+     * same, so no suffix is added when the name already came from the
+     * shell package).
      */
     private fun independentApps(): List<AppInfo> {
-        val origPackages = try {
-            IndependentStore.listForSpace(requireContext(), spaceId)
+        val instances = try {
+            IndependentStore.listInstances(requireContext(), spaceId)
         } catch (e: Exception) {
-            Log.w(TAG, "listForSpace failed: ${e.message}")
+            Log.w(TAG, "listInstances failed: ${e.message}")
             emptyList()
         }
-        if (origPackages.isEmpty()) return emptyList()
+        if (instances.isEmpty()) return emptyList()
         val pm = requireContext().packageManager
-        return origPackages.map { orig ->
-            val info = try {
-                pm.getApplicationInfo(orig, 0)
+        return instances.map { instance ->
+            val origInfo = try {
+                pm.getApplicationInfo(instance.orig, 0)
             } catch (e: Exception) {
-                try {
-                    pm.getApplicationInfo(independentPackageName(orig), 0)
-                } catch (e2: Exception) {
-                    null
-                }
+                null
             }
+            val info = origInfo ?: try {
+                pm.getApplicationInfo(instance.packageName, 0)
+            } catch (e: Exception) {
+                null
+            }
+            val baseName = info?.let { pm.getApplicationLabel(it).toString() }
+                ?: instance.orig
             AppInfo(
-                name = info?.let { pm.getApplicationLabel(it).toString() } ?: orig,
+                name = if (origInfo != null && instance.instance >= 2) {
+                    getString(
+                        R.string.independent_instance_name,
+                        baseName, instance.instance
+                    )
+                } else {
+                    baseName
+                },
                 icon = info?.let { pm.getApplicationIcon(it) },
-                packageName = orig,
+                packageName = instance.orig,
                 sourceDir = info?.sourceDir ?: "",
                 isXpModule = false,
-                isIndependentInstall = true
+                isIndependentInstall = true,
+                independentInstance = instance.instance
             )
         }
     }
@@ -298,7 +317,7 @@ class AppsFragment : Fragment() {
     private fun launchIndependent(data: AppInfo) {
         try {
             val intent = requireContext().packageManager
-                .getLaunchIntentForPackage(independentPackageName(data.packageName))
+                .getLaunchIntentForPackage(independentPackageName(data))
             if (intent == null) {
                 toast(R.string.start_fail)
                 return
@@ -314,10 +333,12 @@ class AppsFragment : Fragment() {
      *  happens in independentUninstallResult once it is really gone. */
     private fun uninstallIndependent(data: AppInfo) {
         try {
-            pendingIndependentUninstall = data.packageName
+            pendingIndependentUninstall = IndependentStore.Instance(
+                spaceId, data.packageName, data.independentInstance
+            )
             val intent = Intent(
                 Intent.ACTION_DELETE,
-                Uri.parse("package:${independentPackageName(data.packageName)}")
+                Uri.parse("package:${independentPackageName(data)}")
             )
             independentUninstallResult.launch(intent)
         } catch (e: Exception) {
@@ -337,7 +358,9 @@ class AppsFragment : Fragment() {
      */
     private fun confirmUpdateIndependent(data: AppInfo) {
         val updateInfo = try {
-            IndependentStore.updateInfo(requireContext(), spaceId, data.packageName)
+            IndependentStore.updateInfo(
+                requireContext(), spaceId, data.packageName, data.independentInstance
+            )
         } catch (e: Exception) {
             Log.w(TAG, "updateInfo failed for ${data.packageName}: ${e.message}")
             null
@@ -373,7 +396,9 @@ class AppsFragment : Fragment() {
     private fun updateIndependent(data: AppInfo) {
         val ctx = context ?: return
         showLoading()
-        IndependentInstaller.install(ctx, spaceId, data.packageName) { ok, msg ->
+        IndependentInstaller.install(
+            ctx, spaceId, data.packageName, data.independentInstance
+        ) { ok, msg ->
             hideLoading()
             if (!isAdded) return@install
             toast(
@@ -490,7 +515,9 @@ class AppsFragment : Fragment() {
             content.findViewById<View>(R.id.actionClear).visibility = View.GONE
             content.findViewById<View>(R.id.actionStop).visibility = View.GONE
             val updateInfo = try {
-                IndependentStore.updateInfo(requireContext(), spaceId, data.packageName)
+                IndependentStore.updateInfo(
+                requireContext(), spaceId, data.packageName, data.independentInstance
+            )
             } catch (e: Exception) {
                 Log.w(TAG, "updateInfo failed for ${data.packageName}: ${e.message}")
                 null

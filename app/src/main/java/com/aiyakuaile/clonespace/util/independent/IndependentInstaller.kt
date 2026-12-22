@@ -61,16 +61,22 @@ object IndependentInstaller {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val requestCodes = AtomicInteger(0)
 
+    /**
+     * [instance] null allocates the next free instance number (add flow:
+     * every add is a new, isolated copy); a number regenerates that
+     * instance in place (shell update, data preserved).
+     */
     fun install(
         ctx: Context,
         userId: Int,
         origPackage: String,
+        instance: Int? = null,
         onResult: (Boolean, String) -> Unit
     ) {
         val appContext = ctx.applicationContext
         executor.execute {
             val (success, message) = try {
-                installBlocking(appContext, userId, origPackage)
+                installBlocking(appContext, userId, origPackage, instance)
             } catch (e: Exception) {
                 Log.e(TAG, "independent install failed for $origPackage", e)
                 false to "独立包安装失败：${e.message ?: e.javaClass.simpleName}"
@@ -89,7 +95,8 @@ object IndependentInstaller {
     private fun installBlocking(
         ctx: Context,
         userId: Int,
-        origPackage: String
+        origPackage: String,
+        requestedInstance: Int?
     ): Pair<Boolean, String> {
         if (origPackage == ctx.packageName) {
             return false to "不能为 CloneSpace 本身生成独立包"
@@ -97,7 +104,12 @@ object IndependentInstaller {
         if (IndependentStore.isIndependentPackageName(origPackage)) {
             return false to "该应用已经是独立包"
         }
-        val newPackage = IndependentStore.independentPackageName(userId, origPackage)
+        // Allocation runs on this serialized thread, so two queued adds
+        // of the same app cannot grab the same instance number.
+        val instance = requestedInstance
+            ?: IndependentStore.allocateInstance(ctx, userId, origPackage)
+        val newPackage =
+            IndependentStore.independentPackageName(userId, origPackage, instance)
 
         val pm = ctx.packageManager
         val origInfo = try {
@@ -107,8 +119,12 @@ object IndependentInstaller {
         }
         val appInfo = origInfo.applicationInfo
             ?: return false to "无法读取原应用信息：$origPackage"
+        // Instance 1 keeps the plain label; later instances carry their
+        // number so desktop icons of the same app stay distinguishable
+        // (matches the home-card naming in AppsFragment).
         val label = pm.getApplicationLabel(appInfo).toString()
-            .ifBlank { origPackage } + "分身"
+            .ifBlank { origPackage } + "分身" +
+            if (instance >= 2) instance.toString() else ""
 
         // An existing shell signed by a different (lost) key can never be
         // updated in place; fail before generating anything.
@@ -136,6 +152,7 @@ object IndependentInstaller {
             val config = JSONObject()
                 .put("origPackage", origPackage)
                 .put("spaceUserId", userId)
+                .put("instance", instance)
                 .put("label", label)
                 .toString().toByteArray(Charsets.UTF_8)
             val replacements = HashMap<String, ByteArray>()
@@ -169,7 +186,7 @@ object IndependentInstaller {
                 // Record the shell (host) version: update prompts compare
                 // it against the current host, not the original app.
                 val hostVersion = pm.getPackageInfo(ctx.packageName, 0).longVersionCode
-                IndependentStore.record(ctx, userId, origPackage, hostVersion)
+                IndependentStore.record(ctx, userId, origPackage, instance, hostVersion)
                 Log.i(TAG, "shell clone installed: $newPackage")
             }
             return success to message

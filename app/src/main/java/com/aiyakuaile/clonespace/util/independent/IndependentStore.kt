@@ -6,14 +6,22 @@ import android.util.Log
 import java.security.MessageDigest
 
 /**
- * Registry of "independent" copies: real, separately installed packages
- * shell clones (engine runtime) installed under a CloneSpace-owned package
- * name (see [IndependentInstaller]), one per (space, original package).
+ * Registry of "independent" copies: real, separately installed shell
+ * clones (engine runtime) installed under CloneSpace-owned package
+ * names (see [IndependentInstaller]). One space may hold several
+ * instances of the same original app; each instance is its own package
+ * (own uid, own data), numbered from 1.
  *
- * The mapping itself is deterministic ([independentPackageName]); this store
- * only remembers which originals were made independent in which space and at
- * which versionCode, so the UI can list/badge them without scanning every
- * installed package.
+ * Instance 1 keeps the original deterministic name
+ * (`...ind.s<userId>.<orig>`) and record key (`v1|<userId>|<orig>`) so
+ * copies installed before multi-instance support keep working as-is.
+ * Instance n >= 2 inserts the number (`...ind.s<userId>.i<n>.<orig>`,
+ * key `v1|<userId>|<orig>|i<n>`).
+ *
+ * The mapping itself is deterministic ([independentPackageName]); this
+ * store only remembers which instances exist and at which versionCode,
+ * so the UI can list/badge them without scanning every installed
+ * package.
  */
 object IndependentStore {
 
@@ -24,26 +32,41 @@ object IndependentStore {
     /** Package-name prefix owned by CloneSpace for independent copies. */
     const val PACKAGE_PREFIX = "com.aiyakuaile.clonespace.ind"
 
+    /** One independent copy: instance [instance] of [orig] in [userId]. */
+    data class Instance(val userId: Int, val orig: String, val instance: Int) {
+        /** System package name of this copy's shell. */
+        val packageName: String
+            get() = independentPackageName(userId, orig, instance)
+    }
+
     /**
-     * Deterministic package name of the independent copy of [orig] inside
-     * space [userId], e.g. `com.aiyakuaile.clonespace.ind.s0.com.tencent.mm`.
+     * Deterministic package name of instance [instance] of [orig] inside
+     * space [userId], e.g. `com.aiyakuaile.clonespace.ind.s0.com.tencent.mm`
+     * for instance 1 and `...ind.s0.i2.com.tencent.mm` for instance 2.
      *
      * Very long original names fall back to a hash form
-     * (`...ind.s<userId>.h<sha256-prefix>`) so the result always stays well
-     * inside Android's package-name length limits; the store mapping keeps
-     * the reverse lookup, so reversibility of the name itself is not needed.
+     * (`...ind.s<userId>[.i<n>].h<sha256-prefix>`) so the result always
+     * stays well inside Android's package-name length limits; the store
+     * mapping keeps the reverse lookup, so reversibility of the name
+     * itself is not needed.
      */
-    fun independentPackageName(userId: Int, orig: String): String {
+    fun independentPackageName(userId: Int, orig: String, instance: Int = 1): String {
         require(userId >= 0) { "userId must be >= 0, was $userId" }
+        require(instance >= 1) { "instance must be >= 1, was $instance" }
         require(orig.isNotBlank() && orig.none { it.isWhitespace() }) {
             "invalid package name: '$orig'"
         }
-        val full = "$PACKAGE_PREFIX.s$userId.$orig"
+        val scope = if (instance == 1) {
+            "$PACKAGE_PREFIX.s$userId"
+        } else {
+            "$PACKAGE_PREFIX.s$userId.i$instance"
+        }
+        val full = "$scope.$orig"
         if (full.length <= MAX_PACKAGE_NAME_LENGTH) return full
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(orig.toByteArray(Charsets.UTF_8))
         val hex = digest.take(16).joinToString("") { "%02x".format(it) }
-        return "$PACKAGE_PREFIX.s$userId.h$hex"
+        return "$scope.h$hex"
     }
 
     /** True if [packageName] looks like one of our independent copies. */
@@ -51,56 +74,89 @@ object IndependentStore {
         packageName.startsWith("$PACKAGE_PREFIX.s")
 
     /**
-     * True when an independent copy of [orig] exists for space [userId]:
-     * recorded here *and* actually present on the device. A record whose
-     * package was uninstalled behind our back reports false (the stale
-     * record is left for [remove]/reinstall to clean up). Conversely, an
-     * installed copy whose record was lost (e.g. process death between the
-     * system installer's success and [record]) self-heals: the record is
-     * rewritten from the installed package and true is returned.
+     * True when at least one independent instance of [orig] exists for
+     * space [userId] and is actually present on the device. A record
+     * whose package was uninstalled behind our back does not count (the
+     * stale record is left for [remove]/reinstall to clean up).
+     * Conversely, an installed instance-1 copy whose record was lost
+     * (e.g. process death between the system installer's success and
+     * [record]) self-heals: the record is rewritten from the installed
+     * package. Higher instances cannot be probed without a record —
+     * their number is unknowable — but [allocateInstance] still refuses
+     * to reuse a package name that is installed, so an orphaned shell
+     * is never silently overwritten.
      */
     fun isIndependent(ctx: Context, userId: Int, orig: String): Boolean {
-        val independentPkg = independentPackageName(userId, orig)
-        val installedVersion = installedVersionCode(ctx, independentPkg)
-        val recorded = prefs(ctx).contains(key(userId, orig))
-        if (installedVersion == null) return false
-        if (!recorded) {
-            Log.i(TAG, "self-healing missing record for $independentPkg")
-            record(ctx, userId, orig, installedVersion)
+        val recorded = listInstances(ctx, userId).filter { it.orig == orig }
+        var healed = false
+        if (recorded.none { it.instance == 1 }) {
+            val firstPackage = independentPackageName(userId, orig, 1)
+            val installedVersion = installedVersionCode(ctx, firstPackage)
+            if (installedVersion != null) {
+                Log.i(TAG, "self-healing missing record for $firstPackage")
+                record(ctx, userId, orig, 1, installedVersion)
+                healed = true
+            }
         }
-        return true
+        return healed ||
+            recorded.any { installedVersionCode(ctx, it.packageName) != null }
     }
 
-    /** Remember that [orig] was installed independently in [userId]. */
-    fun record(ctx: Context, userId: Int, orig: String, versionCode: Long) {
-        prefs(ctx).edit().putLong(key(userId, orig), versionCode).apply()
+    /**
+     * Smallest instance number free for a new copy of [orig] in
+     * [userId]. A number is taken when a record exists for it (even if
+     * the shell was uninstalled behind our back — the stale card is
+     * the user's to remove, and reusing its number would resurrect
+     * that card pointing at the new copy), when the candidate package
+     * is installed without a record (orphaned shell: reinstalling over
+     * it would adopt its data), or when the candidate package name
+     * collides with another recorded instance's name (possible when an
+     * original package itself starts with an `i<n>.`/`h<hex>` segment).
+     * A fully uninstalled instance (record removed, package gone) frees
+     * its number: the system cleared its data on uninstall, so reuse
+     * cannot mix data.
+     */
+    fun allocateInstance(ctx: Context, userId: Int, orig: String): Int {
+        val all = listAllInstances(ctx)
+        val takenNumbers = all
+            .filter { it.userId == userId && it.orig == orig }
+            .map { it.instance }
+            .toSet()
+        val takenPackages = all.map { it.packageName }.toSet()
+        var candidate = 1
+        while (true) {
+            if (candidate !in takenNumbers) {
+                val packageName = independentPackageName(userId, orig, candidate)
+                if (packageName !in takenPackages &&
+                    installedVersionCode(ctx, packageName) == null
+                ) {
+                    return candidate
+                }
+            }
+            candidate++
+        }
     }
 
-    /** Forget the independent copy of [orig] in [userId] (does not uninstall). */
-    fun remove(ctx: Context, userId: Int, orig: String) {
-        prefs(ctx).edit().remove(key(userId, orig)).apply()
+    /** Remember instance [instance] of [orig] installed in [userId]. */
+    fun record(
+        ctx: Context, userId: Int, orig: String, instance: Int, versionCode: Long
+    ) {
+        prefs(ctx).edit().putLong(key(userId, orig, instance), versionCode).apply()
     }
 
-    /** Original package names recorded as independent in space [userId]. */
-    fun listForSpace(ctx: Context, userId: Int): List<String> {
-        val prefix = "$KEY_PREFIX$userId|"
-        return prefs(ctx).all.keys
-            .filter { it.startsWith(prefix) }
-            .map { it.removePrefix(prefix) }
-            .sorted()
+    /** Forget one instance (does not uninstall its package). */
+    fun remove(ctx: Context, userId: Int, orig: String, instance: Int) {
+        prefs(ctx).edit().remove(key(userId, orig, instance)).apply()
     }
 
-    /** Every recorded independent copy as (space userId, original package). */
-    fun listAll(ctx: Context): List<Pair<Int, String>> =
-        prefs(ctx).all.keys.mapNotNull { key ->
-            if (!key.startsWith(KEY_PREFIX)) return@mapNotNull null
-            val rest = key.removePrefix(KEY_PREFIX)
-            val separator = rest.indexOf('|')
-            if (separator <= 0) return@mapNotNull null
-            val userId = rest.substring(0, separator).toIntOrNull()
-                ?: return@mapNotNull null
-            userId to rest.substring(separator + 1)
-        }.sortedWith(compareBy({ it.first }, { it.second }))
+    /** Every recorded instance in space [userId], by original then number. */
+    fun listInstances(ctx: Context, userId: Int): List<Instance> =
+        listAllInstances(ctx).filter { it.userId == userId }
+
+    /** Every recorded instance across all spaces. */
+    fun listAllInstances(ctx: Context): List<Instance> =
+        prefs(ctx).all.keys.mapNotNull { parseKey(it) }
+            .sortedWith(compareBy({ it.userId }, { it.orig }, { it.instance }))
 
     /**
      * Shell version comparison: [originalVersionCode] is the current host
@@ -120,11 +176,13 @@ object IndependentStore {
                 originalVersionCode > independentVersionCode
     }
 
-    /** Update state of the shell copy of [orig] in [userId], or null. */
-    fun updateInfo(ctx: Context, userId: Int, orig: String): UpdateInfo? {
+    /** Update state of one instance's shell, or null if not installed. */
+    fun updateInfo(
+        ctx: Context, userId: Int, orig: String, instance: Int
+    ): UpdateInfo? {
         val pm = ctx.packageManager
         val independentInfo = try {
-            pm.getPackageInfo(independentPackageName(userId, orig), 0)
+            pm.getPackageInfo(independentPackageName(userId, orig, instance), 0)
         } catch (e: PackageManager.NameNotFoundException) {
             return null
         }
@@ -152,10 +210,12 @@ object IndependentStore {
             null
         }
 
-    /** Recorded versionCode of the independent copy, or null if unrecorded. */
-    fun recordedVersionCode(ctx: Context, userId: Int, orig: String): Long? {
+    /** Recorded versionCode of one instance, or null if unrecorded. */
+    fun recordedVersionCode(
+        ctx: Context, userId: Int, orig: String, instance: Int
+    ): Long? {
         val prefs = prefs(ctx)
-        val key = key(userId, orig)
+        val key = key(userId, orig, instance)
         return if (prefs.contains(key)) prefs.getLong(key, -1L) else null
     }
 
@@ -167,7 +227,27 @@ object IndependentStore {
             null
         }
 
-    private fun key(userId: Int, orig: String): String = "$KEY_PREFIX$userId|$orig"
+    private fun key(userId: Int, orig: String, instance: Int): String =
+        if (instance == 1) {
+            "$KEY_PREFIX$userId|$orig"
+        } else {
+            "$KEY_PREFIX$userId|$orig|i$instance"
+        }
+
+    private fun parseKey(key: String): Instance? {
+        if (!key.startsWith(KEY_PREFIX)) return null
+        val parts = key.removePrefix(KEY_PREFIX).split('|')
+        val userId = parts.getOrNull(0)?.toIntOrNull() ?: return null
+        val orig = parts.getOrNull(1)?.takeIf { it.isNotBlank() } ?: return null
+        val instance = when (parts.size) {
+            2 -> 1
+            3 -> parts[2].removePrefix("i").toIntOrNull()
+                ?.takeIf { parts[2].startsWith("i") && it >= 2 }
+                ?: return null
+            else -> return null
+        }
+        return Instance(userId, orig, instance)
+    }
 
     private fun prefs(ctx: Context) =
         ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

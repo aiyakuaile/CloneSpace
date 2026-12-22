@@ -60,7 +60,7 @@ class AppsAdapter(
             }
             badge.visibility = View.VISIBLE
             val updateAvailable = try {
-                IndependentStore.updateInfo(context, userId, item.packageName)
+                IndependentStore.updateInfo(context, userId, item.packageName, item.independentInstance)
                     ?.hasUpdate == true
             } catch (e: Exception) {
                 Log.w(TAG, "updateInfo failed for ${item.packageName}: ${e.message}")

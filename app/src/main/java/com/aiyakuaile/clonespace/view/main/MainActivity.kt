@@ -292,7 +292,7 @@ class MainActivity : LoadingActivity() {
                     counts[user.id] = try {
                         (CloneSpaceCore.get()
                             .getInstalledApplications(0, user.id)?.size ?: 0) +
-                            IndependentStore.listForSpace(this, user.id).size
+                            IndependentStore.listInstances(this, user.id).size
                     } catch (e: Exception) {
                         0
                     }
@@ -519,8 +519,11 @@ class MainActivity : LoadingActivity() {
                                     )
                                 // One mode per app per space: adding the
                                 // other mode while one exists would leave
-                                // two same-named cards fighting over
-                                // open/uninstall. Block with a clear hint.
+                                // same-named cards fighting over
+                                // open/uninstall, so block that. Adding
+                                // another independent copy while copies
+                                // exist is allowed: each add allocates a
+                                // new instance (own package/uid/data).
                                 val hasIndependent = try {
                                     com.aiyakuaile.clonespace.util.independent
                                         .IndependentStore.isIndependent(this, userId, source)
