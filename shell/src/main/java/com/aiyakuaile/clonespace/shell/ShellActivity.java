@@ -1,9 +1,13 @@
 package com.aiyakuaile.clonespace.shell;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
 import android.widget.TextView;
@@ -24,18 +28,36 @@ public class ShellActivity extends Activity {
     private static final String TAG = "ShellActivity";
     /** Single virtual user inside a shell; space isolation is the shell. */
     private static final int VIRTUAL_USER_ID = 0;
+    /** Splash only if launch is still pending after this long. */
+    private static final long SPLASH_DELAY_MS = 700L;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable splashRunnable;
+    private volatile boolean launchDone;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // No content view up front: this activity is a translucent
+        // trampoline (ShellTheme), so host/desktop -> shell -> clone
+        // reads as one direct switch. An opaque splash page here was
+        // the visible "cut" between the two task switches. Only a
+        // slow first-launch virtual install earns a splash.
         ShellConfig config = ShellConfig.load(this);
         String title = config.label != null && !config.label.isEmpty()
                 ? config.label : "CloneSpace";
-        TextView splash = new TextView(this);
-        splash.setText(title);
-        splash.setTextSize(20f);
-        splash.setGravity(Gravity.CENTER);
-        setContentView(splash);
+        splashRunnable = () -> {
+            if (launchDone || isFinishing()) {
+                return;
+            }
+            TextView splash = new TextView(this);
+            splash.setText(title);
+            splash.setTextSize(20f);
+            splash.setGravity(Gravity.CENTER);
+            splash.setBackgroundColor(Color.WHITE);
+            setContentView(splash);
+        };
+        mainHandler.postDelayed(splashRunnable, SPLASH_DELAY_MS);
 
         if (config.hasTarget() && config.label != null && !config.label.isEmpty()) {
             // Seed the clone name into this shell's own store so the
@@ -69,12 +91,20 @@ public class ShellActivity extends Activity {
                 }
             }
             boolean launched = core.launchApk(orig, VIRTUAL_USER_ID);
-            runOnUiThread(() -> {
-                if (!launched) {
+            launchDone = true;
+            if (!launched) {
+                runOnUiThread(() -> {
                     toast("分身启动失败，请确认原应用已安装");
-                }
-                finish();
-            });
+                    finish();
+                });
+                return;
+            }
+            // launchApk only kicks off the bridge -> stub task switch;
+            // the clone task is not front yet. Finishing now drops the
+            // user back to the host/desktop for a beat, then the clone
+            // task cuts in: the double switch. Stay (invisible) until
+            // the clone task exists in front, then finish behind it.
+            waitCloneTaskThenFinish(orig);
         } catch (Exception e) {
             Log.e(TAG, "launch clone failed for " + orig, e);
             runOnUiThread(() -> {
@@ -108,8 +138,54 @@ public class ShellActivity extends Activity {
         }
     }
 
+    /**
+     * Poll own app tasks until the clone stub task (base intent type
+     * carries the original package, top is a stub activity) exists
+     * apart from this shell task, then finish behind it with no
+     * transition. Timeout finishes anyway so the shell never lingers.
+     */
+    private void waitCloneTaskThenFinish(String orig) {
+        int shellTaskId = getTaskId();
+        long deadline = System.currentTimeMillis() + 5000L;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                ActivityManager am = (ActivityManager)
+                        getSystemService(ACTIVITY_SERVICE);
+                if (am != null) {
+                    for (ActivityManager.AppTask task : am.getAppTasks()) {
+                        ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                        if (info == null || info.id == shellTaskId
+                                || info.topActivity == null
+                                || info.numActivities <= 0) {
+                            continue;
+                        }
+                        String type = info.baseIntent != null
+                                ? info.baseIntent.getType() : null;
+                        if (type != null && type.startsWith(orig + "/")) {
+                            Thread.sleep(150L);
+                            runOnUiThread(this::finish);
+                            return;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                Thread.sleep(80L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        runOnUiThread(this::finish);
+    }
+
     @Override
     public void finish() {
+        launchDone = true;
+        if (splashRunnable != null) {
+            mainHandler.removeCallbacks(splashRunnable);
+        }
         super.finish();
         overridePendingTransition(0, 0);
     }

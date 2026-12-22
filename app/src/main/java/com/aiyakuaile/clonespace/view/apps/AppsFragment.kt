@@ -340,6 +340,11 @@ class AppsFragment : Fragment() {
             // host page slides out (in-app transition) over the shell.
             intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NO_ANIMATION)
             startActivity(intent)
+            // Flag alone does not suppress the host theme's slide-out
+            // on every ROM; kill the pending transition explicitly so
+            // host -> shell -> clone is one direct switch.
+            @Suppress("DEPRECATION")
+            requireActivity().overridePendingTransition(0, 0)
         } catch (e: Exception) {
             Log.e(TAG, "Error launching independent app: ${e.message}")
             toast(R.string.start_fail)
