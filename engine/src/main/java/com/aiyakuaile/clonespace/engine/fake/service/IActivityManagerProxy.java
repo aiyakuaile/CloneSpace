@@ -898,6 +898,32 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
+    // Real AMS rejects getCurrentUserId from the guest (host uid lacks
+    // INTERACT_ACROSS_USERS) and the central fail-soft answered -1.
+    // GMS's foreground-user query then never marked itself begun and
+    // isForegroundUser threw IllegalStateException, killing the GMS
+    // main process ~1s after YouTube launch (2026-12-22 shell log:
+    // guard 22:35:28.057, crash 22:35:28.074). The virtual current
+    // user is this space's user, same as getCurrentUser below.
+    @ProxyMethod("getCurrentUserId")
+    public static class getCurrentUserId extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return BActivityThread.getUserId();
+        }
+    }
+
+    // Same rejection class: PACKAGE_USAGE_STATS denied, fail-soft -1
+    // is not a valid process state. Guests run in the foreground
+    // shell/host process; answer PROCESS_STATE_TOP (2).
+    @ProxyMethod("getUidProcessState")
+    public static class getUidProcessState extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return 2;
+        }
+    }
+
     @ProxyMethod("getCurrentUser")
     public static class getCurrentUser extends MethodHook {
         @Override

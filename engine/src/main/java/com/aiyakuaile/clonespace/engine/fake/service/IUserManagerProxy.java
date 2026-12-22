@@ -15,6 +15,7 @@ import com.aiyakuaile.clonespace.engine.app.BActivityThread;
 import com.aiyakuaile.clonespace.engine.fake.hook.BinderInvocationStub;
 import com.aiyakuaile.clonespace.engine.fake.hook.MethodHook;
 import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethod;
+import com.aiyakuaile.clonespace.engine.fake.hook.ProxyMethods;
 
 
 public class IUserManagerProxy extends BinderInvocationStub {
@@ -191,6 +192,21 @@ public class IUserManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             return new int[]{BActivityThread.getUserId()};
+        }
+    }
+
+    // The single virtual user is running, foreground and unlocked.
+    // Unhooked, these hit the real service where the virtual user id
+    // does not exist (or the call is permission-denied and fail-soft
+    // answers false/-1); GMS foreground-user checks then misbehave
+    // (2026-12-22 shell log: GMS main process died in
+    // isForegroundUser right after getCurrentUserId was denied).
+    @ProxyMethods({"isUserRunning", "isUserUnlocked", "isUserUnlockingOrUnlocked",
+            "isUserForeground", "isUserVisible"})
+    public static class IsUserRunning extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            return true;
         }
     }
 
