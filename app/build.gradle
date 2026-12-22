@@ -121,28 +121,33 @@ dependencies {
 
 // Independent-install shell template: build :shell release and embed its
 // APK as an asset; generation renames/re-signs it per clone on device.
-// NOTE: srcDir() needs a real File; passing the Provider itself made
-// AGP register a non-existent path, so the template silently never
-// landed in the APK (v0.8.27/v0.8.28 independent install failed with
-// asset-not-found on device).
-// Copy into the real assets source dir: a generated srcDir added here
-// was not picked up by mergeAssets (template silently absent from the
-// APK in v0.8.27-v0.8.29 despite the copy task succeeding).
-def shellAssetsDir = file("src/main/assets")
-tasks.register("copyShellTemplate", Copy) {
-    dependsOn(":shell:assembleRelease")
-    from(project(":shell").layout.buildDirectory.file("outputs/apk/release/shell-release.apk"))
-    into(shellAssetsDir)
-    rename { "shell_template.bin" }
-    doLast {
-        def template = new File(shellAssetsDir, "shell_template.bin")
-        if (!template.isFile() || template.length() == 0) {
-            throw new GradleException(
-                "shell template missing after copy: ${template} " +
-                "(independent install would fail on device)")
+// Must go through addGeneratedSourceDirectory: a plain srcDir (generated
+// or src/main/assets) was silently not picked up by mergeAssets, so the
+// template never landed in the APK (v0.8.27-v0.8.29 asset-not-found).
+abstract class CopyShellTemplate extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getTemplateApk()
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+    @TaskAction
+    void run() {
+        def out = new File(outputDir.get().asFile, "shell_template.bin")
+        out.parentFile.mkdirs()
+        out.bytes = templateApk.get().asFile.bytes
+        if (!out.isFile() || out.length() == 0) {
+            throw new GradleException("shell template missing after copy: ${out}")
         }
     }
 }
-tasks.named("preBuild").configure { dependsOn("copyShellTemplate") }
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }
-    .configureEach { dependsOn("copyShellTemplate") }
+def copyShellTemplate = tasks.register("copyShellTemplate", CopyShellTemplate) {
+    dependsOn(":shell:assembleRelease")
+    templateApk.set(project(":shell").layout.buildDirectory
+        .file("outputs/apk/release/shell-release.apk"))
+    outputDir.set(layout.buildDirectory.dir("generated/shellAssets"))
+}
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(
+            copyShellTemplate) { it.outputDir }
+    }
+}
