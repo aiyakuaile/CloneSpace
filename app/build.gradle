@@ -113,4 +113,8 @@ dependencies {
     
     implementation 'androidx.work:work-runtime:2.7.1'
 
+    // Independent-package repackaging: re-sign renamed base APKs (v2/v3).
+    // Version tracks the AGP version in gradle/libs.versions.toml.
+    implementation 'com.android.tools.build:apksig:8.13.2'
+
 }

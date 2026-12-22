@@ -84,6 +84,14 @@
     <string name="clone_open">開啟</string>
     <string name="clone_view">查看</string>
     <string name="clone_add">新增</string>
+    <string name="clone_mode_title">新增「%s」分身</string>
+    <string name="clone_mode_virtual">虛擬化</string>
+    <string name="clone_mode_virtual_desc">虛擬化（預設）：在分身空間內運行，秒裝、資料隔離，支援裝置檔案與虛擬定位。</string>
+    <string name="clone_mode_independent">獨立安裝</string>
+    <string name="clone_mode_independent_desc">獨立安裝：改套件名稱重新簽名後作為真實應用程式安裝到系統，適合虛擬化打不開的應用程式（如 YouTube）。注意：原簽名會變化（部分應用程式可能拒絕登入）、佔用真實儲存空間、在系統應用程式清單可見，裝置檔案/虛擬定位無效。</string>
+    <string name="independent_badge">獨立</string>
+    <string name="independent_install_done">獨立分身已安裝</string>
+    <string name="independent_install_failed">獨立安裝失敗</string>
     <string name="running">運行中</string>
     <string name="unknown_app">未知應用程式</string>
     <string name="storage_permission_title">需要儲存權限</string>

@@ -9,6 +9,7 @@ import cbfg.rvadapter.RVHolderFactory
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.bean.AppInfo
 import com.aiyakuaile.clonespace.databinding.ItemAppBinding
+import com.aiyakuaile.clonespace.util.independent.IndependentStore
 import android.util.Log
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -34,6 +35,18 @@ class AppsAdapter(
         const val GMS_GROUP_PACKAGE = "__gms_group__"
         const val GMS_TAG = "gms_group"
 
+        /** Independent-install badge predicate; never break binding. */
+        fun showIndependentBadge(
+            context: android.content.Context, userId: Int, item: AppInfo
+        ): Boolean {
+            if (item.packageName == GMS_GROUP_PACKAGE) return false
+            return try {
+                IndependentStore.isIndependent(context, userId, item.packageName)
+            } catch (e: Exception) {
+                Log.w(TAG, "isIndependent failed for ${item.packageName}: ${e.message}")
+                false
+            }
+        }
     }
 
     override fun createViewHolder(parent: ViewGroup?, viewType: Int, item: Any): RVHolder<out Any> {
@@ -85,6 +98,12 @@ class AppsAdapter(
                 setIconSafely(item.icon, item.packageName)
 
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
+                binding.independentBadge.visibility =
+                    if (showIndependentBadge(binding.root.context, userId, item)) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
 
                 if (item.packageName == GMS_GROUP_PACKAGE) {
                     // Group tile: GMS glyph; icon and button both open the
@@ -165,6 +184,7 @@ class AppsAdapter(
             try {
                 binding.icon.setImageDrawable(createDefaultIcon())
                 binding.name.text = binding.root.context.getString(R.string.unknown_app)
+                binding.independentBadge.visibility = View.GONE
             } catch (e: Exception) {
                 Log.e(TAG, "Error setting safe defaults: ${e.message}")
             }
@@ -185,6 +205,12 @@ class AppsAdapter(
 
                 binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
+                binding.independentBadge.visibility =
+                    if (showIndependentBadge(binding.root.context, userId, item)) {
+                        View.VISIBLE
+                    } else {
+                        View.GONE
+                    }
                 if (item.packageName == GMS_GROUP_PACKAGE) {
                     binding.openBtn.setText(R.string.clone_view)
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }

@@ -84,6 +84,14 @@
     <string name="clone_open">打开</string>
     <string name="clone_view">查看</string>
     <string name="clone_add">添加</string>
+    <string name="clone_mode_title">添加「%s」分身</string>
+    <string name="clone_mode_virtual">虚拟化</string>
+    <string name="clone_mode_virtual_desc">虚拟化（默认）：在分身空间内运行，秒装、数据隔离，支持设备档案与虚拟定位。</string>
+    <string name="clone_mode_independent">独立安装</string>
+    <string name="clone_mode_independent_desc">独立安装：改包名重签名后作为真实应用安装到系统，适合虚拟化打不开的应用（如 YouTube）。注意：原签名会变化（部分应用可能拒绝登录）、占用真实存储、在系统应用列表可见，设备档案/虚拟定位无效。</string>
+    <string name="independent_badge">独立</string>
+    <string name="independent_install_done">独立分身已安装</string>
+    <string name="independent_install_failed">独立安装失败</string>
     <string name="running">运行中</string>
     <string name="unknown_app">未知应用</string>
     <string name="storage_permission_title">需要存储权限</string>

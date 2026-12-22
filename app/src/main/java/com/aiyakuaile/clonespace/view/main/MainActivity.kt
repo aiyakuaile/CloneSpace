@@ -20,7 +20,10 @@ import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.databinding.ActivityMainBinding
 import com.aiyakuaile.clonespace.util.UpdateChecker
+import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
+import com.aiyakuaile.clonespace.util.independent.IndependentStore
 import com.aiyakuaile.clonespace.util.inflate
+import com.aiyakuaile.clonespace.util.toast
 import com.aiyakuaile.clonespace.view.apps.AppsFragment
 import com.aiyakuaile.clonespace.view.base.LoadingActivity
 import com.aiyakuaile.clonespace.view.list.ListActivity
@@ -287,8 +290,9 @@ class MainActivity : LoadingActivity() {
                 val counts = mutableMapOf<Int, Int>()
                 users.forEach { user ->
                     counts[user.id] = try {
-                        CloneSpaceCore.get()
-                            .getInstalledApplications(0, user.id)?.size ?: 0
+                        (CloneSpaceCore.get()
+                            .getInstalledApplications(0, user.id)?.size ?: 0) +
+                            IndependentStore.listForSpace(this, user.id).size
                     } catch (e: Exception) {
                         0
                     }
@@ -506,13 +510,18 @@ class MainActivity : LoadingActivity() {
                         it.data?.let { data ->
                             val userId = data.getIntExtra("userID", 0)
                             val source = data.getStringExtra("source")
+                            val mode = data.getStringExtra(ListActivity.EXTRA_MODE)
                             if (source != null) {
                                 val target = fragmentList
                                     .firstOrNull { it.spaceId == userId }
                                     ?: fragmentList.getOrNull(
                                         viewBinding.viewPager.currentItem
                                     )
-                                target?.installApk(source)
+                                if (mode == ListActivity.MODE_INDEPENDENT) {
+                                    installIndependent(userId, source, target)
+                                } else {
+                                    target?.installApk(source)
+                                }
                             }
                         }
                     }
@@ -520,5 +529,31 @@ class MainActivity : LoadingActivity() {
                     Log.e(TAG, "Error handling APK path result: ${e.message}")
                 }
             }
+
+    /**
+     * Independent install: repackage + system install happens in
+     * IndependentInstaller (heavy IO, so off the main thread); the result
+     * message is toasted and the space page refreshed so the new card
+     * shows up. A brand-new space may have been created by the install,
+     * hence scanUser() as well.
+     */
+    private fun installIndependent(userId: Int, origPackage: String, target: AppsFragment?) {
+        showLoading()
+        IndependentInstaller.install(this, userId, origPackage) { ok, msg ->
+            hideLoading()
+            if (isFinishing || isDestroyed) return@install
+            toast(
+                msg.takeIf { it.isNotBlank() } ?: getString(
+                    if (ok) R.string.independent_install_done
+                    else R.string.independent_install_failed
+                )
+            )
+            if (ok) {
+                scanUser()
+                target?.refreshApps()
+                refreshCloneCounts()
+            }
+        }
+    }
 
 }

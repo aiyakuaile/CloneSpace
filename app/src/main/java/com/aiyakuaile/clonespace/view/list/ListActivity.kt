@@ -13,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import cbfg.rvadapter.RVAdapter
+import com.afollestad.materialdialogs.MaterialDialog
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.bean.InstalledAppBean
 import com.aiyakuaile.clonespace.databinding.ActivityListBinding
@@ -42,7 +43,7 @@ class ListActivity : BaseActivity() {
         mAdapter =
                 RVAdapter<InstalledAppBean>(this, ListAdapter())
                         .bind(viewBinding.recyclerView)
-                        .setItemClickListener { _, item, _ -> finishWithResult(item.packageName) }
+                        .setItemClickListener { _, item, _ -> showModeDialog(item) }
 
         viewBinding.recyclerView.layoutManager = LinearLayoutManager(this)
 
@@ -104,11 +105,36 @@ class ListActivity : BaseActivity() {
 
     private val openDocumentedResult =
             registerForActivityResult(ActivityResultContracts.GetContent()) {
-                it?.run { finishWithResult(it.toString()) }
+                // Picking an APK file has no original package to repackage,
+                // so it always stays on the virtualized path.
+                it?.run { finishWithResult(it.toString(), MODE_VIRTUAL) }
             }
 
-    private fun finishWithResult(source: String) {
+    /**
+     * Clone mode choice: virtualized is the default (positive button),
+     * independent install is the fallback for apps that fail virtualized.
+     * Both modes are explained in the message before the user commits.
+     */
+    private fun showModeDialog(item: InstalledAppBean) {
+        MaterialDialog(this).show {
+            title(text = getString(R.string.clone_mode_title, item.name))
+            message(
+                text = getString(R.string.clone_mode_virtual_desc) +
+                    "\n\n" + getString(R.string.clone_mode_independent_desc)
+            )
+            positiveButton(res = R.string.clone_mode_virtual) {
+                finishWithResult(item.packageName, MODE_VIRTUAL)
+            }
+            neutralButton(res = R.string.clone_mode_independent) {
+                finishWithResult(item.packageName, MODE_INDEPENDENT)
+            }
+            negativeButton(res = R.string.cancel)
+        }
+    }
+
+    private fun finishWithResult(source: String, mode: String) {
         intent.putExtra("source", source)
+        intent.putExtra(EXTRA_MODE, mode)
         setResult(Activity.RESULT_OK, intent)
         val imm: InputMethodManager = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         window.peekDecorView()?.run { imm.hideSoftInputFromWindow(windowToken, 0) }
@@ -130,6 +156,11 @@ class ListActivity : BaseActivity() {
 
 
     companion object {
+        /** Result extra: which clone mode the user picked. */
+        const val EXTRA_MODE = "mode"
+        const val MODE_VIRTUAL = "virtual"
+        const val MODE_INDEPENDENT = "independent"
+
         fun start(context: Context) {
             val intent = Intent(context, ListActivity::class.java)
             context.startActivity(intent)
