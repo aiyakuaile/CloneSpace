@@ -1,8 +1,10 @@
 package com.aiyakuaile.clonespace.view.apps
 
+import android.graphics.Outline
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import cbfg.rvadapter.RVHolder
 import cbfg.rvadapter.RVHolderFactory
@@ -34,6 +36,24 @@ class AppsAdapter(
         /** Sentinel for the trailing GMS services group tile. */
         const val GMS_GROUP_PACKAGE = "__gms_group__"
         const val GMS_TAG = "gms_group"
+
+        /**
+         * Original icon edge-to-edge with only a uniform rounded
+         * corner clip: no backdrop colour, stroke or inner padding
+         * is added behind/around the app's own artwork.
+         */
+        fun clipIconToRoundedSquare(icon: ImageView) {
+            val radius = 16f * icon.resources.displayMetrics.density
+            icon.background = null
+            icon.setPadding(0, 0, 0, 0)
+            icon.scaleType = ImageView.ScaleType.CENTER_CROP
+            icon.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, radius)
+                }
+            }
+            icon.clipToOutline = true
+        }
 
         /**
          * Binds the mode pill at the icon's top-end corner so every
@@ -116,9 +136,7 @@ class AppsAdapter(
         init {
             try {
                 
-                // Rounded-square desktop tile: fill the square, clip
-                // to the bg_clone_icon outline set in the layout.
-                binding.icon.scaleType = ImageView.ScaleType.CENTER_CROP
+                clipIconToRoundedSquare(binding.icon)
                 
                 
                 itemView.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
@@ -146,8 +164,7 @@ class AppsAdapter(
                     // Group tile: GMS glyph; tapping opens the services
                     // list directly (no action sheet for the group).
                     binding.icon.setImageResource(R.drawable.ic_set_gms)
-                    val pad = (15 * itemView.resources.displayMetrics.density).toInt()
-                    binding.icon.setPadding(pad, pad, pad, pad)
+                    binding.icon.setPadding(0, 0, 0, 0)
                     binding.iconFrame.setOnClickListener { onOpenClick?.invoke(item) }
                 } else {
                     binding.icon.setPadding(0, 0, 0, 0)
@@ -235,9 +252,13 @@ class AppsAdapter(
     ) : RVHolder<AppInfo>(itemView) {
         val binding = ItemAppBinding.bind(itemView)
 
+        init {
+            clipIconToRoundedSquare(binding.icon)
+        }
+
         override fun setContent(item: AppInfo, isSelected: Boolean, payload: Any?) {
             try {
-
+                binding.icon.setPadding(0, 0, 0, 0)
                 binding.icon.setImageDrawable(ColorDrawable(DEFAULT_ICON_COLOR))
                 binding.name.text = item.name ?: binding.root.context.getString(R.string.unknown_app)
                 bindModeBadge(binding.independentBadge, userId, item)
