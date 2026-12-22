@@ -36,20 +36,27 @@
                     android:contentDescription="@null"
                     android:scaleType="fitCenter" />
 
-            <!-- CloneSpace badge bottom-right over the app's own icon,
-                 so clones read as clones. Hidden for the GMS group tile
-                 by AppsAdapter. -->
+            <!-- Single small CloneSpace badge inside the bottom-right
+                 corner of the app's own icon (the 56dp icon is inset
+                 2dp in this 60dp frame, so the 3dp margins keep the
+                 badge within the icon instead of hanging below it as
+                 a second host icon). Hidden for the GMS group tile
+                 and for icons that already carry a baked-in badge by
+                 AppsAdapter. -->
             <ImageView
                     android:id="@+id/iconBadge"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="3dp"
+                    android:layout_marginBottom="3dp"
                     android:background="@drawable/bg_icon_badge"
                     android:clipToOutline="true"
                     android:contentDescription="@null"
-                    android:padding="1.5dp"
-                    android:scaleType="centerCrop"
-                    android:src="@mipmap/ic_launcher" />
+                    android:padding="1dp"
+                    android:scaleType="fitCenter"
+                    android:src="@mipmap/ic_launcher"
+                    android:visibility="gone" />
         </FrameLayout>
 
         <TextView
