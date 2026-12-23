@@ -42,8 +42,7 @@ public class BProcessManagerService implements ISystemService {
     private final Map<Integer, Map<String, ProcessRecord>> mProcessMap = new HashMap<>();
     private final List<ProcessRecord> mPidsSelfLocked = new ArrayList<>();
     private final Object mProcessLock = new Object();
-    private final Map<String, Integer> mLastReuseLoggedPid =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Integer> mLastReuseLoggedPid = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static BProcessManagerService get() {
         return sBProcessManagerService;
@@ -69,8 +68,7 @@ public class BProcessManagerService implements ISystemService {
                     }
                     if (app.bActivityThread != null
                             && app.bActivityThread.asBinder().isBinderAlive()) {
-                        // Dedupe: GMS binds flood this path (290 lines in
-                        // one session) and bury the evidence that matters.
+                        app.touch();
                         String reuseKey = userId + "/" + processName;
                         if (!Integer.valueOf(app.pid).equals(mLastReuseLoggedPid.get(reuseKey))) {
                             mLastReuseLoggedPid.put(reuseKey, app.pid);
@@ -90,6 +88,9 @@ public class BProcessManagerService implements ISystemService {
                     app = null;
                 }
                 bpid = getUsingBPidL();
+                if (bpid == -1) {
+                    bpid = reclaimLeastRecentlyUsedSlotL();
+                }
                 Slog.d(TAG, "init bUid = " + buid + ", bPid = " + bpid);
             }
             if (bpid == -1) {
@@ -101,6 +102,7 @@ public class BProcessManagerService implements ISystemService {
             app.buid = buid; // full uid key; appId-only broke onProcessDie map cleanup for userId>0
             app.callingBUid = getBUidByPidOrPackageName(callingPid, packageName);
             app.userId = userId;
+            app.touch();
 
             bProcess.put(processName, app);
             mPidsSelfLocked.add(app);
@@ -126,17 +128,56 @@ public class BProcessManagerService implements ISystemService {
 
     private int getUsingBPidL() {
         ActivityManager manager = (ActivityManager) CloneSpaceCore.getContext().getSystemService(Context.ACTIVITY_SERVICE);
-        List<ActivityManager.RunningAppProcessInfo> runningAppProcesses = manager.getRunningAppProcesses();
+        List<ActivityManager.RunningAppProcessInfo> runningAppProcesses =
+                manager != null ? manager.getRunningAppProcesses() : null;
         Set<Integer> usingPs = new HashSet<>();
-        for (ActivityManager.RunningAppProcessInfo runningAppProcess : runningAppProcesses) {
-            int i = parseBPid(runningAppProcess.processName);
-            usingPs.add(i);
+        if (runningAppProcesses != null) {
+            for (ActivityManager.RunningAppProcessInfo runningAppProcess : runningAppProcesses) {
+                int i = parseBPid(runningAppProcess.processName);
+                if (i >= 0) {
+                    usingPs.add(i);
+                }
+            }
         }
         for (int i = 0; i < ProxyManifest.FREE_COUNT; i++) {
             if (usingPs.contains(i)) {
                 continue;
             }
             return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Reclaims a stub slot when all FREE_COUNT slots are busy:
+     * 1. Prunes any dead ProcessRecord whose binder is no longer alive.
+     * 2. Otherwise evicts the least-recently-used ProcessRecord slot.
+     */
+    private int reclaimLeastRecentlyUsedSlotL() {
+        List<ProcessRecord> dead = new ArrayList<>();
+        ProcessRecord lru = null;
+        synchronized (mPidsSelfLocked) {
+            for (ProcessRecord record : mPidsSelfLocked) {
+                if (record.bActivityThread == null || !record.bActivityThread.asBinder().isBinderAlive()) {
+                    dead.add(record);
+                } else if (lru == null || record.lastUsedTime < lru.lastUsedTime) {
+                    lru = record;
+                }
+            }
+        }
+        if (!dead.isEmpty()) {
+            int reclaimedSlot = dead.get(0).bpid;
+            for (ProcessRecord d : dead) {
+                onProcessDie(d);
+            }
+            Slog.w(TAG, "Pruned " + dead.size() + " dead process records, reusing slot " + reclaimedSlot);
+            return reclaimedSlot;
+        }
+        if (lru != null) {
+            int reclaimedSlot = lru.bpid;
+            Slog.w(TAG, "All process slots busy; evicting LRU process " + lru.processName + " (slot " + reclaimedSlot + ")");
+            onProcessDie(lru);
+            return reclaimedSlot;
         }
         return -1;
     }
@@ -313,6 +354,74 @@ public class BProcessManagerService implements ISystemService {
         }
     }
 
+    /** Kills all running clone processes belonging to a specific space and returns how many were stopped. */
+    public int killAllByUserId(int userId) {
+        int killed = 0;
+        synchronized (mProcessLock) {
+            List<ProcessRecord> toKill = new ArrayList<>();
+            synchronized (mPidsSelfLocked) {
+                for (ProcessRecord record : mPidsSelfLocked) {
+                    if (record.userId == userId) {
+                        toKill.add(record);
+                    }
+                }
+            }
+            for (ProcessRecord record : toKill) {
+                record.kill();
+                Map<String, ProcessRecord> map = mProcessMap.get(record.buid);
+                if (map != null) {
+                    map.remove(record.processName);
+                    if (map.isEmpty()) {
+                        mProcessMap.remove(record.buid);
+                    }
+                }
+                synchronized (mPidsSelfLocked) {
+                    mPidsSelfLocked.remove(record);
+                }
+                removeProc(record);
+                BNotificationManagerService.get().deletePackageNotification(record.getPackageName(), record.userId);
+                killed++;
+            }
+        }
+        return killed;
+    }
+
+    /** Kills all running clone processes across all spaces and returns how many were stopped. */
+    public int killAllRunning() {
+        int killed = 0;
+        synchronized (mProcessLock) {
+            List<ProcessRecord> toKill;
+            synchronized (mPidsSelfLocked) {
+                toKill = new ArrayList<>(mPidsSelfLocked);
+                mPidsSelfLocked.clear();
+            }
+            mProcessMap.clear();
+            for (ProcessRecord record : toKill) {
+                record.kill();
+                removeProc(record);
+                BNotificationManagerService.get().deletePackageNotification(record.getPackageName(), record.userId);
+                killed++;
+            }
+        }
+        return killed;
+    }
+
+    /** Counts live guest processes for a specific userId, or all spaces if userId < 0. */
+    public int getRunningProcessCount(int userId) {
+        int count = 0;
+        synchronized (mPidsSelfLocked) {
+            for (ProcessRecord record : mPidsSelfLocked) {
+                if (userId >= 0 && record.userId != userId) {
+                    continue;
+                }
+                if (record.bActivityThread != null && record.bActivityThread.asBinder().isBinderAlive()) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
     public List<ProcessRecord> getPackageProcessAsUser(String packageName, int userId) {
         synchronized (mProcessMap) {
             int buid = BUserHandle.getUid(userId, BPackageManagerService.get().getAppId(packageName));
@@ -349,14 +458,12 @@ public class BProcessManagerService implements ISystemService {
         }
     }
 
-    /** Re-scan running stub processes and refresh record pids. */
     public void refreshProcessPids() {
         try {
             ActivityManager manager = (ActivityManager) CloneSpaceCore.getContext()
                     .getSystemService(Context.ACTIVITY_SERVICE);
             if (manager == null) return;
-            List<ActivityManager.RunningAppProcessInfo> running =
-                    manager.getRunningAppProcesses();
+            List<ActivityManager.RunningAppProcessInfo> running = manager.getRunningAppProcesses();
             if (running == null) return;
             synchronized (mPidsSelfLocked) {
                 for (ProcessRecord record : mPidsSelfLocked) {

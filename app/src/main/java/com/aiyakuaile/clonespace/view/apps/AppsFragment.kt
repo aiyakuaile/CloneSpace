@@ -2,14 +2,27 @@ package com.aiyakuaile.clonespace.view.apps
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.util.Log
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.ViewModelProvider
@@ -20,10 +33,14 @@ import androidx.recyclerview.widget.RecyclerView
 import cbfg.rvadapter.RVAdapter
 import com.afollestad.materialdialogs.MaterialDialog
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager
+import com.aiyakuaile.clonespace.engine.utils.compat.CloneDisplayName
 import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.bean.AppInfo
 import com.aiyakuaile.clonespace.databinding.FragmentAppsBinding
+import com.aiyakuaile.clonespace.util.CloneCustomization
 import com.aiyakuaile.clonespace.util.InjectionUtil
 import com.aiyakuaile.clonespace.util.ShortcutUtil
 import com.aiyakuaile.clonespace.util.independent.IndependentInstaller
@@ -35,8 +52,11 @@ import com.aiyakuaile.clonespace.util.showEmpty
 import com.aiyakuaile.clonespace.util.showLoading
 import com.aiyakuaile.clonespace.util.toast
 import com.aiyakuaile.clonespace.view.base.LoadingActivity
+import com.aiyakuaile.clonespace.view.log.LogCapture
 import com.aiyakuaile.clonespace.view.main.MainActivity
+import com.aiyakuaile.clonespace.view.setting.DeviceProfileEditorActivity
 import java.util.*
+import kotlin.concurrent.thread
 
 
 
@@ -55,6 +75,18 @@ class AppsFragment : Fragment() {
     private val viewBinding: FragmentAppsBinding by inflate()
 
     private var actionSheet: BottomSheetDialog? = null
+
+    private var progressToast: Toast? = null
+
+    private var onCustomIconPicked: ((Uri) -> Unit)? = null
+
+    private val pickIconLauncher = registerForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            onCustomIconPicked?.invoke(uri)
+        }
+    }
 
     /** Independent instance whose uninstall is in the system UI. */
     private var pendingIndependentUninstall: IndependentStore.Instance? = null
@@ -548,34 +580,43 @@ class AppsFragment : Fragment() {
 
     private fun showActionSheet(data: AppInfo) {
         if (actionSheet?.isShowing == true) return
-        val sheet = BottomSheetDialog(requireContext())
+        val ctx = requireContext()
+        val sheet = BottomSheetDialog(ctx)
         val content = layoutInflater.inflate(R.layout.layout_app_actions, null)
-        content.findViewById<android.widget.ImageView>(R.id.sheetIcon).also {
+        content.findViewById<ImageView>(R.id.sheetIcon).also {
             AppsAdapter.bindUniformIcon(it, data.icon, 13f)
         }
-        content.findViewById<android.widget.TextView>(R.id.sheetName).text = data.name
+        content.findViewById<TextView>(R.id.sheetName).text = data.name
         // Log entry is developer-only: hidden unless the developer
         // options switch is on (default off).
         val logEntryEnabled = PreferenceManager
-            .getDefaultSharedPreferences(requireContext())
+            .getDefaultSharedPreferences(ctx)
             .getBoolean("log_entry_enable", false)
         if (!logEntryEnabled) {
             content.findViewById<View>(R.id.actionLog).visibility = View.GONE
         }
+
         if (isIndependent(data)) {
             // Independent shells run the full engine under their own
             // uid; their clone/GMS logs are read back through the
             // shell log provider (switch-gated like virtual clones).
-            // Virtual location/shortcut/clear/stop would act on a
-            // virtual clone that does not exist.
+            // Virtual-space-only rows are hidden below.
+            content.findViewById<View>(R.id.actionCustomize).visibility = View.GONE
+            content.findViewById<View>(R.id.actionDeviceProfile).visibility = View.GONE
             content.findViewById<View>(R.id.actionLocation).visibility = View.GONE
             content.findViewById<View>(R.id.actionShortcut).visibility = View.GONE
+            content.findViewById<View>(R.id.actionRepair).visibility = View.GONE
             content.findViewById<View>(R.id.actionClear).visibility = View.GONE
             content.findViewById<View>(R.id.actionStop).visibility = View.GONE
+            content.findViewById<View>(R.id.dividerPolicies).visibility = View.GONE
+            content.findViewById<View>(R.id.rowMuteNotif).visibility = View.GONE
+            content.findViewById<View>(R.id.rowVirtualSd).visibility = View.GONE
+            content.findViewById<View>(R.id.rowBgRun).visibility = View.GONE
+            content.findViewById<View>(R.id.rowHideVpn).visibility = View.GONE
             val updateInfo = try {
                 IndependentStore.updateInfo(
-                requireContext(), spaceId, data.packageName, data.independentInstance
-            )
+                    ctx, spaceId, data.packageName, data.independentInstance
+                )
             } catch (e: Exception) {
                 Log.w(TAG, "updateInfo failed for ${data.packageName}: ${e.message}")
                 null
@@ -583,7 +624,7 @@ class AppsFragment : Fragment() {
             if (updateInfo?.hasUpdate == true) {
                 content.findViewById<View>(R.id.actionUpdateIndependent)
                     .visibility = View.VISIBLE
-                content.findViewById<android.widget.TextView>(R.id.actionUpdateLabel)
+                content.findViewById<TextView>(R.id.actionUpdateLabel)
                     .text = getString(
                         R.string.independent_update_action_versions,
                         versionLabel(
@@ -597,6 +638,7 @@ class AppsFragment : Fragment() {
                     )
             }
         }
+
         content.findViewById<View>(R.id.actionOpen).setOnClickListener {
             sheet.dismiss()
             openCloneCard(data)
@@ -605,9 +647,38 @@ class AppsFragment : Fragment() {
             sheet.dismiss()
             confirmUpdateIndependent(data)
         }
+        content.findViewById<View>(R.id.actionCustomize).setOnClickListener {
+            sheet.dismiss()
+            showCustomizeDialog(data)
+        }
+
+        val hasCustomProfile = try {
+            CloneSpaceCore.get().hasAppDeviceProfile(userID, data.packageName)
+        } catch (_: Throwable) {
+            false
+        }
+        content.findViewById<TextView>(R.id.deviceProfileBadge).text = getString(
+            if (hasCustomProfile) R.string.device_profile_badge_custom
+            else R.string.device_profile_badge_inherited
+        )
+        content.findViewById<View>(R.id.actionDeviceProfile).setOnClickListener {
+            sheet.dismiss()
+            DeviceProfileEditorActivity.startForApp(ctx, userID, data.packageName, data.name)
+        }
+
+        content.findViewById<View>(R.id.actionLocation).setOnClickListener {
+            sheet.dismiss()
+            com.aiyakuaile.clonespace.view.fake.FakeManagerActivity.start(
+                ctx, userID, data.packageName, data.name
+            )
+        }
         content.findViewById<View>(R.id.actionShortcut).setOnClickListener {
             sheet.dismiss()
-            ShortcutUtil.createShortcut(requireContext(), userID, data)
+            ShortcutUtil.createShortcut(ctx, userID, data)
+        }
+        content.findViewById<View>(R.id.actionRepair).setOnClickListener {
+            sheet.dismiss()
+            repairApk(data)
         }
         content.findViewById<View>(R.id.actionClear).setOnClickListener {
             sheet.dismiss()
@@ -620,16 +691,78 @@ class AppsFragment : Fragment() {
         content.findViewById<View>(R.id.actionLog).setOnClickListener {
             sheet.dismiss()
             com.aiyakuaile.clonespace.view.log.LogSessionsActivity.start(
-                requireContext(), userID, data.packageName, data.name,
+                ctx, userID, data.packageName, data.name,
                 if (isIndependent(data)) independentPackageName(data) else ""
             )
         }
-        content.findViewById<View>(R.id.actionLocation).setOnClickListener {
-            sheet.dismiss()
-            com.aiyakuaile.clonespace.view.fake.FakeManagerActivity.start(
-                requireContext(), userID, data.packageName, data.name
+
+        // Per-app policy switches (#11 Notification Mute, #21 Virtual SD & Background Run)
+        val switchMute = content.findViewById<SwitchCompat>(R.id.switchMuteNotif)
+        switchMute.isChecked = AppPolicyManager.isNotificationMuted(userID, data.packageName)
+        switchMute.setOnCheckedChangeListener { _, isChecked ->
+            AppPolicyManager.setNotificationMuted(userID, data.packageName, isChecked)
+            if (isChecked) {
+                thread {
+                    try {
+                        CloneSpaceCore.get().cancelPackageNotifications(data.packageName, userID)
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+            toast(
+                getString(
+                    if (isChecked) R.string.policy_notif_muted_on
+                    else R.string.policy_notif_muted_off,
+                    data.name
+                )
             )
         }
+        content.findViewById<View>(R.id.rowMuteNotif).setOnClickListener {
+            switchMute.isChecked = !switchMute.isChecked
+        }
+
+        val switchVirtualSd = content.findViewById<SwitchCompat>(R.id.switchVirtualSd)
+        switchVirtualSd.isChecked = AppPolicyManager.isVirtualSdcardEnabled(userID, data.packageName)
+        switchVirtualSd.setOnCheckedChangeListener { _, isChecked ->
+            AppPolicyManager.setVirtualSdcardEnabled(userID, data.packageName, isChecked)
+            toast(R.string.restart_module)
+        }
+        content.findViewById<View>(R.id.rowVirtualSd).setOnClickListener {
+            switchVirtualSd.isChecked = !switchVirtualSd.isChecked
+        }
+
+        val switchBgRun = content.findViewById<SwitchCompat>(R.id.switchBgRun)
+        switchBgRun.isChecked = AppPolicyManager.isBackgroundRunAllowed(userID, data.packageName)
+        switchBgRun.setOnCheckedChangeListener { _, isChecked ->
+            AppPolicyManager.setBackgroundRunAllowed(userID, data.packageName, isChecked)
+            toast(
+                getString(
+                    if (isChecked) R.string.policy_bg_run_on
+                    else R.string.policy_bg_run_off,
+                    data.name
+                )
+            )
+        }
+        content.findViewById<View>(R.id.rowBgRun).setOnClickListener {
+            switchBgRun.isChecked = !switchBgRun.isChecked
+        }
+
+        val switchHideVpn = content.findViewById<SwitchCompat>(R.id.switchHideVpn)
+        switchHideVpn.isChecked = AppPolicyManager.isHideVpnEnabled(userID, data.packageName)
+        switchHideVpn.setOnCheckedChangeListener { _, isChecked ->
+            AppPolicyManager.setHideVpnEnabled(userID, data.packageName, isChecked)
+            toast(
+                getString(
+                    if (isChecked) R.string.policy_hide_vpn_on
+                    else R.string.policy_hide_vpn_off,
+                    data.name
+                )
+            )
+        }
+        content.findViewById<View>(R.id.rowHideVpn).setOnClickListener {
+            switchHideVpn.isChecked = !switchHideVpn.isChecked
+        }
+
         content.findViewById<View>(R.id.actionRemove).setOnClickListener {
             sheet.dismiss()
             if (data.isXpModule) {
@@ -640,11 +773,198 @@ class AppsFragment : Fragment() {
         }
         sheet.setContentView(content)
         sheet.setOnShowListener {
-            (content.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            (content.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
         }
         sheet.setOnDismissListener { if (actionSheet === sheet) actionSheet = null }
         actionSheet = sheet
         sheet.show()
+    }
+
+    private fun loadOriginalAppIcon(packageName: String, fallback: Drawable?): Drawable? {
+        return try {
+            val pm = CloneSpaceCore.getPackageManager()
+            val appInfo = CloneSpaceCore.get()
+                .getInstalledApplications(0, userID)
+                ?.firstOrNull { it.packageName == packageName }
+            if (appInfo != null) {
+                pm.getApplicationIcon(appInfo)
+            } else {
+                pm.getApplicationIcon(packageName)
+            }
+        } catch (_: Throwable) {
+            fallback
+        }
+    }
+
+    private fun showCustomizeDialog(data: AppInfo) {
+        val ctx = requireContext()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_customize_clone, null)
+        val previewIcon = dialogView.findViewById<ImageView>(R.id.previewIcon)
+        val btnPickIcon = dialogView.findViewById<View>(R.id.btnPickIcon)
+        val btnResetIcon = dialogView.findViewById<View>(R.id.btnResetIcon)
+        val inputName = dialogView.findViewById<EditText>(R.id.inputCloneName)
+        val inputBadge = dialogView.findViewById<EditText>(R.id.inputBadgeText)
+        val colorRow = dialogView.findViewById<LinearLayout>(R.id.badgeColorRow)
+
+        val originalIcon = loadOriginalAppIcon(data.packageName, data.icon)
+        var pendingImageUri: Uri? = null
+        var resetIconRequested = false
+        var selectedColor = CloneCustomization.getBadgeColor(ctx, userID, data.packageName)
+
+        inputName.setText(CloneDisplayName.get(ctx, userID, data.packageName) ?: data.name)
+        inputBadge.setText(CloneCustomization.getBadgeText(ctx, userID, data.packageName))
+
+        fun updatePreview() {
+            val composed = CloneCustomization.previewIcon(
+                ctx,
+                userID,
+                data.packageName,
+                originalIcon,
+                pendingImageUri,
+                resetIconRequested,
+                inputBadge.text?.toString(),
+                selectedColor
+            )
+            previewIcon.setImageDrawable(composed)
+        }
+
+        val density = resources.displayMetrics.density
+        val swatchViews = mutableListOf<Pair<Int, View>>()
+
+        fun refreshSwatches() {
+            val selectedStroke = (3 * density).toInt()
+            val normalStroke = (1 * density).toInt()
+            swatchViews.forEach { (color, dot) ->
+                val bg = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                    if (color == selectedColor) {
+                        setStroke(selectedStroke, Color.WHITE)
+                    } else {
+                        setStroke(normalStroke, 0x33000000)
+                    }
+                }
+                dot.background = bg
+                val scale = if (color == selectedColor) 1.15f else 1.0f
+                dot.scaleX = scale
+                dot.scaleY = scale
+            }
+        }
+
+        val targetSize = (44 * density).toInt()
+        val dotSize = (28 * density).toInt()
+        CloneCustomization.BADGE_COLORS.forEach { color ->
+            val container = FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(targetSize, targetSize)
+                isClickable = true
+                isFocusable = true
+            }
+            val dot = View(ctx).apply {
+                layoutParams = FrameLayout.LayoutParams(dotSize, dotSize, Gravity.CENTER)
+            }
+            container.addView(dot)
+            container.setOnClickListener {
+                selectedColor = color
+                refreshSwatches()
+                updatePreview()
+            }
+            colorRow.addView(container)
+            swatchViews.add(color to dot)
+        }
+        refreshSwatches()
+        updatePreview()
+
+        inputBadge.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                updatePreview()
+            }
+        })
+
+        btnPickIcon.setOnClickListener {
+            onCustomIconPicked = { uri ->
+                pendingImageUri = uri
+                resetIconRequested = false
+                updatePreview()
+            }
+            pickIconLauncher.launch("image/*")
+        }
+
+        btnResetIcon.setOnClickListener {
+            pendingImageUri = null
+            resetIconRequested = true
+            updatePreview()
+        }
+
+        val dialog = MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.customize_clone_title)
+            .setView(dialogView)
+            .setPositiveButton(R.string.done) { _, _ ->
+                val newName = inputName.text?.toString()?.trim().orEmpty()
+                if (newName.isEmpty()) {
+                    CloneDisplayName.clear(ctx, userID, data.packageName)
+                } else {
+                    CloneDisplayName.set(ctx, userID, data.packageName, newName)
+                }
+
+                var iconError = false
+                if (pendingImageUri != null) {
+                    val saved = CloneCustomization.saveCustomIcon(
+                        ctx, userID, data.packageName, pendingImageUri!!
+                    )
+                    if (!saved) iconError = true
+                } else if (resetIconRequested) {
+                    CloneCustomization.clearCustomIcon(ctx, userID, data.packageName)
+                }
+
+                CloneCustomization.setBadge(
+                    ctx,
+                    userID,
+                    data.packageName,
+                    inputBadge.text?.toString(),
+                    selectedColor
+                )
+
+                toast(if (iconError) R.string.customize_icon_failed else R.string.customize_saved)
+                viewModel.getInstalledApps(userID)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.setOnDismissListener { onCustomIconPicked = null }
+        dialog.show()
+    }
+
+    private fun repairApk(info: AppInfo) {
+        try {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.action_repair)
+                .setMessage(getString(R.string.one_key_repair_app_confirm, info.name))
+                .setPositiveButton(R.string.done) { _, _ ->
+                    showLoading()
+                    thread {
+                        val report = CloneSpaceCore.get().repairApp(info.packageName, userID)
+                        activity?.runOnUiThread {
+                            if (!isAdded) return@runOnUiThread
+                            hideLoading()
+                            toast(
+                                getString(
+                                    R.string.one_key_repair_app_done,
+                                    info.name,
+                                    LogCapture.formatSize(report.bytesCleared),
+                                    report.apksFixed,
+                                    report.libsExtracted
+                                )
+                            )
+                            viewModel.getInstalledApps(userID)
+                        }
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error showing repair dialog: ${e.message}")
+        }
     }
 
     private fun gmsGroupTile(): AppInfo? {
@@ -698,9 +1018,23 @@ class AppsFragment : Fragment() {
                 }
             }
 
+            viewModel.installProgressLiveData.observe(viewLifecycleOwner) { msg ->
+                try {
+                    if (!TextUtils.isEmpty(msg)) {
+                        progressToast?.cancel()
+                        progressToast = Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT)
+                        progressToast?.show()
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error observing install progress: ${e.message}")
+                }
+            }
+
             viewModel.resultLiveData.observe(viewLifecycleOwner) {
                 try {
                     if (!TextUtils.isEmpty(it)) {
+                        progressToast?.cancel()
+                        progressToast = null
                         hideLoading()
                         requireContext().toast(it)
                         viewModel.getInstalledApps(userID)
@@ -749,6 +1083,9 @@ class AppsFragment : Fragment() {
     override fun onStop() {
         try {
             super.onStop()
+            progressToast?.cancel()
+            progressToast = null
+            viewModel.installProgressLiveData.value = null
             viewModel.resultLiveData.value = null
             viewModel.launchLiveData.value = null
         } catch (e: Exception) {
@@ -837,6 +1174,23 @@ class AppsFragment : Fragment() {
             viewModel.install(source, spaceId, cloneName)
         } catch (e: Exception) {
             Log.e(TAG, "Error installing APK: ${e.message}")
+            hideLoading()
+        }
+    }
+
+    fun installBatch(sources: List<String>) {
+        if (sources.isEmpty()) return
+        try {
+            if (!this::viewModel.isInitialized) {
+                viewModel = ViewModelProvider(
+                    this, InjectionUtil.getAppsFactory()
+                ).get(AppsViewModel::class.java)
+                userID = spaceId
+            }
+            showLoading()
+            viewModel.installBatch(sources, spaceId)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error batch installing APKs: ${e.message}")
             hideLoading()
         }
     }

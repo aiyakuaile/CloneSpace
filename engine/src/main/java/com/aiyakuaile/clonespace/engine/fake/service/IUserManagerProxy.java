@@ -195,12 +195,6 @@ public class IUserManagerProxy extends BinderInvocationStub {
         }
     }
 
-    // The single virtual user is running, foreground and unlocked.
-    // Unhooked, these hit the real service where the virtual user id
-    // does not exist (or the call is permission-denied and fail-soft
-    // answers false/-1); GMS foreground-user checks then misbehave
-    // (2026-12-22 shell log: GMS main process died in
-    // isForegroundUser right after getCurrentUserId was denied).
     @ProxyMethods({"isUserRunning", "isUserUnlocked", "isUserUnlockingOrUnlocked",
             "isUserForeground", "isUserVisible"})
     public static class IsUserRunning extends MethodHook {

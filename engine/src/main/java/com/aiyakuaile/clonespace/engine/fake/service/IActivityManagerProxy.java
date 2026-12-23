@@ -455,7 +455,9 @@ public class IActivityManagerProxy extends ClassInvocationStub {
                         args[flagsIndex] = flags;
                     }
                 }
-                args[callingPackageIndex] = CloneSpaceCore.getHostPkg();
+                if (callingPackageIndex >= 0 && callingPackageIndex < args.length) {
+                    args[callingPackageIndex] = CloneSpaceCore.getHostPkg();
+                }
 
                 if (proxyIntent != null) {
                     args[2] = proxyIntent;
@@ -898,13 +900,6 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
-    // Real AMS rejects getCurrentUserId from the guest (host uid lacks
-    // INTERACT_ACROSS_USERS) and the central fail-soft answered -1.
-    // GMS's foreground-user query then never marked itself begun and
-    // isForegroundUser threw IllegalStateException, killing the GMS
-    // main process ~1s after YouTube launch (2026-12-22 shell log:
-    // guard 22:35:28.057, crash 22:35:28.074). The virtual current
-    // user is this space's user, same as getCurrentUser below.
     @ProxyMethod("getCurrentUserId")
     public static class getCurrentUserId extends MethodHook {
         @Override
@@ -913,9 +908,6 @@ public class IActivityManagerProxy extends ClassInvocationStub {
         }
     }
 
-    // Same rejection class: PACKAGE_USAGE_STATS denied, fail-soft -1
-    // is not a valid process state. Guests run in the foreground
-    // shell/host process; answer PROCESS_STATE_TOP (2).
     @ProxyMethod("getUidProcessState")
     public static class getUidProcessState extends MethodHook {
         @Override
@@ -937,39 +929,38 @@ public class IActivityManagerProxy extends ClassInvocationStub {
     public static class checkPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            // IActivityManager.checkPermission(String permission,
-            // int pid, int uid). Service.checkCallingPermission in
-            // e.g. GMS passes the caller's virtual uid/pid; the real
-            // AMS knows neither, so forwarding answers DENIED for
-            // every guest client. Answer from the virtual package.
             String permission = (String) args[0];
-            if (permission == null) return PackageManager.PERMISSION_DENIED;
+            if (permission == null) {
+                return PackageManager.PERMISSION_DENIED;
+            }
             int pid = MethodParameterUtils.toInt(args[1]);
             int uid = MethodParameterUtils.toInt(args[2]);
             Integer virtual = VirtualPermissionCheck.checkByUid(permission, uid);
             if (virtual == null && pid > 0) {
                 int buid = CloneSpaceCore.getBPackageManager().getBUidByPid(pid);
-                if (buid > 0) virtual = VirtualPermissionCheck.checkByUid(permission, buid);
+                if (buid > 0) {
+                    virtual = VirtualPermissionCheck.checkByUid(permission, buid);
+                }
             }
-            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) return virtual;
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                return virtual;
+            }
             MethodParameterUtils.replaceLastUid(args);
             if (permission.equals(Manifest.permission.ACCOUNT_MANAGER)
                     || permission.equals(Manifest.permission.SEND_SMS)) {
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
-            
+
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "ActivityManager checkPermission: Granting audio permission: " + permission);
                 return PackageManager.PERMISSION_GRANTED;
             }
 
-            
             if (isStorageOrMediaPermission(permission)) {
                 Slog.d(TAG, "ActivityManager checkPermission: Granting storage/media permission: " + permission);
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
+
             return method.invoke(who, args);
         }
     }

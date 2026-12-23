@@ -14,6 +14,7 @@ import com.aiyakuaile.clonespace.R
 import com.aiyakuaile.clonespace.app.AppManager
 import com.aiyakuaile.clonespace.bean.AppInfo
 import com.aiyakuaile.clonespace.bean.InstalledAppBean
+import com.aiyakuaile.clonespace.util.CloneCustomization
 import com.aiyakuaile.clonespace.util.MemoryManager
 import com.aiyakuaile.clonespace.util.getString
 import com.aiyakuaile.clonespace.util.independent.IndependentStore
@@ -350,6 +351,12 @@ class AppsRepository {
                         return@forEachIndexed
                     }
 
+                    val resolvedIcon = CloneCustomization.resolveIcon(
+                            App.getContext(),
+                            userId,
+                            applicationInfo.packageName,
+                            safeLoadAppIcon(applicationInfo)
+                    )
                     val info =
                             AppInfo(
                                     // Desktop display name first (same name as
@@ -359,9 +366,7 @@ class AppsRepository {
                                             App.getContext(), userId,
                                             applicationInfo.packageName
                                     ) ?: safeLoadAppLabel(applicationInfo),
-                                    safeLoadAppIcon(
-                                            applicationInfo
-                                    ),
+                                    resolvedIcon,
                                     applicationInfo.packageName,
                                     applicationInfo.sourceDir ?: "",
                                     false
@@ -504,10 +509,60 @@ class AppsRepository {
         }
     }
 
+    fun installBatch(
+            sources: List<String>,
+            userId: Int,
+            progressLiveData: MutableLiveData<String>,
+            resultLiveData: MutableLiveData<String>
+    ) {
+        var successCount = 0
+        var failCount = 0
+        val cloneSpaceCore = CloneSpaceCore.get()
+        sources.forEachIndexed { index, source ->
+            try {
+                progressLiveData.postValue(
+                        App.getContext().getString(
+                                R.string.batch_installing_progress,
+                                index + 1,
+                                sources.size
+                        )
+                )
+                val installResult =
+                        if (URLUtil.isValidUrl(source)) {
+                            cloneSpaceCore.installPackageAsUser(Uri.parse(source), userId)
+                        } else {
+                            cloneSpaceCore.installPackageAsUser(source, userId)
+                        }
+                if (installResult.success) {
+                    updateAppSortList(userId, installResult.packageName, true)
+                    successCount++
+                } else {
+                    failCount++
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Batch install failed for $source: ${e.message}")
+                failCount++
+            }
+        }
+        scanUser()
+        val summary = if (failCount == 0) {
+            App.getContext().getString(R.string.batch_install_done, successCount)
+        } else {
+            App.getContext().getString(
+                    R.string.batch_install_partial,
+                    successCount,
+                    sources.size,
+                    failCount
+            )
+        }
+        resultLiveData.postValue(summary)
+    }
+
     fun unInstall(packageName: String, userID: Int, resultLiveData: MutableLiveData<String>) {
         try {
             CloneSpaceCore.get().uninstallPackageAsUser(packageName, userID)
             CloneDisplayName.clear(App.getContext(), userID, packageName)
+            CloneCustomization.clear(App.getContext(), userID, packageName)
             updateAppSortList(userID, packageName, false)
             scanUser()
             resultLiveData.postValue(getString(R.string.uninstall_success))
@@ -562,6 +617,7 @@ class AppsRepository {
             ) {
                 cloneSpaceCore.deleteUser(id)
                 CloneDisplayName.clearSpace(App.getContext(), id)
+                CloneCustomization.clearSpace(App.getContext(), id)
                 AppManager.mRemarkSharedPreferences.edit().apply {
                     remove("Remark$id")
                     remove("AppList$id")

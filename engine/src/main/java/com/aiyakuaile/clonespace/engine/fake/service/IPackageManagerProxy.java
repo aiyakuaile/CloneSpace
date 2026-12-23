@@ -114,24 +114,15 @@ public class IPackageManagerProxy extends BinderInvocationStub {
 
     private static final java.util.Set<String> CRUMB_ONCE =
             java.util.Collections.synchronizedSet(new java.util.HashSet<String>());
+
     private static void crumbOnce(String key, String s) {
         if (CRUMB_ONCE.add(key)) crumb(s);
     }
 
-    // All packages installed in this virtual space, current guest first.
-    // Every guest process really runs under the host/shell uid, so for
-    // uid->packages queries the space is one shared-uid group (like
-    // sharedUserId): returning only the current process's own package
-    // made a binder caller look like the callee itself -- e.g. GMS
-    // validating a YouTube connection request via
-    // getPackagesForUid(Binder.getCallingUid()) saw [com.google.android.gms]
-    // instead of the client package, a mismatch Google client libraries
-    // treat as an unavailable/invalid GMS connection.
     private static volatile List<String> inSpacePackagesCache;
     private static volatile long inSpacePackagesCacheAt;
+
     private static List<String> inSpacePackages() {
-        // GMS caller validation can hit this on every connection request;
-        // the space package set changes only on install/uninstall.
         List<String> cached = inSpacePackagesCache;
         if (cached != null && System.currentTimeMillis() - inSpacePackagesCacheAt < 30000) {
             return cached;
@@ -304,12 +295,6 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class GetPackageUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            // In-space packages must answer their virtual uid, matching
-            // getPackageInfo().applicationInfo.uid. Rewriting to the host
-            // package and asking the real PM returned the host/shell real
-            // uid for every guest (YouTube, GMS, vending all identical),
-            // contradicting the virtual PackageInfo uid (10001/10002/...)
-            // that availability/integrity checks cross-reference.
             try {
                 String packageName = args != null && args.length > 0 ? (String) args[0] : null;
                 if (packageName != null) {
@@ -325,7 +310,6 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                     }
                 }
             } catch (Throwable ignored) {
-                // Fail soft to the real service below.
             }
             MethodParameterUtils.replaceFirstAppPkg(args);
             return method.invoke(who, args);
@@ -336,9 +320,6 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class GetNameForUid extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            // Unhooked this hit the real PM and returned the host/shell
-            // package name for the shared guest uid, leaking the shell
-            // identity to caller-validation code in GMS/Google apps.
             try {
                 int uid = MethodParameterUtils.toInt(args[0]);
                 if (uid == CloneSpaceCore.getHostUid() || uid == BActivityThread.getBUid()) {
@@ -534,11 +515,6 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             int uid = MethodParameterUtils.toInt(args[0]);
-            // Shared guest uid (host/shell real uid, or this process's
-            // virtual uid): every in-space package runs under it, so
-            // answer the whole space with the current guest first.
-            // Mapping hostUid -> own buid returned only this process's
-            // package, so GMS saw its binder caller as GMS itself.
             if (uid == CloneSpaceCore.getHostUid() || uid == BActivityThread.getBUid()) {
                 List<String> packages = inSpacePackages();
                 if (!packages.isEmpty()) {
@@ -634,6 +610,68 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 }
                 crumb("avail checkSignatures " + a + " vs " + b + " -> real PM (not both in space)");
             } catch (Throwable t) { crumb("checkSignatures fail-soft: " + t); }
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("checkUidSignatures")
+    public static class CheckUidSignatures extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                int uid1 = MethodParameterUtils.toInt(args[0]);
+                int uid2 = MethodParameterUtils.toInt(args[1]);
+                String[] p1 = CloneSpaceCore.getBPackageManager().getPackagesForUid(uid1);
+                String[] p2 = CloneSpaceCore.getBPackageManager().getPackagesForUid(uid2);
+                if (p1 != null && p1.length > 0 && p2 != null && p2.length > 0) {
+                    PackageInfo pa = CloneSpaceCore.getBPackageManager()
+                            .getPackageInfo(p1[0], PackageManager.GET_SIGNATURES, CloneSpaceCore.getUserId());
+                    PackageInfo pb = CloneSpaceCore.getBPackageManager()
+                            .getPackageInfo(p2[0], PackageManager.GET_SIGNATURES, CloneSpaceCore.getUserId());
+                    if (pa != null && pb != null && pa.signatures != null && pb.signatures != null
+                            && pa.signatures.length > 0 && pb.signatures.length > 0) {
+                        return pa.signatures[0].equals(pb.signatures[0])
+                                ? PackageManager.SIGNATURE_MATCH
+                                : PackageManager.SIGNATURE_NO_MATCH;
+                    }
+                }
+            } catch (Throwable t) {
+                crumb("checkUidSignatures fail-soft: " + t);
+            }
+            return method.invoke(who, args);
+        }
+    }
+
+    @ProxyMethod("hasSigningCertificate")
+    public static class HasSigningCertificate extends MethodHook {
+        @Override
+        protected Object hook(Object who, Method method, Object[] args) throws Throwable {
+            try {
+                if (args != null && args.length >= 3 && args[0] instanceof String && args[1] instanceof byte[]) {
+                    String pkg = (String) args[0];
+                    byte[] cert = (byte[]) args[1];
+                    int type = MethodParameterUtils.toInt(args[2]);
+                    PackageInfo pi = CloneSpaceCore.getBPackageManager()
+                            .getPackageInfo(pkg, PackageManager.GET_SIGNATURES, CloneSpaceCore.getUserId());
+                    if (pi != null && pi.signatures != null && pi.signatures.length > 0) {
+                        for (android.content.pm.Signature sig : pi.signatures) {
+                            if (sig == null) continue;
+                            if (type == PackageManager.CERT_INPUT_RAW_X509 && java.util.Arrays.equals(sig.toByteArray(), cert)) {
+                                return true;
+                            }
+                            if (type == PackageManager.CERT_INPUT_SHA256) {
+                                byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(sig.toByteArray());
+                                if (java.util.Arrays.equals(digest, cert)) {
+                                    return true;
+                                }
+                            }
+                        }
+                        return false;
+                    }
+                }
+            } catch (Throwable t) {
+                crumb("hasSigningCertificate fail-soft: " + t);
+            }
             return method.invoke(who, args);
         }
     }
@@ -766,10 +804,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 return PackageManager.PERMISSION_GRANTED;
             }
 
-            // In-space package: the real service would answer with
-            // the real package's grants, not the clone's.
             Integer virtual = VirtualPermissionCheck.checkByPackage(permission, packageName);
-            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) return virtual;
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                return virtual;
+            }
 
             return method.invoke(who, args);
         }
@@ -781,27 +819,26 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
             String permission = (String) args[0];
             String packageName = (String) args[1];
-            
-            
+
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting audio permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
 
-            
             if (isStorageOrMediaPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting storage/media permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
-            
-            
+
             if (isNotificationOrXiaomiPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting notification/Xiaomi permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
             }
 
             Integer virtual = VirtualPermissionCheck.checkByPackage(permission, packageName);
-            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) return virtual;
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                return virtual;
+            }
 
             return method.invoke(who, args);
         }
@@ -811,10 +848,6 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class CheckUidPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            // IPackageManager.checkUidPermission(String permName, int uid).
-            // A virtual guest uid does not exist in the real system,
-            // so forwarding it always answers DENIED; GMS validating
-            // a client connection this way sees an unprivileged app.
             String permission = (String) args[0];
             int uid = MethodParameterUtils.toInt(args[1]);
             if (isAudioPermission(permission)
@@ -823,7 +856,9 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 return PackageManager.PERMISSION_GRANTED;
             }
             Integer virtual = VirtualPermissionCheck.checkByUid(permission, uid);
-            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) return virtual;
+            if (virtual != null && virtual == PackageManager.PERMISSION_GRANTED) {
+                return virtual;
+            }
             return method.invoke(who, args);
         }
     }

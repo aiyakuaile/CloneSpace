@@ -13,6 +13,8 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
 
     val resultLiveData = MutableLiveData<String>()
 
+    val installProgressLiveData = MutableLiveData<String>()
+
     val launchLiveData = MutableLiveData<Boolean>()
 
     
@@ -88,6 +90,12 @@ class AppsViewModel(private val repo: AppsRepository) : BaseViewModel() {
     fun install(source: String, userID: Int, cloneName: String? = null) {
         launchOnUI {
             repo.installApk(source, userID, resultLiveData, cloneName)
+        }
+    }
+
+    fun installBatch(sources: List<String>, userID: Int) {
+        launchOnUI {
+            repo.installBatch(sources, userID, installProgressLiveData, resultLiveData)
         }
     }
 

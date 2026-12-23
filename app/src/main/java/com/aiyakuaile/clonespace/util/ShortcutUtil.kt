@@ -76,7 +76,6 @@ object ShortcutUtil {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
             .putExtra("pkg", packageName)
             .putExtra("userId", userID)
-
     private fun buildShortcut(
         context: Context,
         userID: Int,
@@ -97,11 +96,9 @@ object ShortcutUtil {
             .build()
 
     /**
-     * Refresh every already-pinned clone shortcut in place (original app
-     * icon + CloneSpace badge, current desktop name). Pinned shortcuts
-     * keep the icon they were created with, and re-requesting a pin with
-     * the same id does not replace it — without this, desktop icons
-     * created before the badge existed stay unbadged forever.
+     * Refresh every already-pinned clone shortcut in place (custom icon/badge
+     * if configured, otherwise original app icon + CloneSpace badge, and
+     * current desktop name).
      * Safe to call on a background thread; failures are logged only.
      */
     fun refreshPinnedShortcuts(context: Context) {
@@ -117,9 +114,6 @@ object ShortcutUtil {
                 val icon = try {
                     context.packageManager.getApplicationIcon(packageName)
                 } catch (e: Exception) {
-                    // Original not on the host (e.g. clone from APK):
-                    // keep the existing desktop icon rather than
-                    // replacing it with the host icon.
                     Log.w(TAG, "refresh shortcut: no host icon for $packageName", e)
                     continue
                 }
@@ -129,7 +123,7 @@ object ShortcutUtil {
                 updates.add(
                     buildShortcut(
                         context, userID, packageName, label,
-                        renderIcon(context, packageName, icon)
+                        renderIcon(context, userID, packageName, icon)
                     )
                 )
             }
@@ -144,7 +138,7 @@ object ShortcutUtil {
 
     private fun requestPin(context: Context, userID: Int, info: AppInfo, label: String) {
         val launchIntent = launchIntent(context, userID, info.packageName)
-        val iconBitmap = renderIcon(context, info.packageName, info.icon)
+        val iconBitmap = renderIcon(context, userID, info.packageName, info.icon)
 
         val shortcutManager = context.getSystemService(ShortcutManager::class.java)
         val shortcutId = info.packageName + "_" + userID
@@ -248,15 +242,19 @@ object ShortcutUtil {
      */
     private fun renderIcon(
         context: Context,
+        userID: Int,
         packageName: String,
         icon: Drawable?
     ): Bitmap {
+        val hasCustomBadge = CloneCustomization.getBadgeText(context, userID, packageName).isNotEmpty()
+        val hasCustomIcon = CloneCustomization.hasCustomIcon(context, userID, packageName)
+
         // The desktop icon is the clone app's own icon, never the host's.
         // The home grid may hand us a null icon (memory pressure skips
         // icon loading); reload the original from the package manager
         // before even considering the host fallback.
-        var fromClone = icon != null
-        val drawable = icon ?: try {
+        var fromClone = icon != null || hasCustomIcon
+        val baseDrawable = icon ?: try {
             context.packageManager.getApplicationIcon(packageName)
                 .also { fromClone = true }
         } catch (e: Exception) {
@@ -266,6 +264,11 @@ object ShortcutUtil {
             } catch (e2: Exception) {
                 null
             }
+        }
+        val drawable = if (hasCustomIcon || hasCustomBadge) {
+            CloneCustomization.resolveIcon(context, userID, packageName, baseDrawable) ?: baseDrawable
+        } else {
+            baseDrawable
         }
         val bitmap = Bitmap.createBitmap(ICON_SIZE, ICON_SIZE, Bitmap.Config.ARGB_8888)
         if (drawable != null) {
@@ -277,8 +280,8 @@ object ShortcutUtil {
                 Log.e(TAG, "Failed to render shortcut icon", e)
             }
         }
-        // No badge on the host-icon fallback (that already is our icon).
-        return if (fromClone) CloneIconBadge.withBadge(context, bitmap) else bitmap
+        // Keep the user's custom corner badge clean; otherwise add the CloneSpace badge.
+        return if (fromClone && !hasCustomBadge) CloneIconBadge.withBadge(context, bitmap) else bitmap
     }
 
     private fun showAllowPermissionDialog(context: Context) {

@@ -63,14 +63,8 @@ public class IPermissionManagerProxy extends BinderInvocationStub {
     public static class CheckPermission extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            // IPermissionManager.checkPermission(String permName,
-            // String pkgName, int userId). Same virtual-identity
-            // problem as IPackageManager.checkPermission: answer
-            // from the clone's requested permissions, grants only.
             String permission = (String) args[0];
             String packageName = (String) args[1];
-            // Central dispatch already rewrote our own guest package
-            // to the host package; map it back for the virtual check.
             if (packageName != null && packageName.equals(CloneSpaceCore.getHostPkg())) {
                 String guest = CloneSpaceCore.getAppPackageName();
                 if (guest != null) packageName = guest;

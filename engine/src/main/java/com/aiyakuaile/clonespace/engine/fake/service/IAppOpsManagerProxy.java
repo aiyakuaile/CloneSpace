@@ -257,10 +257,6 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
         if (method.getReturnType() == boolean.class) {
             return true;
         }
-        // startOperation/startProxyOperation return SyncNotedAppOp, not an
-        // int mode. Answering MODE_ALLOWED here ClassCast-crashes the guest
-        // (GMS main process died in a loop from GoogleLocationChimeraService
-        // startOpNoThrow, dropping every API connection under YouTube).
         if (method.getReturnType().getName().endsWith("SyncNotedAppOp")) {
             Object noted = newSyncNotedAppOp(method.getReturnType(), args);
             if (noted != null) {
@@ -298,11 +294,14 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 pkg = "android";
             }
         }
-        // Known constructor shapes across releases; try most specific first.
+        // AOSP 12-15 hidden/4-arg shape is (opMode, opCode, attributionTag, packageName),
+        // and the public SDK constructor (API 30+) is SyncNotedAppOp(int opCode, String attributionTag).
         Object[][] shapes = {
+                {AppOpsManager.MODE_ALLOWED, op, tag, pkg},
                 {op, uid, pkg, tag, AppOpsManager.MODE_ALLOWED},
                 {op, uid, pkg, tag},
                 {op, uid, pkg},
+                {op, tag},
         };
         for (Object[] shape : shapes) {
             try {
@@ -310,10 +309,15 @@ public class IAppOpsManagerProxy extends BinderInvocationStub {
                 for (int i = 0; i < shape.length; i++) {
                     types[i] = shape[i] instanceof Integer ? int.class : String.class;
                 }
-                java.lang.reflect.Constructor<?> ctor = type.getConstructor(types);
+                java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructor(types);
+                ctor.setAccessible(true);
                 return ctor.newInstance(shape);
             } catch (Throwable ignored) {
             }
+        }
+        try {
+            return new android.app.SyncNotedAppOp(op, tag);
+        } catch (Throwable ignored) {
         }
         return null;
     }

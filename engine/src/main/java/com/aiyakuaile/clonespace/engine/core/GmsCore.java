@@ -42,6 +42,8 @@ public class GmsCore {
         GOOGLE_SERVICE.add("com.google.android.partnersetup");
         GOOGLE_SERVICE.add("com.google.android.setupwizard");
         GOOGLE_SERVICE.add("com.google.android.syncadapters.calendar");
+        GOOGLE_SERVICE.add("com.google.android.gms.policy_sidecar_o");
+        GOOGLE_SERVICE.add("com.google.android.instantapps.supervisor");
     }
 
     public static java.util.List<String> allGooglePackages() {
@@ -59,29 +61,17 @@ public class GmsCore {
         return GOOGLE_APP.contains(str) || GOOGLE_SERVICE.contains(str);
     }
 
-    /**
-     * Whether a target app needs Google Play services present in its
-     * virtual space to run. Google apps (YouTube etc.) always do;
-     * third-party apps built against Play services declare the
-     * {@code com.google.android.gms.version} meta-data (added by the
-     * Play services client library manifest merger). Domestic apps
-     * without either marker are left alone, so no GMS is installed
-     * for them.
-     */
     public static boolean targetNeedsGms(String packageName) {
         if (packageName == null || packageName.isEmpty()) {
             return false;
         }
-        if (isGoogleAppOrService(packageName)
-                || packageName.startsWith("com.google.")) {
+        if (isGoogleAppOrService(packageName) || packageName.startsWith("com.google.")) {
             return true;
         }
         try {
             ApplicationInfo ai = CloneSpaceCore.getPackageManager()
-                    .getApplicationInfo(packageName,
-                            PackageManager.GET_META_DATA);
-            return ai.metaData != null
-                    && ai.metaData.containsKey("com.google.android.gms.version");
+                    .getApplicationInfo(packageName, PackageManager.GET_META_DATA);
+            return ai.metaData != null && ai.metaData.containsKey("com.google.android.gms.version");
         } catch (Throwable ignored) {
             return false;
         }
@@ -100,8 +90,7 @@ public class GmsCore {
         }
     }
 
-    private static InstallResult installPackages(java.util.Collection<String> list,
-                                                   int userId, boolean failFast) {
+    private static InstallResult installPackages(java.util.Collection<String> list, int userId, boolean failFast) {
         CloneSpaceCore cloneSpaceCore = CloneSpaceCore.get();
         InstallResult firstFailure = null;
         for (String packageName : list) {
@@ -116,11 +105,10 @@ public class GmsCore {
                 if (failFast) {
                     return installResult;
                 }
-                // Optional packages: one failure must not truncate the
-                // rest (HashSet order could skip all_optional_modules).
-                if (firstFailure == null) firstFailure = installResult;
-                android.util.Log.w(TAG, "optional GMS package failed: "
-                        + packageName + " " + installResult.msg);
+                if (firstFailure == null) {
+                    firstFailure = installResult;
+                }
+                android.util.Log.w(TAG, "optional GMS package failed: " + packageName + " " + installResult.msg);
             }
         }
         return firstFailure != null && failFast ? firstFailure : new InstallResult();
@@ -141,9 +129,7 @@ public class GmsCore {
                 return r.installError(core, "Host device has no " + core);
             }
         }
-        // Ordered core install gsf -> gms -> vending.
-        java.util.List<String> coreList = java.util.Arrays.asList(
-                GSF_PKG, GMS_PKG, VENDING_PKG);
+        java.util.List<String> coreList = java.util.Arrays.asList(GSF_PKG, GMS_PKG, VENDING_PKG);
         InstallResult coreResult = installPackages(coreList, userId, true);
         if (!coreResult.success) {
             return coreResult;

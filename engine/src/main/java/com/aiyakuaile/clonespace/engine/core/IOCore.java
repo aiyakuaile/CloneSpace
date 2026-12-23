@@ -19,6 +19,7 @@ import java.util.Set;
 import com.aiyakuaile.clonespace.engine.CloneSpaceCore;
 
 import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager;
 import com.aiyakuaile.clonespace.engine.utils.FileUtils;
 import com.aiyakuaile.clonespace.engine.utils.TrieTree;
 
@@ -56,6 +57,7 @@ public class IOCore {
         if (TextUtils.isEmpty(path))
             return;
         sBlackTree.add(path);
+        NativeCore.addIOBlackRule(path);
     }
 
     public String redirectPath(String path) {
@@ -112,8 +114,6 @@ public class IOCore {
         try {
             ApplicationInfo packageInfo = CloneSpaceCore.getBPackageManager().getApplicationInfo(packageName, PackageManager.GET_META_DATA, CloneSpaceCore.getUserId());
             if (packageInfo == null) {
-                // Was an NPE that discarded the whole rule table while
-                // IO still enabled: no redirects, no trace in the log.
                 com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
                         "enableRedirect: no applicationInfo for " + packageName);
                 return;
@@ -133,10 +133,7 @@ public class IOCore {
             BEnvironment.ensureDataDirs(packageName, CloneSpaceCore.getUserId());
             rule.put(String.format("/data/user_de/%d/%s", systemUserId, packageName), deDir);
             rule.put(String.format("/data/user_de/%d/%s", CloneSpaceCore.getUserId(), packageName), deDir);
-            // Cross-package CE+DE access (YouTube/GMS touching each
-            // other's phenotype/chimera dirs by hardcoded path). Was
-            // DE-only for 3 packages; CE paths hit the real directory
-            // and were denied, and optional packages were missing.
+            // Cross-package CE+DE access (YouTube/GMS touching each other's phenotype/chimera dirs).
             for (String googlePkg : GmsCore.allGooglePackages()) {
                 if (!googlePkg.equals(packageName)) {
                     String gDe = BEnvironment.getDeDataDir(googlePkg, CloneSpaceCore.getUserId()).getAbsolutePath();
@@ -162,15 +159,29 @@ public class IOCore {
             rule.put(String.format("/data/misc/profiles/cur/%d/%s", CloneSpaceCore.getUserId(), packageName), profilesCurDir.getAbsolutePath());
             rule.put(String.format("/data/misc/profiles/ref/%d/%s", CloneSpaceCore.getUserId(), packageName), profilesRefDir.getAbsolutePath());
 
-            if (CloneSpaceCore.getContext().getExternalCacheDir() != null && context.getExternalCacheDir() != null) {
+            boolean virtualSdcardEnabled = AppPolicyManager.isVirtualSdcardEnabled(CloneSpaceCore.getUserId(), packageName);
+            if (virtualSdcardEnabled && CloneSpaceCore.getContext().getExternalCacheDir() != null && context.getExternalCacheDir() != null) {
                 File external = BEnvironment.getExternalUserDir(CloneSpaceCore.getUserId());
 
-                
+                // Pre-create per-app external data and OBB directories inside the space
+                FileUtils.mkdirs(new File(external, "Android/data/" + packageName + "/files").getAbsolutePath());
+                FileUtils.mkdirs(new File(external, "Android/data/" + packageName + "/cache").getAbsolutePath());
+                FileUtils.mkdirs(new File(external, "Android/obb/" + packageName).getAbsolutePath());
+
                 rule.put("/sdcard", external.getAbsolutePath());
                 rule.put(String.format("/storage/emulated/%d", systemUserId), external.getAbsolutePath());
 
                 blackRule.add("/sdcard/Pictures");
                 blackRule.add(String.format("/storage/emulated/%d/Pictures", systemUserId));
+
+                // OBB pass-through: if the host already holds game OBB expansion files,
+                // let the clone read them directly so large games don't fail with OBB missing.
+                File hostObbDir = new File(String.format("/storage/emulated/%d/Android/obb/%s", systemUserId, packageName));
+                File[] obbFiles = hostObbDir.isDirectory() ? hostObbDir.listFiles() : null;
+                if (obbFiles != null && obbFiles.length > 0) {
+                    blackRule.add("/sdcard/Android/obb/" + packageName);
+                    blackRule.add(hostObbDir.getAbsolutePath());
+                }
             }
             if (CloneSpaceCore.get().isHideRoot()) {
                 hideRoot(rule);

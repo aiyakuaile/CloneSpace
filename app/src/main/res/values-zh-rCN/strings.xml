@@ -301,4 +301,7 @@
     <string name="shell_progress_wait_cancelled">已取消等待；若安装随后完成，分身会自动出现在这里</string>
     <string name="independent_install_in_progress">已有独立安装正在进行，请等它完成后再试</string>
     <string name="clone_mode_independent_apk_unavailable">独立安装需要已安装的原应用，选择 APK 文件时不可用</string>
+    <string name="policy_hide_vpn">隐藏 VPN 检测</string>
+    <string name="policy_hide_vpn_on">已为 %s 开启隐藏 VPN</string>
+    <string name="policy_hide_vpn_off">已为 %s 关闭隐藏 VPN</string>
 </resources>

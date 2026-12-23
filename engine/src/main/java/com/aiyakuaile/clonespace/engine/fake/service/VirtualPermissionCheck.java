@@ -18,24 +18,13 @@ import java.util.Set;
 /**
  * Permission checks for virtual guests.
  *
- * Every guest process shares the host/shell real uid, while the
- * identity layer answers virtual uids (10001, 10002, ...) from
- * PackageInfo and Binder.getCallingUid. A check that forwards a
- * virtual uid (or a guest package name) to the real permission
- * service therefore always comes back denied: the real system has
- * no such uid, and the real package's grants are not the clone's.
- * Service.checkCallingPermission inside GMS is exactly that shape,
- * so a client connection validated that way looks unprivileged.
- *
- * The virtual install model grants what the package requested
- * (requestedPermissionsFlags are already answered GRANTED), so a
- * check for an in-space package is answered from its requested
- * permission list. Unknown packages/uids return null and the
- * caller falls through to the real service. Fail-soft throughout:
- * a hook must never crash the guest it serves.
+ * Every guest process shares the host/shell real uid, while the identity layer
+ * answers virtual uids (10001, 10002, ...) from PackageInfo and Binder.getCallingUid.
+ * Answering permission checks for in-space packages from their requested permission list
+ * avoids forwarding nonexistent virtual UIDs or mismatched host/guest package names to
+ * the real system service.
  */
 final class VirtualPermissionCheck {
-
     private VirtualPermissionCheck() {
     }
 
@@ -126,8 +115,6 @@ final class VirtualPermissionCheck {
     }
 
     private static void crumbOnce(String permission, String packageName, boolean granted) {
-        // Only Google-family permissions are breadcrumb-worthy; the
-        // general check path is far too chatty to log every call.
         if (!permission.startsWith("com.google.")
                 && !permission.startsWith("com.android.vending.")) {
             return;

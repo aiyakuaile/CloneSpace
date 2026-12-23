@@ -43,8 +43,10 @@ import com.aiyakuaile.clonespace.engine.core.device.DeviceProfile;
 import com.aiyakuaile.clonespace.engine.core.device.DeviceProfileManager;
 import com.aiyakuaile.clonespace.engine.core.env.BEnvironment;
 import com.aiyakuaile.clonespace.engine.core.log.CloneLog;
+import com.aiyakuaile.clonespace.engine.core.policy.AppPolicyManager;
 import com.aiyakuaile.clonespace.engine.core.system.DaemonService;
 import com.aiyakuaile.clonespace.engine.core.system.ServiceManager;
+import com.aiyakuaile.clonespace.engine.core.system.pm.CloneRepairManager;
 import com.aiyakuaile.clonespace.engine.core.system.user.BUserHandle;
 import com.aiyakuaile.clonespace.engine.core.system.user.BUserInfo;
 import com.aiyakuaile.clonespace.engine.entity.pm.InstallOption;
@@ -344,61 +346,66 @@ public class CloneSpaceCore extends ClientConfiguration {
         if (binder != null && binder.isBinderAlive()) {
             return binder;
         }
-        
-        
-        
+        if (binder != null) {
+            mServices.remove(name, binder);
+        }
+
         if (isMainProcess() && !isBlackProcessRunning()) {
             Slog.w(TAG, "Main process trying to access service " + name + " but black process not running, starting it...");
             startBlackProcess();
-            
+
             try {
-                Thread.sleep(1000);
+                Thread.sleep(600);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         }
-        
-        
-        long startTime = System.currentTimeMillis();
-        long timeout = 3000; 
-        
-        try {
-            Bundle bundle = new Bundle();
-            bundle.putString("_B_|_server_name_", name);
-            
-            
-            Bundle vm = null;
+
+        final int maxAttempts = 3;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
-                vm = ProviderCall.callSafely(ProxyManifest.getBindProvider(), "VM", null, bundle);
-            } catch (Exception e) {
-                
-                if (System.currentTimeMillis() - startTime > timeout) {
-                    Slog.w(TAG, "Provider call timeout for service: " + name + ", using fallback");
-                    return createFallbackService(name);
+                Bundle bundle = new Bundle();
+                bundle.putString("_B_|_server_name_", name);
+
+                Bundle vm = ProviderCall.callSafely(ProxyManifest.getBindProvider(), "VM", null, bundle);
+                if (vm != null) {
+                    binder = BundleCompat.getBinder(vm, "_B_|_server_");
+                    if (binder != null && binder.isBinderAlive()) {
+                        Slog.d(TAG, "getService: " + name + ", " + binder);
+                        final IBinder cachedBinder = binder;
+                        mServices.put(name, cachedBinder);
+                        try {
+                            cachedBinder.linkToDeath(new IBinder.DeathRecipient() {
+                                @Override
+                                public void binderDied() {
+                                    Slog.w(TAG, "Service binder died, evicting cache for: " + name);
+                                    mServices.remove(name, cachedBinder);
+                                    try {
+                                        cachedBinder.unlinkToDeath(this, 0);
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
+                            }, 0);
+                        } catch (Throwable t) {
+                            Slog.w(TAG, "linkToDeath failed for service " + name + ": " + t.getMessage());
+                        }
+                        return cachedBinder;
+                    }
                 }
-                throw e;
+                Slog.w(TAG, "Attempt " + attempt + "/" + maxAttempts + " returned null/dead binder for: " + name);
+            } catch (Exception e) {
+                Slog.w(TAG, "Attempt " + attempt + "/" + maxAttempts + " failed getting service " + name + ": " + e.getMessage());
             }
-            
-            if (vm == null) {
-                Slog.w(TAG, "Provider call returned null for service: " + name);
-                
-                return createFallbackService(name);
+            if (attempt < maxAttempts) {
+                try {
+                    Thread.sleep(250L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
-            
-            binder = BundleCompat.getBinder(vm, "_B_|_server_");
-            Slog.d(TAG, "getService: " + name + ", " + binder);
-            if (binder != null) {
-                mServices.put(name, binder);
-            } else {
-                Slog.w(TAG, "Failed to get binder for service: " + name);
-                
-                return createFallbackService(name);
-            }
-            return binder;
-        } catch (Exception e) {
-            Slog.e(TAG, "Error getting service: " + name + ", creating fallback: " + e.getMessage());
-            return createFallbackService(name);
         }
+        return createFallbackService(name);
     }
     
     
@@ -1142,6 +1149,8 @@ public class CloneSpaceCore extends ClientConfiguration {
 
     public void uninstallPackageAsUser(String packageName, int userId) {
         getBPackageManager().uninstallPackageAsUser(packageName, userId);
+        DeviceProfileManager.deleteAppProfile(userId, packageName);
+        AppPolicyManager.clearApp(userId, packageName);
     }
 
     public void uninstallPackage(String packageName) {
@@ -1216,6 +1225,8 @@ public class CloneSpaceCore extends ClientConfiguration {
 
     public void deleteUser(int userId) {
         BUserManager.get().deleteUser(userId);
+        DeviceProfileManager.delete(userId);
+        AppPolicyManager.clearUser(userId);
     }
 
     /** Stable fake device identity of a space, generated on first use. */
@@ -1223,13 +1234,69 @@ public class CloneSpaceCore extends ClientConfiguration {
         return DeviceProfileManager.getOrCreate(userId);
     }
 
+    /** Per-app device identity if customized, otherwise falls back to the space profile. */
+    public DeviceProfile getDeviceProfile(int userId, String packageName) {
+        return DeviceProfileManager.getOrCreate(userId, packageName);
+    }
+
+    public boolean hasAppDeviceProfile(int userId, String packageName) {
+        return DeviceProfileManager.hasAppOverride(userId, packageName);
+    }
+
+    public void saveDeviceProfile(int userId, DeviceProfile profile) {
+        DeviceProfileManager.saveSpaceProfile(userId, profile);
+    }
+
+    public void saveDeviceProfile(int userId, String packageName, DeviceProfile profile) {
+        DeviceProfileManager.saveAppProfile(userId, packageName, profile);
+    }
+
+    public void deleteAppDeviceProfile(int userId, String packageName) {
+        DeviceProfileManager.deleteAppProfile(userId, packageName);
+    }
+
     /** Replace a space's device identity; running clones keep the old one until restarted. */
     public DeviceProfile regenerateDeviceProfile(int userId) {
         return DeviceProfileManager.regenerate(userId);
     }
 
+    public DeviceProfile regenerateDeviceProfile(int userId, String packageName) {
+        return DeviceProfileManager.regenerate(userId, packageName);
+    }
+
     public DeviceProfile setDeviceProfileModel(int userId, int catalogIndex) {
         return DeviceProfileManager.setModel(userId, catalogIndex);
+    }
+
+    public DeviceProfile setDeviceProfileModel(int userId, String packageName, int catalogIndex) {
+        return DeviceProfileManager.setModel(userId, packageName, catalogIndex);
+    }
+
+    /** Kills all running clone processes in the given space and returns how many were stopped. */
+    public int killAllApps(int userId) {
+        return BActivityManager.get().killAllByUserId(userId);
+    }
+
+    /** Kills all running clone processes across all spaces and returns how many were stopped. */
+    public int killAllAppsAllSpaces() {
+        return BActivityManager.get().killAllRunning();
+    }
+
+    /** Returns the count of live clone processes in userId, or across all spaces if userId < 0. */
+    public int getRunningProcessCount(int userId) {
+        return BActivityManager.get().getRunningProcessCount(userId);
+    }
+
+    public void cancelPackageNotifications(String packageName, int userId) {
+        BActivityManager.get().cancelPackageNotifications(packageName, userId);
+    }
+
+    public CloneRepairManager.RepairReport repairApp(String packageName, int userId) {
+        return CloneRepairManager.repairApp(packageName, userId);
+    }
+
+    public CloneRepairManager.RepairReport repairSpace(int userId) {
+        return CloneRepairManager.repairSpace(userId);
     }
 
     public List<AppLifecycleCallback> getAppLifecycleCallbacks() {
@@ -1600,9 +1667,6 @@ public class CloneSpaceCore extends ClientConfiguration {
     }
 
     
-    /** Pid of a live guest process, or -1. Used by the shell GMS
-     *  prewarm to wait out chimera's self-restart before launching
-     *  the target app. */
     public static int getGuestProcessPid(String packageName, String processName, int userId) {
         try {
             com.aiyakuaile.clonespace.engine.core.system.ProcessRecord process =

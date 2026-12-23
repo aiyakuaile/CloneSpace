@@ -66,19 +66,17 @@ public class TrieTree {
     }
 
     public String search(String word) {
-        // Longest boundary match, not first end node: the old shortest
-        // match let "/data/user/0/com.google.android.gms" swallow
-        // "...gms.all_optional_modules/..." into a spliced nonexistent
-        // directory, and "/data/data/<pkg>" shadow the ".../lib" rule.
         TrieNode current = root;
         String best = null;
         for (int index = 0; index < word.length(); ++index) {
             char content = word.charAt(index);
+
             TrieNode node = new TrieNode(content, null);
             if (current.children.contains(node))
                 current = current.nextNode(content);
             else
                 break;
+
             if (current.isEnd) {
                 int next = index + 1;
                 if (next == word.length() || word.charAt(next) == '/') {
