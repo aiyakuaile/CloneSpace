@@ -1,0 +1,36 @@
+package black.android.content.pm;
+
+import android.content.pm.PackageParser.Package;
+
+import java.io.File;
+
+import com.aiyakuaile.clonespace.reflection.annotation.BClassName;
+import com.aiyakuaile.clonespace.reflection.annotation.BConstructor;
+import com.aiyakuaile.clonespace.reflection.annotation.BMethod;
+
+@BClassName("android.content.pm.PackageParser")
+public interface PackageParserLollipop {
+    @BConstructor
+    android.content.pm.PackageParser _new();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    @BMethod
+    void collectCertificates(Package p, int flags);
+
+    @BMethod
+    Package parsePackage(File File0, int flags);
+}

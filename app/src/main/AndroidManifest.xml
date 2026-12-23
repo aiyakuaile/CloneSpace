@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    
+    <!-- OEM launchers only expose their "create desktop shortcut"
+         permission toggle to apps declaring this, and the legacy
+         INSTALL_SHORTCUT broadcast requires it. -->
+    <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
+
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+
+
+    <application
+        android:name=".app.App"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.CloneSpace"
+        android:enableOnBackInvokedCallback="true"
+        tools:targetApi="n">
+        <activity
+            android:name=".view.fake.FakeManagerActivity"
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity android:name=".view.setting.SettingActivity"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity
+            android:name=".view.log.LogActivity"
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity
+            android:name=".view.log.LogSessionsActivity"
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity
+            android:name=".view.lock.LockActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity android:name=".view.gms.GmsServicesActivity" android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+        <activity
+            android:name=".view.setting.SelfCheckActivity"
+            android:exported="false"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+
+        <!-- Host gets its own recents card, separate from every clone
+             document task (stub affinity is engine.task_affinity). -->
+        <activity
+            android:name=".view.main.WelcomeActivity"
+            android:resizeableActivity="true"
+            android:documentLaunchMode="never"
+            android:excludeFromRecents="false"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.aiyakuaile.clonespace.host"
+            android:theme="@style/WelcomeTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".view.list.ListActivity"
+            android:taskAffinity="com.aiyakuaile.clonespace.host" />
+
+        <activity
+            android:name=".view.main.ShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:noHistory="true"
+            android:taskAffinity="com.aiyakuaile.clonespace.host"
+            android:theme="@style/ShortcutTheme" />
+        <receiver
+            android:name=".util.ShortcutResultReceiver"
+            android:exported="false" />
+
+        <activity android:name=".view.main.MainActivity"
+            android:resizeableActivity="true"
+            android:documentLaunchMode="never"
+            android:excludeFromRecents="false"
+            android:exported="true"
+            android:taskAffinity="com.aiyakuaile.clonespace.host">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
+        </activity>
+
+        <!-- Exposes files copied out of a clone space for external
+             sharing (see ExternalIntentForwarder in engine). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

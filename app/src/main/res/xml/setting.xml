@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_current_space">
+
+        <Preference
+                android:key="device_profile"
+                app:icon="@drawable/ic_set_phone"
+                app:layout="@layout/preference_item_group"
+                app:title="@string/device_profile"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <Preference
+                android:key="device_profile_regenerate"
+                android:summary="@string/device_profile_regenerate_summary"
+                android:title="@string/device_profile_regenerate"
+                app:icon="@drawable/ic_set_refresh"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <SwitchPreferenceCompat
+                android:key="gms_enable"
+                android:persistent="false"
+                android:title="@string/gms_group_title"
+                app:icon="@drawable/ic_set_gms"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_security">
+
+        <SwitchPreferenceCompat
+                android:key="app_lock_enable"
+                android:persistent="false"
+                android:summary="@string/app_lock_summary"
+                android:title="@string/app_lock"
+                app:icon="@drawable/ic_set_lock"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
+
+        <Preference
+                android:key="app_lock_change"
+                android:summary="@string/app_lock_change_summary"
+                android:title="@string/app_lock_change"
+                app:icon="@drawable/ic_set_key"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+        <SwitchPreferenceCompat
+                android:key="app_lock_biometric"
+                android:persistent="false"
+                android:summary="@string/app_lock_biometric_summary"
+                android:title="@string/app_lock_biometric"
+                app:icon="@drawable/ic_fingerprint"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/setting_group_clone">
+
+
+        <SwitchPreferenceCompat
+                app:icon="@drawable/ic_set_shield"
+                android:persistent="false"
+                app:key="root_hide"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
+                app:summary="@string/hide_root_summary"
+                app:title="@string/hide_root" />
+
+        <SwitchPreferenceCompat
+                app:icon="@drawable/ic_set_bell"
+                android:persistent="false"
+                app:key="daemon_enable"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
+                app:summary="@string/daemon_enable_summary"
+                app:title="@string/daemon_enable" />
+
+        <SwitchPreferenceCompat
+                app:icon="@drawable/ic_set_camera"
+                android:persistent="false"
+                app:key="disable_flag_secure"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_switch"
+                app:summary="@string/disable_flag_secure_summary"
+                app:title="@string/disable_flag_secure" />
+
+    </PreferenceCategory>
+
+
+
+    <PreferenceCategory
+            app:layout="@layout/preference_category_header"
+            app:title="@string/about">
+
+        <Preference
+                android:key="about_version"
+                android:selectable="false"
+                android:title="@string/current_version"
+                app:icon="@drawable/ic_set_info"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_value" />
+
+
+        <Preference
+                android:key="check_update"
+                android:summary="@string/check_update_summary"
+                android:title="@string/check_update"
+                app:icon="@drawable/ic_set_download"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+
+        <Preference
+                android:key="developer_options"
+                android:summary="@string/developer_options_summary"
+                android:title="@string/developer_options"
+                app:icon="@drawable/ic_set_shield"
+                app:layout="@layout/preference_item_group"
+                app:widgetLayout="@layout/preference_widget_chevron" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

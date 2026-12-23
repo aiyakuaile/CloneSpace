@@ -1,0 +1,152 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.jetbrains.kotlin.android)
+}
+
+android {
+
+    namespace 'com.aiyakuaile.clonespace'
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion = "29.0.13846066"
+    defaultConfig {
+        applicationId "com.aiyakuaile.clonespace"
+        minSdk rootProject.ext.minSdk
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode rootProject.ext.versionCode
+        versionName rootProject.ext.versionName
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+
+        splits {
+            abi {
+                enable true
+                reset()
+                
+                include "arm64-v8a"
+                universalApk false
+            }
+        }
+    }
+
+    // Release signing: CI decodes the KEYSTORE_FILE secret to keystore.jks
+    // at the repo root and passes passwords via environment. Without a
+    // keystore (local builds), release falls back to the debug signature.
+    signingConfigs {
+        def keystoreFile = rootProject.file('keystore.jks')
+        if (keystoreFile.exists() && System.getenv('KEYSTORE_PASSWORD')) {
+            release {
+                storeFile keystoreFile
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_ALIAS_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.findByName('release') ?: signingConfigs.debug
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    buildFeatures {
+        viewBinding true
+    }
+    kotlinOptions {
+        jvmTarget = '21'
+    }
+    packaging {
+        jniLibs {
+            excludes.add("**/libandroidx.graphics.path.so")
+        }
+        resources {
+            excludes.add("**/libandroidx.graphics.path.so")
+        }
+    }
+    applicationVariants.configureEach { variant ->
+        variant.outputs.configureEach { output ->
+            output.outputFileName = "CloneSpace_${variant.versionName}_${output.baseName}.apk"
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.jar", "*.aar"])
+    implementation project(':engine')
+
+    implementation libs.appcompat
+    implementation libs.material
+    implementation libs.constraintlayout
+    implementation libs.core.ktx
+    testImplementation libs.junit
+    androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.espresso.core
+
+    implementation "androidx.preference:preference-ktx:1.1.1"
+    
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.3.1"
+    implementation "androidx.lifecycle:lifecycle-livedata-ktx:2.3.1"
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.3.1"
+
+    
+    implementation 'androidx.recyclerview:recyclerview:1.2.1'
+    implementation 'com.gitee.cbfg5210:RVAdapter:0.3.7'
+
+    
+    
+    
+    
+    implementation 'org.osmdroid:osmdroid-android:6.1.11'
+    
+    implementation 'com.afollestad.material-dialogs:core:3.3.0'
+    implementation 'com.afollestad.material-dialogs:input:3.3.0'
+
+
+
+
+
+    
+    implementation 'androidx.work:work-runtime:2.7.1'
+
+    // Independent-package repackaging: re-sign renamed base APKs (v2/v3).
+    // Version tracks the AGP version in gradle/libs.versions.toml.
+    implementation 'com.android.tools.build:apksig:8.13.2'
+
+}
+
+// Independent-install shell template: build :shell release and embed its
+// APK as an asset; generation renames/re-signs it per clone on device.
+abstract class CopyShellTemplate extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getTemplateApk()
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+    @TaskAction
+    void run() {
+        def out = new File(outputDir.get().asFile, "shell_template.bin")
+        out.parentFile.mkdirs()
+        out.bytes = templateApk.get().asFile.bytes
+        if (!out.isFile() || out.length() == 0) {
+            throw new GradleException("shell template missing after copy: ${out}")
+        }
+    }
+}
+def copyShellTemplate = tasks.register("copyShellTemplate", CopyShellTemplate) {
+    dependsOn(":shell:assembleRelease")
+    templateApk.set(project(":shell").layout.buildDirectory
+        .file("outputs/apk/release/shell-release-unsigned.apk"))
+    outputDir.set(layout.buildDirectory.dir("generated/shellAssets"))
+}
+androidComponents {
+    onVariants(selector().all(), { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(
+            copyShellTemplate,
+            { task -> task.outputDir } as kotlin.jvm.functions.Function1)
+    } as org.gradle.api.Action)
+}
