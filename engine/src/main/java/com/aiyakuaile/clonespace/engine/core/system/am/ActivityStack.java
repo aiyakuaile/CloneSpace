@@ -422,10 +422,20 @@ public class ActivityStack {
                     // activity but the guest process is dead (crash /
                     // System.exit / killed). moveToFront would show a
                     // dead card and swallow this launch forever.
-                    ProcessRecord proc = BProcessManagerService.get()
-                            .findProcessRecord(packageName, packageName, userId);
-                    boolean guestAlive = proc != null && proc.bActivityThread != null
-                            && proc.bActivityThread.asBinder().isBinderAlive();
+                    // Any live guest process counts: the main process
+                    // name is not always the package name, and the
+                    // exact-name lookup used to declare a running
+                    // clone dead, remove its live task and relaunch
+                    // it from scratch.
+                    boolean guestAlive = false;
+                    for (ProcessRecord proc : BProcessManagerService.get()
+                            .getPackageProcessAsUser(packageName, userId)) {
+                        if (proc.bActivityThread != null
+                                && proc.bActivityThread.asBinder().isBinderAlive()) {
+                            guestAlive = true;
+                            break;
+                        }
+                    }
                     if (!guestAlive) {
                         task.finishAndRemoveTask();
                         continue;

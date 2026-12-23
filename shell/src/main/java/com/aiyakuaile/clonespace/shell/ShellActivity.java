@@ -92,7 +92,66 @@ public class ShellActivity extends Activity {
             finish();
             return;
         }
+        // Already running: jump straight to its task, like tapping
+        // its recents card. The full path below (install check, GMS
+        // check, launchApk, new log session) read as "reopening"
+        // the clone every time, even though the engine eventually
+        // resumed the same task.
+        if (resumeRunningCloneTask(config.origPackage)) {
+            finish();
+            return;
+        }
         new Thread(() -> launchClone(config), "shell-launch").start();
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        // singleTask: a second tap while this trampoline is still
+        // waiting lands here instead of stacking a second launch.
+        ShellConfig config = ShellConfig.load(this);
+        if (config.hasTarget() && resumeRunningCloneTask(config.origPackage)) {
+            finish();
+        }
+    }
+
+    /**
+     * Bring the clone's existing task to front if it is still alive.
+     * Task identity is the shadow intent type
+     * ("<orig>/<activity>#0@<process>"); liveness comes from the
+     * guest pid registry, so a retained-but-dead card is not resumed
+     * (the full launch path removes it and starts fresh). An
+     * original-app update that landed while the clone runs applies
+     * on its next cold start, same as resuming from recents.
+     */
+    private boolean resumeRunningCloneTask(String orig) {
+        try {
+            if (com.aiyakuaile.clonespace.engine.core.log.CloneLog
+                    .getLivePids(VIRTUAL_USER_ID, orig).isEmpty()) {
+                return false;
+            }
+            ActivityManager am = (ActivityManager)
+                    getSystemService(ACTIVITY_SERVICE);
+            if (am == null) return false;
+            for (ActivityManager.AppTask task : am.getAppTasks()) {
+                ActivityManager.RecentTaskInfo info = task.getTaskInfo();
+                if (info == null || info.id == getTaskId()
+                        || info.topActivity == null
+                        || info.numActivities <= 0
+                        || info.baseIntent == null) {
+                    continue;
+                }
+                String type = info.baseIntent.getType();
+                if (type != null && type.startsWith(orig + "/")
+                        && type.contains("#" + VIRTUAL_USER_ID + "@")) {
+                    task.moveToFront();
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "resume running clone failed", e);
+        }
+        return false;
     }
 
     private void launchClone(ShellConfig config) {
