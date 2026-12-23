@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -38,6 +37,9 @@ public class ShellActivity extends Activity {
     private volatile boolean cloneTaskFront;
     /** User backed out: stop waiting, never bring the clone forward. */
     private volatile boolean userCancelled;
+    /** Real install work in flight: only then may a splash show. */
+    private volatile boolean installing;
+    private boolean splashShown;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,33 +52,41 @@ public class ShellActivity extends Activity {
         ShellConfig config = ShellConfig.load(this);
         String title = config.label != null && !config.label.isEmpty()
                 ? config.label : "CloneSpace";
-        splashRunnable = () -> {
-            // Show until the clone task is actually in front, not
-            // merely until launchApk returned: a slow bridge/stub
-            // switch otherwise leaves a frozen transparent screen
-            // with no feedback. Transparent like the trampoline
-            // itself, so first-install and normal opens look the
-            // same (no opaque white cut).
-            if (cloneTaskFront || userCancelled || isFinishing()) {
-                return;
+        splashRunnable = new Runnable() {
+            @Override
+            public void run() {
+                // No splash for a normal open: the translucent
+                // trampoline must read as a direct host -> clone
+                // switch. The old transparent title text floated
+                // over the still-visible host page for seconds
+                // (the "Muse1" ghost in the 2026-12-23 screenshot)
+                // while launch waited behind it. Only genuine
+                // install work (first launch / update / GMS core)
+                // earns a splash, and then an opaque one, so it
+                // reads as its own page instead of a ghost overlay.
+                if (cloneTaskFront || userCancelled || isFinishing()
+                        || splashShown) {
+                    return;
+                }
+                if (!installing) {
+                    mainHandler.postDelayed(this, 300L);
+                    return;
+                }
+                splashShown = true;
+                TextView splash = new TextView(ShellActivity.this);
+                splash.setText(title);
+                splash.setTextSize(20f);
+                splash.setGravity(Gravity.CENTER);
+                splash.setTextColor(0xFF333333);
+                splash.setBackgroundColor(0xFFFBF3E8);
+                setContentView(splash);
             }
-            TextView splash = new TextView(this);
-            splash.setText(title);
-            splash.setTextSize(20f);
-            splash.setGravity(Gravity.CENTER);
-            splash.setTextColor(0xFF333333);
-            splash.setShadowLayer(6f, 0f, 1f, 0x66FFFFFF);
-            splash.setBackgroundColor(Color.TRANSPARENT);
-            setContentView(splash);
         };
         mainHandler.postDelayed(splashRunnable, SPLASH_DELAY_MS);
 
-        if (config.hasTarget() && config.label != null && !config.label.isEmpty()) {
-            // Seed the clone name into this shell's own store so the
-            // recents task card (guest process, virtual user 0) shows
-            // the same name as the desktop icon and home card.
-            CloneDisplayName.set(this, VIRTUAL_USER_ID, config.origPackage, config.label);
-        }
+        // Clone-name seeding happens on the launch thread (it does a
+        // synchronous SharedPreferences commit; on the main thread it
+        // taxed every shell open before the switch could start).
         if (!config.hasTarget()) {
             toast("分身配置缺失，请在分身空间中重新生成");
             finish();
@@ -88,9 +98,14 @@ public class ShellActivity extends Activity {
     private void launchClone(ShellConfig config) {
         String orig = config.origPackage;
         try {
+            if (config.label != null && !config.label.isEmpty()) {
+                CloneDisplayName.set(this, VIRTUAL_USER_ID, orig, config.label);
+            }
             CloneSpaceCore core = CloneSpaceCore.get();
             if (needsInstall(core, orig)) {
+                installing = true;
                 InstallResult result = core.installPackageAsUser(orig, VIRTUAL_USER_ID);
+                installing = false;
                 if (result == null || !result.success) {
                     String msg = result != null && result.msg != null
                             ? result.msg : "unknown";
@@ -131,6 +146,7 @@ public class ShellActivity extends Activity {
             // the clone task exists in front, then finish behind it.
             waitCloneTaskThenFinish(orig);
         } catch (Exception e) {
+            installing = false;
             Log.e(TAG, "launch clone failed for " + orig, e);
             if (!userCancelled) {
                 runOnUiThread(() -> {
@@ -167,6 +183,7 @@ public class ShellActivity extends Activity {
             // (existence-only check), and a shell has no settings UI
             // to heal itself. Reinstall stale core packages.
             boolean stale = corePresent && gmsCoreStale(core);
+            boolean freshGmsInstall = false;
             if (!corePresent || stale) {
                 if (!core.isSupportGms()) {
                     Log.w(TAG, orig + " needs GMS but host GMS missing/disabled");
@@ -184,7 +201,10 @@ public class ShellActivity extends Activity {
                 }
                 Log.i(TAG, "installing GMS core into shell for " + orig
                         + (stale ? " (stale core)" : ""));
+                installing = true;
                 InstallResult result = core.installGms(VIRTUAL_USER_ID);
+                installing = false;
+                freshGmsInstall = result != null && result.success;
                 if (result == null || !result.success) {
                     String msg = result != null && result.msg != null
                             ? result.msg : "unknown";
@@ -201,9 +221,20 @@ public class ShellActivity extends Activity {
                     return true;
                 }
             }
-            prewarmGms();
+            // Blocking prewarm is only for Google apps facing a
+            // freshly installed / not-yet-staged GMS (the YouTube
+            // chimera race). A third-party app that merely carries
+            // the gms.version meta-data (Muse, most Firebase apps)
+            // must switch straight over: the old code waited for
+            // the GMS main process to stay alive 3s on EVERY cold
+            // shell open (pid dead = full wait, modules staged or
+            // not), so the user stared at the host page with the
+            // splash title ghosting over it. Warm GMS in the
+            // background for those instead.
+            prewarmGms(googleApp && freshGmsInstall, googleApp);
             return true;
         } catch (Exception e) {
+            installing = false;
             Log.e(TAG, "ensure GMS failed for " + orig, e);
             return !googleApp;
         }
@@ -238,18 +269,33 @@ public class ShellActivity extends Activity {
      * shells skip the wait. Best effort: timeout still launches,
      * with a breadcrumb naming the staging state.
      */
-    private void prewarmGms() {
+    private void prewarmGms(boolean freshInstall, boolean googleApp) {
         try {
             java.io.File modules = new java.io.File(
                     com.aiyakuaile.clonespace.engine.core.env.BEnvironment
                             .getDeDataDir(GmsCore.GMS_PKG, VIRTUAL_USER_ID),
                     "app_chimera/m");
             boolean staged = countApks(modules) > 0;
+            if (staged && !freshInstall) {
+                // Modules already staged and GMS was not just
+                // (re)installed: chimera's self-restart only follows
+                // a newly staged module set, so there is nothing to
+                // absorb. Kick the API service awake in the
+                // background and launch immediately -- previously a
+                // dead GMS pid here meant a >=3s blocking wait on
+                // every cold open.
+                new Thread(this::startGmsApiService, "gms-prewarm").start();
+                return;
+            }
+            if (!googleApp) {
+                // Third-party GMS consumer: never block its launch
+                // on staging; it binds GMS asynchronously anyway.
+                new Thread(this::startGmsApiService, "gms-prewarm").start();
+                return;
+            }
             int pidBefore = CloneSpaceCore.getGuestProcessPid(
                     GmsCore.GMS_PKG, GmsCore.GMS_PKG, VIRTUAL_USER_ID);
             if (staged && pidBefore > 0) {
-                // Warm GMS with modules already staged: nothing to wait
-                // out, do not tax every Google-app launch.
                 return;
             }
             startGmsApiService();
@@ -364,7 +410,6 @@ public class ShellActivity extends Activity {
                                 ? info.baseIntent.getType() : null;
                         if (type != null && type.startsWith(orig + "/")) {
                             cloneTaskFront = true;
-                            Thread.sleep(150L);
                             if (!userCancelled) {
                                 runOnUiThread(this::finish);
                             }
@@ -375,7 +420,7 @@ public class ShellActivity extends Activity {
             } catch (Exception ignored) {
             }
             try {
-                Thread.sleep(80L);
+                Thread.sleep(40L);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
