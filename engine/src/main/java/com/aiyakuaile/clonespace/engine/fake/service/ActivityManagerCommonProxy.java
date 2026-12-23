@@ -92,8 +92,16 @@ public class ActivityManagerCommonProxy {
                         BActivityThread.getUserId());
                 if (resolveInfo == null) {
                     intent.setPackage(origPackage);
-                    try { com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
-                            "startActivity UNRESOLVED in-space, falling to real AMS: " + intent); } catch (Throwable ignored) {}
+                    try {
+                        String extra = "";
+                        if ("android.content.pm.action.REQUEST_PERMISSIONS".equals(intent.getAction())) {
+                            String[] names = intent.getStringArrayExtra(
+                                    "android.content.pm.extra.REQUEST_PERMISSIONS_NAMES");
+                            extra = " permissions=" + java.util.Arrays.toString(names);
+                        }
+                        com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
+                                "startActivity UNRESOLVED in-space, falling to real AMS: " + intent + extra);
+                    } catch (Throwable ignored) {}
                     Object r = method.invoke(who, args);
                     try { com.aiyakuaile.clonespace.engine.core.log.CloneLog.breadcrumb(
                             "startActivity real AMS result=" + r); } catch (Throwable ignored) {}

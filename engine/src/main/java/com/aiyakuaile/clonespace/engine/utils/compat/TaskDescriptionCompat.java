@@ -12,9 +12,11 @@ import com.aiyakuaile.clonespace.engine.utils.DrawableUtils;
 import com.aiyakuaile.clonespace.engine.utils.Slog;
 
 /**
- * Recents/task description for clone tasks: keep the original guest app
- * name, plus guest icon. The clone's custom/desktop display name is not
- * used here. No "[B<userId>]" upstream prefix, never the host label.
+ * Recents/task description for clone tasks. Internal virtual clones
+ * keep the original guest app name; independent shell clones show the
+ * custom name chosen at creation (Muse1 vs Muse2 must be tellable
+ * apart in recents, matching their desktop icon). No "[B<userId>]"
+ * upstream prefix, never the host label.
  */
 public class TaskDescriptionCompat {
     private static final String TAG = "TaskDescriptionCompat";
@@ -23,9 +25,13 @@ public class TaskDescriptionCompat {
         try {
             String label = td.getLabel();
             Bitmap icon = td.getIcon();
-            // Keep the label the guest/original app provides; only fill
-            // in the original guest app name when there is no usable one.
-            if (label == null || label.isEmpty() || isLegacyPrefixed(label)) {
+            String shellLabel = getShellCustomLabel();
+            if (shellLabel != null) {
+                label = shellLabel;
+            } else if (label == null || label.isEmpty() || isLegacyPrefixed(label)) {
+                // Virtual clone: keep the label the guest/original app
+                // provides; only fill in the original guest app name
+                // when there is no usable one.
                 String guestLabel = getGuestLabel();
                 if (guestLabel != null && !guestLabel.isEmpty()) {
                     label = guestLabel;
@@ -51,15 +57,43 @@ public class TaskDescriptionCompat {
     }
 
     /**
-     * Clone label for recents: the given label if present, otherwise the
-     * original guest app label. Custom/desktop display names are ignored.
+     * Clone label for recents: shell clones use their custom name;
+     * virtual clones use the given label if present, otherwise the
+     * original guest app label.
      */
     public static String getTaskDescriptionLabel(int userId, CharSequence label) {
+        String shellLabel = getShellCustomLabel();
+        if (shellLabel != null) {
+            return shellLabel;
+        }
         if (label == null || label.length() == 0) {
             String guestLabel = getGuestLabel();
             return guestLabel != null ? guestLabel : "";
         }
         return stripLegacyPrefix(label.toString());
+    }
+
+    /**
+     * Custom name when running inside an independent shell, else null.
+     * Shell packages are com.aiyakuaile.clonespace.ind.s<userId>.[i<n>.]
+     * <orig>; ShellActivity stores the chosen label in the shell's own
+     * CloneDisplayName prefs before launching the guest, so
+     * getCurrent() reads it back here. The internal virtual host
+     * (com.aiyakuaile.clonespace) never matches, keeping the original
+     * app name in recents as requested.
+     */
+    private static String getShellCustomLabel() {
+        try {
+            String hostPkg = CloneSpaceCore.getHostPkg();
+            if (hostPkg == null
+                    || !hostPkg.startsWith("com.aiyakuaile.clonespace.ind.")) {
+                return null;
+            }
+            String name = CloneDisplayName.getCurrent();
+            return name != null && !name.trim().isEmpty() ? name.trim() : null;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static boolean isLegacyPrefixed(String label) {

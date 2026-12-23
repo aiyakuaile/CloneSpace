@@ -724,21 +724,40 @@ public class IPackageManagerProxy extends BinderInvocationStub {
     public static class getComponentEnabledSetting extends MethodHook {
         @Override
         protected Object hook(Object who, Method method, Object[] args) throws Throwable {
-            ComponentName componentName = (ComponentName) args[0];
-            String packageName = componentName.getPackageName();
-            ApplicationInfo applicationInfo = CloneSpaceCore.getBPackageManager().getApplicationInfo(packageName,0, BActivityThread.getUserId());
-
-
-
-
-
-            if(applicationInfo != null){
+            ComponentName componentName = args != null && args.length > 0
+                    ? (ComponentName) args[0] : null;
+            if (componentName == null) {
                 return PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
             }
-            if (AppSystemEnv.isOpenPackage(componentName)) {
-                return method.invoke(who, args);
+            ApplicationInfo applicationInfo = CloneSpaceCore.getBPackageManager()
+                    .getApplicationInfo(componentName.getPackageName(), 0,
+                            BActivityThread.getUserId());
+            if (applicationInfo != null) {
+                return PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
             }
-            throw new IllegalArgumentException();
+            // Not in-space: ask the real PM (system/external
+            // components). Unknown components make the real PM throw
+            // IllegalArgumentException, which the central fail-soft
+            // turned into -1 -- not a valid COMPONENT_ENABLED_STATE_*
+            // value (Muse shell log). Answer DISABLED instead:
+            // callers such as Play Core then treat the component as
+            // unavailable, the same branch their IAE catch takes.
+            try {
+                return method.invoke(who, args);
+            } catch (Throwable t) {
+                Throwable cause = t;
+                while (cause instanceof java.lang.reflect.InvocationTargetException
+                        && cause.getCause() != null) {
+                    cause = cause.getCause();
+                }
+                if (cause instanceof IllegalArgumentException
+                        || cause instanceof SecurityException) {
+                    crumb("getComponentEnabledSetting " + componentName.flattenToShortString()
+                            + " unknown -> DISABLED");
+                    return PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+                }
+                throw cause;
+            }
         }
     }
 

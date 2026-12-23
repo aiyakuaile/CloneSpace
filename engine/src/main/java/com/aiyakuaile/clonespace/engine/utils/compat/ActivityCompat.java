@@ -50,8 +50,8 @@ public class ActivityCompat {
     }
 
     /**
-     * Stamp the clone's recents card with the original app label and guest
-     * icon; the clone's custom/desktop display name is not used here.
+     * Stamp the clone's recents card: shell clones show their custom
+     * name, virtual clones the original app label; guest icon either way.
      * Called on activity create and on resume. Icon is filled from guest
      * ApplicationInfo by TaskDescriptionCompat; resolving it here could
      * yield the host icon.
